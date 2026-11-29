@@ -7561,7 +7561,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129171714"; let last=0, shown=false;
+  const BUILD="20261129172417"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10637,7 +10637,9 @@ function dertig(scope){
     <p class="lead">Beschrijf in korte tijd zoveel mogelijk woorden aan je teamgenoot. Geef je scherm door na elke beurt.</p>
     <details style="margin:.4rem 0"><summary><strong>Spelregels</strong></summary>${RULES()}</details>
     <h3>Hoeveel teams spelen er?</h3>${chips([1,2,3,4],C.n,"n")}
-        <h3>Hoeveel seconden per beurt?</h3>${chips([30,40,50,60],C.sec,"sec")}
+    <h3>Hoeveel seconden per beurt?</h3>
+    <label class="note" style="display:block">Per beurt heb je <strong id="dtv-sec">${C.sec}</strong> seconden<br><input type="range" id="dtsec-r" min="30" max="60" step="10" value="${C.sec}" style="width:100%"></label>
+    <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)"><span>30</span><span>40</span><span>50</span><span>60</span></div>
     <h3>Welke spelvorm?</h3>
     <div class="dtform">
       <div class="dtopt" role="button" tabindex="0" data-mode="doel" aria-pressed="${C.mode==="doel"}"><strong>Doel</strong><span class="sub">Wie het eerst de gekozen punten haalt, wint.</span>${chips([10,15,20,25],C.doel,"doel")}</div>
@@ -10649,6 +10651,7 @@ function dertig(scope){
     app.querySelectorAll("[data-k]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=b.dataset.k, v=+b.dataset.v; C[k]=v; if(k==="doel") C.mode="doel"; if(k==="lev") C.mode="lev"; setup(); });
     app.querySelectorAll("[data-mode]").forEach(b=>{ const f=()=>{ C.mode=b.dataset.mode; setup(); }; b.onclick=f; b.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); f(); } }; });
     const r=app.querySelector("#dtrange"); r.oninput=()=>{ C.min=+r.value; app.querySelector("#dtmin").textContent=C.min; C.mode="tijd"; app.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===C.mode)); };
+    { const r=app.querySelector("#dtsec-r"); r.oninput=()=>{ C.sec=+r.value; app.querySelector("#dtv-sec").textContent=C.sec; }; r.onchange=()=>setup(); }
     app.querySelector("#dtgo").onclick=start;
   }
   let G;
@@ -10769,8 +10772,8 @@ function verboden(scope){
   const back=scope==="ka"?kaMenu:hcMenu, ex=()=>{ clearInterval(window.__dtI); back(); };
   const pool=dtPool(scope).map(p=>({...p,f:vbForbid(p)})).filter(p=>p.f.length>=3);
   if(pool.length<5){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Verboden woord</h2><p class="note">Er zijn te weinig begrippen, personen en gebeurtenissen. Kies meer ${kiesWat()}.</p>`; app.querySelector("#back").onclick=back; return; }
-  const C=S.vbCfg||(S.vbCfg={who:"solo",ns:4,nt:2,mode:"doel",doel:15,lev:3,min:10,sec:30});
-  const RULES=`<ul class="dtrules" style="padding-left:1.1rem"><li>Je krijgt een woord: een begrip, een persoon of een gebeurtenis. De categorie mag je noemen.</li><li>Omschrijf het woord zodat de anderen het raden, binnen de tijd per beurt. Onder het woord staan verboden woorden. Die mag je niet zeggen, en ook geen deel van het woord zelf.</li><li>Geef punten aan wie het goed raadt of omschrijft. In de vorm Levens verlies je een leven als je een verboden woord zegt.</li></ul>`;
+  const C=S.vbCfg||(S.vbCfg={who:"solo",ns:4,nt:2,mode:"doel",doel:15,lev:3,min:10,sec:30,beurt:"een"}); C.beurt=C.beurt||"een";
+  const RULES=`<ul class="dtrules" style="padding-left:1.1rem"><li>Je krijgt een woord: een begrip, een persoon of een gebeurtenis. De categorie mag je noemen.</li><li>Omschrijf het woord zodat de anderen het raden, binnen de tijd per beurt. Onder het woord staan verboden woorden. Die mag je niet zeggen, en ook geen deel van het woord zelf.</li><li>Geef punten aan wie het goed raadt of omschrijft. In de vorm Levens verlies je een leven als je een verboden woord zegt.</li><li>Bij Op tijd spelen pak je binnen je beurt steeds een nieuwe kaart. Eén keer per beurt mag je een kaart wegleggen voor een nieuwe.</li></ul>`;
   const chips=(vals,cur,key)=>`<div class="dtchips">${vals.map(v=>`<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${cur===v}">${v}</button>`).join("")}</div>`;
   function setup(){
     const solo=C.who==="solo";
@@ -10781,8 +10784,13 @@ function verboden(scope){
     <h3>Hoe speel je?</h3>
     <div class="dtchips"><button type="button" data-who="solo" aria-pressed="${solo}">Ieder voor zich</button><button type="button" data-who="teams" aria-pressed="${!solo}">Teams</button></div>
     <h3>${solo?"Hoeveel spelers?":"Hoeveel teams?"}</h3>${solo?chips([2,3,4,5,6,7,8],C.ns,"ns"):chips([2,3,4],C.nt,"nt")}
-    <h3>Seconden per beurt</h3>
-    <label class="note" style="display:block">Per woord heb je <strong id="vbv-sec">${C.sec}</strong> seconden<br><input type="range" data-sec min="30" max="60" step="10" value="${C.sec}" style="width:100%"></label>
+    <h3>Hoe verloopt een beurt?</h3>
+    <div class="dtform">
+      <div class="dtopt" role="button" tabindex="0" data-beurt="een" aria-pressed="${C.beurt==="een"}"><strong>Eén kaart per beurt</strong><span class="sub">Iedereen krijgt één woord om te omschrijven en geeft het daarna door.</span></div>
+      <div class="dtopt" role="button" tabindex="0" data-beurt="door" aria-pressed="${C.beurt==="door"}"><strong>Op tijd spelen</strong><span class="sub">Omschrijf in de tijd zoveel woorden als je kunt. Na elk woord pak je een nieuwe kaart. Eén keer per beurt mag je een kaart wegleggen voor een nieuwe.</span></div>
+    </div>
+    <h3>Seconden per ${C.beurt==="door"?"beurt":"woord"}</h3>
+    <label class="note" style="display:block">${C.beurt==="door"?"Per beurt":"Per woord"} heb je <strong id="vbv-sec">${C.sec}</strong> seconden<br><input type="range" data-sec min="30" max="60" step="10" value="${C.sec}" style="width:100%"></label>
     <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)"><span>30</span><span>40</span><span>50</span><span>60</span></div>
     <h3>Wanneer is het spel afgelopen?</h3>
     <div class="dtform">
@@ -10795,6 +10803,7 @@ function verboden(scope){
     app.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{ C.who=b.dataset.who; setup(); });
     app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ C[b.dataset.k]=+b.dataset.v; setup(); });
     app.querySelectorAll("[data-mode]").forEach(b=>{ const f=()=>{ C.mode=b.dataset.mode; setup(); }; b.onclick=f; b.onkeydown=e=>{ if(e.target===b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); f(); } }; });
+    app.querySelectorAll("[data-beurt]").forEach(b=>{ const f=()=>{ C.beurt=b.dataset.beurt; setup(); }; b.onclick=f; b.onkeydown=e=>{ if(e.target===b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); f(); } }; });
     app.querySelectorAll("[data-sl]").forEach(r=>{ r.onclick=e=>e.stopPropagation(); r.oninput=()=>{ const k=r.dataset.sl; C[k]=+r.value; C.mode=k==="min"?"tijd":k; app.querySelector("#vbv-"+k).textContent=C[k]; app.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===C.mode)); }; });
     app.querySelector("[data-sec]").oninput=e=>{ C.sec=+e.target.value; app.querySelector("#vbv-sec").textContent=C.sec; };
     app.querySelector("#vbgo").onclick=start;
@@ -10806,9 +10815,11 @@ function verboden(scope){
     next(); 
   }
   const fmt=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
-  function next(){
+  function next(keep){
     let fresh=pool.filter(p=>!G.used.has(p.a)); if(fresh.length<1){ G.used.clear(); fresh=pool.slice(); }
-    G.word=shuffle(fresh)[0]; G.used.add(G.word.a); G.jk=false; G.tEnd=Date.now()+C.sec*1000; G.tOut=false; G.vis=shuffle(G.word.f.slice()).slice(0,5);
+    G.word=shuffle(fresh)[0]; G.used.add(G.word.a); G.vis=shuffle(G.word.f.slice()).slice(0,5);
+    if(keep===true) return draw();
+    G.jk=false; G.tEnd=Date.now()+C.sec*1000; G.tOut=false; G.tn=0; G.rdy=C.beurt==="door";
     const alive=G.pl.map((x,i)=>i).filter(i=>C.mode!=="lev"||G.pl[i].l>0); let c=G.cur;
     for(let k=0;k<G.pl.length;k++){ c=(c+1)%G.pl.length; if(alive.includes(c)) break; } G.cur=c;
     draw();
@@ -10820,27 +10831,41 @@ function verboden(scope){
   }
   function draw(){
     clearInterval(window.__dtI); const w=G.word, d=G.pl[G.cur], lev=C.mode==="lev", over=!!G.fin;
-    const alive=i=>!lev||G.pl[i].l>0;
+    const alive=i=>!lev||G.pl[i].l>0, door=C.beurt==="door", hide=door&&G.tOut;
+    if(door&&G.rdy&&!over){
+      app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
+      ${C.mode==="tijd"?`<p class="note" style="margin:.2rem 0">Speeltijd over: <strong id="vbtot">${fmt(G.end-Date.now())}</strong></p>`:""}
+      <h2>${esc(d.n)} is aan de beurt</h2>
+      <p class="lead">Geef het scherm aan degene die gaat omschrijven. De anderen kijken niet mee. Je hebt ${C.sec} seconden en pakt steeds een nieuwe kaart. Eén keer per beurt mag je een kaart wegleggen voor een nieuwe.</p>
+      <button class="dttimer" id="vbstart"><span class="big">${C.sec}</span><span class="lbl">Klik om te starten</span></button>
+      <h3 style="margin-top:1rem">Punten en levens</h3>
+      <div class="vbpl">${G.pl.map((x,i)=>`<div class="vbp ${!alive(i)?"out":""} ${i===G.cur?"on":""}"><div class="nm"><b>${esc(x.n)}</b>${!alive(i)?" · af":""}</div><div class="sc"><span>${x.p}</span><small>${x.p===1?"punt":"punten"}</small>${lev?`<span class="lv">♥ ${Math.max(0,x.l)}</span>`:""}</div></div>`).join("")}</div>`;
+      app.querySelector("#back").onclick=ex; app.querySelector("#vbstart").onclick=()=>{ G.rdy=false; G.tEnd=Date.now()+C.sec*1000; draw(); };
+      if(C.mode==="tijd") window.__dtI=setInterval(()=>{ const el=document.getElementById("vbtot"); if(!el) return clearInterval(window.__dtI); const left=G.end-Date.now(); el.textContent=fmt(left); if(left<=0){ clearInterval(window.__dtI); G.fin="tijd"; G.rdy=false; draw(); } },500);
+      return; }
     app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
     ${C.mode==="tijd"?`<p class="note" style="margin:.2rem 0">Speeltijd over: <strong id="vbtot">${fmt(G.end-Date.now())}</strong></p>`:C.mode==="doel"?`<p class="note" style="margin:.2rem 0">Eerste bij <strong>${C.doel}</strong> punten wint.</p>`:`<p class="note" style="margin:.2rem 0">Laatste speler met levens wint.</p>`}
     ${over?`<div class="dtbanner" role="alert"><strong>${C.mode==="tijd"&&G.fin==="tijd"?"⏰ Tijd is om!":"Het spel is afgelopen"}</strong>${G.fin==="tijd"?"De speeltijd is voorbij. Je kunt nog punten aanpassen en daarna de uitslag bekijken.":esc(G.fin)}<div style="margin-top:.6rem"><button class="btn" id="vbend">Bekijk de uitslag</button></div></div>`:""}
     <div class="vbcard"><div class="vbtimer ${G.tOut?"out":""}" id="vbturn" role="timer" aria-label="Tijd voor deze beurt">${G.tOut?"Tijd is om":fmt(G.tEnd-Date.now())}</div>
-      <div class="vbword">${esc(w.a)} <span class="vbcat">(Categorie: ${w.tag.toLowerCase()})</span></div>
+      ${hide?`<div class="vbword">Tijd is om!</div><p class="note">Deze beurt: <strong>${G.tn||0}</strong> ${G.tn===1?"woord":"woorden"} goed.</p></div>`:`<div class="vbword">${esc(w.a)} <span class="vbcat">(Categorie: ${w.tag.toLowerCase()})</span></div>
       <div class="vbfl">Verboden:</div><ul class="vbforb">${(G.vis||w.f.slice(0,5)).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-      <p class="dtrules" style="margin:.6rem 0 0">Noem ook geen deel van het woord zelf.</p></div>
-    <p class="note" style="margin:.4rem 0">Omschrijft: <strong>${esc(d.n)}</strong></p>
-    <div class="pcact"><button class="btn" id="vbnext" ${over?"disabled":""}>Volgend woord</button>
-    ${!over&&!G.jk?`<button class="btn ghost" id="vbswap">Ander woord pakken (1× per beurt)</button>`:""}</div>
+      <p class="dtrules" style="margin:.6rem 0 0">Noem ook geen deel van het woord zelf.</p></div>`}
+    <p class="note" style="margin:.4rem 0">Omschrijft: <strong>${esc(d.n)}</strong>${door&&!hide?` · goed deze beurt: <strong>${G.tn||0}</strong>`:""}</p>
+    ${door?`<div class="pcact">${!over&&!hide?`<button class="btn" id="vbok">✓ Geraden (+1 punt)</button><button class="btn ghost" id="vbbad">Verboden woord gezegd${lev?" (−1 leven)":""}</button>`:""}${!over&&!hide&&!G.jk?`<button class="btn ghost" id="vbswap">Kaart wegleggen (1× per beurt)</button>`:""}<button class="btn ${hide?"":"ghost"}" id="vbnext" ${over?"disabled":""}>${hide?"Volgende speler":"Beurt afronden"}</button></div>`
+    :`<div class="pcact"><button class="btn" id="vbnext" ${over?"disabled":""}>Volgend woord</button>
+    ${!over&&!G.jk?`<button class="btn ghost" id="vbswap">Ander woord pakken (1× per beurt)</button>`:""}</div>`}
     <h3 style="margin-top:1rem">Punten en levens</h3>
     <div class="vbpl">${G.pl.map((x,i)=>`<div class="vbp ${!alive(i)?"out":""} ${i===G.cur?"on":""}"><div class="nm"><b>${esc(x.n)}</b>${!alive(i)?" · af":""}</div><div class="sc"><span>${x.p}</span><small>${x.p===1?"punt":"punten"}</small>${lev?`<span class="lv">♥ ${Math.max(0,x.l)}</span>`:""}</div>
       <div class="bt"><button type="button" data-p="${i}" data-d="1" ${over&&G.fin!=="tijd"||!alive(i)?"disabled":""} aria-label="Punt erbij voor ${esc(x.n)}">+1 punt</button><button type="button" class="g" data-p="${i}" data-d="-1" ${!alive(i)||x.p<=0?"disabled":""} aria-label="Punt eraf voor ${esc(x.n)}">−1</button>${lev?`<button type="button" class="r" data-l="${i}" data-d="-1" ${!alive(i)||over?"disabled":""} aria-label="Leven eraf voor ${esc(x.n)}">−1 leven</button><button type="button" class="g" data-l="${i}" data-d="1" ${x.l<=0||over?"disabled":""} aria-label="Leven erbij voor ${esc(x.n)}">+1 ♥</button>`:""}</div></div>`).join("")}</div>`;
     app.querySelector("#back").onclick=ex;
-    const nx=app.querySelector("#vbnext"); if(nx) nx.onclick=next;
+    const nx=app.querySelector("#vbnext"); if(nx) nx.onclick=()=>next();
+    const ok=app.querySelector("#vbok"); if(ok) ok.onclick=()=>{ G.pl[G.cur].p++; G.tn=(G.tn||0)+1; check(); if(G.fin) draw(); else next(true); };
+    const bad=app.querySelector("#vbbad"); if(bad) bad.onclick=()=>{ const x=G.pl[G.cur]; if(lev){ x.l=Math.max(0,x.l-1); check(); if(x.l<=0) G.tOut=true; } if(G.fin||G.tOut) draw(); else next(true); };
     const sw=app.querySelector("#vbswap"); if(sw) sw.onclick=()=>{ G.jk=true; let fresh=pool.filter(p=>!G.used.has(p.a)); if(fresh.length<1){ G.used.clear(); fresh=pool.slice(); } G.word=shuffle(fresh)[0]; G.used.add(G.word.a); G.vis=shuffle(G.word.f.slice()).slice(0,5); draw(); };
     const en=app.querySelector("#vbend"); if(en) en.onclick=einde;
     app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ const x=G.pl[+b.dataset.p]; x.p=Math.max(0,x.p+ +b.dataset.d); check(); draw(); });
     app.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{ const x=G.pl[+b.dataset.l]; x.l=Math.max(0,x.l+ +b.dataset.d); check(); draw(); });
-    if(G.fin!=="tijd") window.__dtI=setInterval(()=>{ const t=document.getElementById("vbturn"); if(!t) return clearInterval(window.__dtI); const l=G.tEnd-Date.now(); if(l<=0){ if(!G.tOut){ G.tOut=true; t.textContent="Tijd is om"; t.classList.add("out"); } } else t.textContent=fmt(l); if(C.mode==="tijd"){ const el=document.getElementById("vbtot"); const left=G.end-Date.now(); if(el) el.textContent=fmt(left); if(left<=0){ clearInterval(window.__dtI); G.fin="tijd"; draw(); } } },250);
+    if(G.fin!=="tijd") window.__dtI=setInterval(()=>{ const t=document.getElementById("vbturn"); if(!t) return clearInterval(window.__dtI); const l=G.tEnd-Date.now(); if(l<=0){ if(!G.tOut){ G.tOut=true; try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} if(C.beurt==="door"){ draw(); return; } t.textContent="Tijd is om"; t.classList.add("out"); } } else t.textContent=fmt(l); if(C.mode==="tijd"){ const el=document.getElementById("vbtot"); const left=G.end-Date.now(); if(el) el.textContent=fmt(left); if(left<=0){ clearInterval(window.__dtI); G.fin="tijd"; draw(); } } },250);
   }
   function einde(){
     clearInterval(window.__dtI);
