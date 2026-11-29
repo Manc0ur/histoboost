@@ -321,6 +321,9 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .wbiop.gone .wbix:hover{color:var(--ink);border-color:var(--ink)}
 .wbitip{margin:.2rem 0 0;font-size:.9rem;color:var(--muted)}
 .kwwrap{overflow-x:auto;padding-bottom:.3rem}
+.kwact{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.9rem 0 .6rem}.kwact .btn{width:100%;margin:0}
+.kwfmt{margin:.6rem 0 1.2rem}.kwfl{display:block;font-weight:700;margin-bottom:.35rem}.kwseg{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.kwseg .btn{width:100%;margin:0;display:flex;flex-direction:column;align-items:center;gap:.1rem;line-height:1.2}.kwseg small{font-size:.8rem;font-weight:500;opacity:.85}
+#wmsg:empty{display:none}
 .kwgrid{display:grid;gap:2px;width:max-content;margin:0 auto}
 .kwx{background:transparent}
 .kwc{position:relative;display:grid;place-items:center;background:var(--surface);border:1.5px solid var(--ink);border-radius:3px}
@@ -7332,9 +7335,9 @@ function kruiswoord({scope,back,again}){
     <div class="meta"><span>Kruiswoordpuzzel</span><span>${P.placed.length} woorden</span></div>
     <p class="lead" style="margin-bottom:.8rem">Klik op een vakje of een omschrijving en typ het antwoord. Klik nog een keer op hetzelfde vakje om van richting te wisselen. Spaties en streepjes laat je weg.</p>
     <div class="kwwrap" style="--kw:max(${big?"1.3rem":"1.2rem"}, min(2.3rem, calc((min(100vw, 46rem) - 3.6rem) / ${P.cols} - 2px)))"><div class="kwgrid" id="kwg" style="grid-template-columns:repeat(${P.cols},var(--kw));grid-template-rows:repeat(${P.rows},var(--kw))"></div></div>
-    <div class="row" style="margin:.9rem 0 1.2rem"><button class="btn" id="kwcheck">Controleer</button><button class="btn ghost" id="kwhint">Hint: één letter</button><button class="btn ghost" id="kwnew">Nieuwe puzzel</button></div>
-    <div class="row" style="margin:-.4rem 0 1rem;align-items:center"><span style="color:var(--muted)">Formaat:</span><button class="btn ${big?"ghost":""}" data-kws="klein" aria-pressed="${!big}">Klein (${KW_SIZE==="groot"?"ca. 12":P.placed.length} woorden)</button><button class="btn ${big?"":"ghost"}" data-kws="groot" aria-pressed="${big}" ${words.length<14?"disabled":""}>Groot (${big?P.placed.length:"ca. 20"} woorden)</button>${wBtn("kwword","Download als Word")}</div>
+    <div class="kwact"><button class="btn" id="kwcheck">Controleer</button><button class="btn ghost" id="kwhint">Hint: één letter</button><button class="btn ghost" id="kwnew">Nieuwe puzzel</button>${wBtn("kwword","Download (Word)")}</div>
     <p class="note" id="wmsg" role="status"></p>
+    <div class="kwfmt" role="group" aria-label="Formaat van de puzzel"><span class="kwfl">Formaat</span><div class="kwseg"><button class="btn ${big?"ghost":""}" data-kws="klein" aria-pressed="${!big}"><strong>Klein</strong><small>${KW_SIZE==="groot"?"ca. 12":P.placed.length} woorden</small></button><button class="btn ${big?"":"ghost"}" data-kws="groot" aria-pressed="${big}" ${words.length<14?"disabled":""}><strong>Groot</strong><small>${big?P.placed.length:"ca. 20"} woorden</small></button></div></div>
     <div id="kwfb"></div>
     <div class="kwclues"><section><h3>Horizontaal</h3><ol>${across.map(clueLi).join("")}</ol></section><section><h3>Verticaal</h3><ol>${down.map(clueLi).join("")}</ol></section></div>`;
   const grid=app.querySelector("#kwg");
@@ -7561,7 +7564,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129172955"; let last=0, shown=false;
+  const BUILD="20261129181211"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
