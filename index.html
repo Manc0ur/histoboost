@@ -3797,8 +3797,14 @@ async function sudWord(D,n,slots){
     else row.push(wCell(wP("",{after:0}),W[c])); } tr.push(row); }
   b+=wTable(tr,W,640);
   b+=wH("Verbanden",3)+wP("Het nummer bij een pijl in het schema is het nummer hieronder.",{c:"666666"});
-  const nm=i=>slots[i]!=null?D.terms[slots[i]]:"…";
-  V.edges.forEach(([x,y],k)=>{ b+=wP(wRun((k+1)+". ",{b:1})+wRun(nm(x),{b:slots[x]!=null})+wRun(" heeft te maken met ")+wRun(nm(y),{b:slots[y]!=null})+wRun(", omdat …"),{keep:1,before:160,after:0})+wLine()+wLine(); });
+  /* bij een leeg vakje een lange streep om in te vullen, anders het begrip uit het schema */
+  const TB=(x,y)=>`<w:p><w:pPr><w:keepNext/><w:tabs><w:tab w:val="right" w:leader="underscore" w:pos="${x}"/>${y?`<w:tab w:val="right" w:leader="underscore" w:pos="${y}"/>`:""}</w:tabs><w:spacing w:before="200" w:after="0" w:line="360" w:lineRule="auto"/></w:pPr>`;
+  const tab='<w:r><w:tab/></w:r>';
+  V.edges.forEach(([x,y],k)=>{ const A=slots[x]!=null?D.terms[slots[x]]:null, Bt=slots[y]!=null?D.terms[slots[y]]:null;
+    let pa=(!A&&!Bt?TB(4700,9300):!A?TB(4700):!Bt?TB(9300):TB(9300))+wRun((k+1)+".  ",{b:1});
+    pa+=A?wRun(A,{b:1}):tab; pa+=wRun("  heeft te maken met  "); pa+=Bt?wRun(Bt,{b:1}):tab;
+    b+=pa+"</w:p>";
+    b+=`<w:p><w:pPr><w:tabs><w:tab w:val="right" w:leader="underscore" w:pos="9300"/></w:tabs><w:spacing w:before="160" w:after="0" w:line="360" w:lineRule="auto"/></w:pPr>${wRun("omdat  ")}${tab}</w:p>`+wLine()+wLine(); });
   await wSave("Sudoku-"+wFile(D.thema)+"-"+n+"-vakjes.docx",b,[]); }
 /* Proefexamen als Word-bestand: vragen, bronnen, antwoordlijnen en daarna het correctievoorschrift */
 async function peWord(scope,list,n){
@@ -7531,7 +7537,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129165926"; let last=0, shown=false;
+  const BUILD="20261129170836"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
