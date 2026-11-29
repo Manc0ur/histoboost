@@ -7561,7 +7561,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129172417"; let last=0, shown=false;
+  const BUILD="20261129172955"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10631,11 +10631,15 @@ function dertig(scope){
   const C=S.dtCfg||(S.dtCfg={mode:"doel",doel:15,lev:15,min:10,sec:30,n:2,names:["Team 1","Team 2","Team 3","Team 4"]});
   const RULES=()=>`<ul class="dtrules" style="padding-left:1.1rem"><li>Je krijgt een kaartje met 5 begrippen, personen of gebeurtenissen. Omschrijf ze in ${C.sec} seconden aan je teamgenoot.</li><li>Je mag geen deel van het woord gebruiken, niet ‘klinkt als’ zeggen, niet vertalen en niets uitbeelden.</li><li>Je hoeft niet bovenaan te beginnen. Sla een woord gerust over en kom er later op terug.</li><li>Elk geraden woord is 1 punt. Vink het woord aan zodra het geraden is. Heb je alle 5 geraden en is er nog tijd over? Pak dan de volgende kaart.</li></ul>`;
   function setup(){
+    if(C.mode==="lev") C.mode="doel";
     const chips=(vals,cur,key)=>`<div class="dtchips">${vals.map(v=>`<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${cur===v}">${v}</button>`).join("")}</div>`;
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <h2>30 seconds</h2>
     <p class="lead">Beschrijf in korte tijd zoveel mogelijk woorden aan je teamgenoot. Geef je scherm door na elke beurt.</p>
     <details style="margin:.4rem 0"><summary><strong>Spelregels</strong></summary>${RULES()}</details>
+    <button class="btn" id="dtquick" style="margin:.6rem 0 .2rem">Snel starten</button>
+    <p class="note" style="margin:0 0 .8rem">2 teams, 30 seconden per beurt. Wie het eerst 15 punten haalt, wint.</p>
+    <details id="dtopts" ${C.open?"open":""} style="margin:.4rem 0"><summary><strong>Eigen instellingen</strong></summary>
     <h3>Hoeveel teams spelen er?</h3>${chips([1,2,3,4],C.n,"n")}
     <h3>Hoeveel seconden per beurt?</h3>
     <label class="note" style="display:block">Per beurt heb je <strong id="dtv-sec">${C.sec}</strong> seconden<br><input type="range" id="dtsec-r" min="30" max="60" step="10" value="${C.sec}" style="width:100%"></label>
@@ -10643,11 +10647,12 @@ function dertig(scope){
     <h3>Welke spelvorm?</h3>
     <div class="dtform">
       <div class="dtopt" role="button" tabindex="0" data-mode="doel" aria-pressed="${C.mode==="doel"}"><strong>Doel</strong><span class="sub">Wie het eerst de gekozen punten haalt, wint.</span>${chips([10,15,20,25],C.doel,"doel")}</div>
-      <div class="dtopt" role="button" tabindex="0" data-mode="lev" aria-pressed="${C.mode==="lev"}"><strong>Levens</strong><span class="sub">Je begint met levens. Voor elk woord dat niet geraden is, verliest je team een leven. Heeft een team geen levens meer, dan is het spel voorbij en wint het team met de meeste punten.</span>${chips([10,15,20,25],C.lev,"lev")}</div>
       <div class="dtopt" role="button" tabindex="0" data-mode="tijd" aria-pressed="${C.mode==="tijd"}"><strong>Tijd</strong><span class="sub">Je speelt een vaste tijd. Is de tijd om, dan maak je de kaart af en wint het team met de meeste punten.</span><label>Speeltijd: <strong id="dtmin">${C.min}</strong> minuten<br><input type="range" id="dtrange" min="5" max="20" step="1" value="${C.min}" style="width:100%"></label></div>
     </div>
-    <button class="btn" id="dtgo">Start het spel</button>`;
+    <button class="btn" id="dtgo">Start het spel</button></details>`;
     app.querySelector("#back").onclick=ex;
+    app.querySelector("#dtquick").onclick=()=>{ Object.assign(C,{n:2,sec:30,mode:"doel",doel:15}); start(); };
+    app.querySelector("#dtopts").addEventListener("toggle",e=>{ C.open=e.target.open; });
     app.querySelectorAll("[data-k]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=b.dataset.k, v=+b.dataset.v; C[k]=v; if(k==="doel") C.mode="doel"; if(k==="lev") C.mode="lev"; setup(); });
     app.querySelectorAll("[data-mode]").forEach(b=>{ const f=()=>{ C.mode=b.dataset.mode; setup(); }; b.onclick=f; b.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); f(); } }; });
     const r=app.querySelector("#dtrange"); r.oninput=()=>{ C.min=+r.value; app.querySelector("#dtmin").textContent=C.min; C.mode="tijd"; app.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===C.mode)); };
@@ -10776,11 +10781,15 @@ function verboden(scope){
   const RULES=`<ul class="dtrules" style="padding-left:1.1rem"><li>Je krijgt een woord: een begrip, een persoon of een gebeurtenis. De categorie mag je noemen.</li><li>Omschrijf het woord zodat de anderen het raden, binnen de tijd per beurt. Onder het woord staan verboden woorden. Die mag je niet zeggen, en ook geen deel van het woord zelf.</li><li>Geef punten aan wie het goed raadt of omschrijft. In de vorm Levens verlies je een leven als je een verboden woord zegt.</li><li>Bij Op tijd spelen pak je binnen je beurt steeds een nieuwe kaart. Eén keer per beurt mag je een kaart wegleggen voor een nieuwe.</li></ul>`;
   const chips=(vals,cur,key)=>`<div class="dtchips">${vals.map(v=>`<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${cur===v}">${v}</button>`).join("")}</div>`;
   function setup(){
-    const solo=C.who==="solo";
+    const solo=C.who==="solo"; if(C.beurt==="door"&&C.mode==="tijd") C.mode="doel";
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <h2>Verboden woord</h2>
     <p class="lead">Omschrijf het woord, maar zeg geen van de verboden woorden. Speel met meer personen of teams en geef elkaar punten.</p>
+    <p class="note"><strong>Wie doet wat?</strong> Eén speler omschrijft en houdt het scherm vast. Een andere speler (of iemand van een ander team) kijkt mee, let op de verboden woorden en drukt op de knoppen.</p>
     <details style="margin:.4rem 0"><summary><strong>Spelregels</strong></summary>${RULES}</details>
+    <button class="btn" id="vbquick" style="margin:.6rem 0 .2rem">Snel starten</button>
+    <p class="note" style="margin:0 0 .8rem">2 teams, één kaart per beurt, 30 seconden per woord. Wie het eerst 15 punten haalt, wint.</p>
+    <details id="vbopts" ${C.open?"open":""} style="margin:.4rem 0"><summary><strong>Eigen instellingen</strong></summary>
     <h3>Hoe speel je?</h3>
     <div class="dtchips"><button type="button" data-who="solo" aria-pressed="${solo}">Ieder voor zich</button><button type="button" data-who="teams" aria-pressed="${!solo}">Teams</button></div>
     <h3>${solo?"Hoeveel spelers?":"Hoeveel teams?"}</h3>${solo?chips([2,3,4,5,6,7,8],C.ns,"ns"):chips([2,3,4],C.nt,"nt")}
@@ -10796,10 +10805,12 @@ function verboden(scope){
     <div class="dtform">
       <div class="dtopt" role="button" tabindex="0" data-mode="doel" aria-pressed="${C.mode==="doel"}"><strong>Doel</strong><span class="sub">Wie het eerst de gekozen punten haalt, wint.</span><label>Doel: <strong id="vbv-doel">${C.doel}</strong> punten<br><input type="range" data-sl="doel" min="5" max="25" step="1" value="${C.doel}" style="width:100%"></label></div>
       <div class="dtopt" role="button" tabindex="0" data-mode="lev" aria-pressed="${C.mode==="lev"}"><strong>Levens</strong><span class="sub">Je begint met levens. Wie een verboden woord zegt, verliest een leven. Wie geen levens meer heeft, is af. De laatste die overblijft, wint.</span><label>Levens: <strong id="vbv-lev">${C.lev}</strong><br><input type="range" data-sl="lev" min="1" max="5" step="1" value="${C.lev}" style="width:100%"></label></div>
-      <div class="dtopt" role="button" tabindex="0" data-mode="tijd" aria-pressed="${C.mode==="tijd"}"><strong>Tijd</strong><span class="sub">Je speelt een vaste tijd. Is de tijd om, dan wint wie de meeste punten heeft.</span><label>Speeltijd: <strong id="vbv-min">${C.min}</strong> minuten<br><input type="range" data-sl="min" min="5" max="20" step="1" value="${C.min}" style="width:100%"></label></div>
+      ${C.beurt==="door"?"":`<div class="dtopt" role="button" tabindex="0" data-mode="tijd" aria-pressed="${C.mode==="tijd"}"><strong>Tijd</strong><span class="sub">Je speelt een vaste tijd. Is de tijd om, dan wint wie de meeste punten heeft.</span><label>Speeltijd: <strong id="vbv-min">${C.min}</strong> minuten<br><input type="range" data-sl="min" min="5" max="20" step="1" value="${C.min}" style="width:100%"></label></div>`}
     </div>
-    <div class="pcact"><button class="btn" id="vbgo">Start het spel</button></div>`;
+    <div class="pcact"><button class="btn" id="vbgo">Start het spel</button></div></details>`;
     app.querySelector("#back").onclick=ex;
+    app.querySelector("#vbquick").onclick=()=>{ Object.assign(C,{who:"teams",nt:2,beurt:"een",sec:30,mode:"doel",doel:15}); start(); };
+    app.querySelector("#vbopts").addEventListener("toggle",e=>{ C.open=e.target.open; });
     app.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{ C.who=b.dataset.who; setup(); });
     app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ C[b.dataset.k]=+b.dataset.v; setup(); });
     app.querySelectorAll("[data-mode]").forEach(b=>{ const f=()=>{ C.mode=b.dataset.mode; setup(); }; b.onclick=f; b.onkeydown=e=>{ if(e.target===b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); f(); } }; });
@@ -10849,7 +10860,7 @@ function verboden(scope){
     <div class="vbcard"><div class="vbtimer ${G.tOut?"out":""}" id="vbturn" role="timer" aria-label="Tijd voor deze beurt">${G.tOut?"Tijd is om":fmt(G.tEnd-Date.now())}</div>
       ${hide?`<div class="vbword">Tijd is om!</div><p class="note">Deze beurt: <strong>${G.tn||0}</strong> ${G.tn===1?"woord":"woorden"} goed.</p></div>`:`<div class="vbword">${esc(w.a)} <span class="vbcat">(Categorie: ${w.tag.toLowerCase()})</span></div>
       <div class="vbfl">Verboden:</div><ul class="vbforb">${(G.vis||w.f.slice(0,5)).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-      <p class="dtrules" style="margin:.6rem 0 0">Noem ook geen deel van het woord zelf.</p></div>`}
+      <p class="dtrules" style="margin:.6rem 0 0">Noem ook geen deel van het woord zelf. Een ander kijkt mee en drukt op de knoppen.</p></div>`}
     <p class="note" style="margin:.4rem 0">Omschrijft: <strong>${esc(d.n)}</strong>${door&&!hide?` · goed deze beurt: <strong>${G.tn||0}</strong>`:""}</p>
     ${door?`<div class="pcact">${!over&&!hide?`<button class="btn" id="vbok">✓ Geraden (+1 punt)</button><button class="btn ghost" id="vbbad">Verboden woord gezegd${lev?" (−1 leven)":""}</button>`:""}${!over&&!hide&&!G.jk?`<button class="btn ghost" id="vbswap">Kaart wegleggen (1× per beurt)</button>`:""}<button class="btn ${hide?"":"ghost"}" id="vbnext" ${over?"disabled":""}>${hide?"Volgende speler":"Beurt afronden"}</button></div>`
     :`<div class="pcact"><button class="btn" id="vbnext" ${over?"disabled":""}>Volgend woord</button>
