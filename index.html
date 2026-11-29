@@ -3105,7 +3105,7 @@ function fillQuiz(gens,n){
   while(qs.length<n && tries<n*12){ tries++;
     const g=gens[tries%gens.length]; const q=g&&g(); if(!q||seen.has(q.id)) continue; seen.add(q.id);
     const r=[].concat(q.right).map(String), ans=q.opts.filter(o=>r.includes(String(o.id))).map(o=>o.label).join(" / ");
-    q.review=`${esc(q.q)} <strong>${esc(ans)}</strong>`; qs.push(q); }
+    if(!q.rv) q.review=`${esc(q.q)} <strong>${esc(ans)}</strong>`; qs.push(q); }
   return shuffle(qs);
 }
 function kaOk(o){
@@ -3155,7 +3155,11 @@ function hcMixGens(){
     ()=>{ const t=GK[Math.floor(Math.random()*GK.length)]; return t?cq(qGat(t,cc),t):null; },
     ...(typeof mcGensHC==="function"?mcGensHC():[])
   ];
-  return gens;
+  /* Verandering en continuïteit en Soorten oorzaken en gevolgen: elk één plek vooraan, zodat ze in elke quiz van 12 vragen voorkomen */
+  const mk=(Q,f)=>()=>{ const a=vcBuild(Q); if(!a.length) return null; const q=f(a[Math.floor(Math.random()*a.length)]); q.rv=1; return q; }, mine=[];
+  if(H.niveau!=="tl"&&VC_QS[H.id]){ const fs=[mk(VC_QS,vcQ),mk(VC_QS,vcQ),mk(VD_QS,vdQ),mk(TP_QS,tpQ)]; mine.push(()=>{ for(let i=0;i<4;i++){ const q=fs[Math.floor(Math.random()*fs.length)](); if(q) return q; } return null; }); }
+  if(OG_QS[H.id]) mine.push(mk(OG_QS,ogQ));
+  return [null,...mine,...gens];
 }
 function hcMix(){ mcEx({title:"Quiz",qs:fillQuiz(hcMixGens(),12),back:hcMenu,again:hcMix}); }
 
@@ -3316,7 +3320,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="flash" ${count?"":"disabled"}><span class="txt"><strong>Flashcards</strong><span class="sub">Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist</span></span></button>
     </div>
   </section>`;
-  sorteerMenu(["ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","gk","kruis","wie","chrono","tl","hitster","tijdmachine","mc","vc","quiz","klas","exam","proef"]);
+  sorteerMenu(["quiz","ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","gk","kruis","wie","chrono","tl","hitster","tijdmachine","mc","vc","klas","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.tv; S.sel.has(n)?S.sel.delete(n):S.sel.add(n); kaMenu();});
   app.querySelectorAll("[data-tvper]").forEach(b=>b.onclick=()=>{const tvs=TVPER[+b.dataset.tvper][1]; if(tvs.every(n=>S.sel.has(n))) tvs.forEach(n=>S.sel.delete(n)); else tvs.forEach(n=>S.sel.add(n)); kaMenu();});
@@ -3522,7 +3526,7 @@ function hcMenu(){ CTX="hc"; LEESOV=false; LEESVID=false;
     </div>
     ${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}
   </section>`;
-  sorteerMenu(["uitleg","lees","flash","koppelb","memory","gk","kruis","wie","denker","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","quiz","klas","otoets","exam","proef"]);
+  sorteerMenu(["quiz","uitleg","lees","flash","koppelb","memory","gk","kruis","wie","denker","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.dv; S.dvSel.has(n)?S.dvSel.delete(n):S.dvSel.add(n); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"});});
   app.querySelectorAll("[data-dvkachip]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvkachip; S.kaOff.has(n)?S.kaOff.delete(n):S.kaOff.add(n); S.hc=mkMix([kaPart(S.hcTvs),...S.hcIds]); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"}); });
@@ -7380,7 +7384,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129150302"; let last=0, shown=false;
+  const BUILD="20261129150815"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10903,7 +10907,7 @@ if(SHOW_KAGALGJE){
           b.onclick=()=>{ S.mg=i; draw(); list.parentElement.scrollIntoView({behavior:"smooth",block:"start"}); }; list.appendChild(b); });
         const dt=document.createElement("details"); dt.className="allex"; dt.open=!!S.mgAll;
         dt.innerHTML=`<summary>Alle oefeningen <span class="allexn">(${all.length})</span></summary><div class="list allexl"></div>`;
-        const inn=dt.querySelector(".allexl"), ord=[]; grp.forEach(g=>g.its.forEach(x=>{ if(!ord.includes(x)) ord.push(x); })); all.forEach(x=>{ if(!ord.includes(x)) ord.push(x); }); ord.forEach(x=>inn.appendChild(x));
+        const inn=dt.querySelector(".allexl"), ord=[]; grp.forEach(g=>g.its.forEach(x=>{ if(!ord.includes(x)) ord.push(x); })); all.forEach(x=>{ if(!ord.includes(x)) ord.push(x); }); ord.sort((p,q)=>nm(p).localeCompare(nm(q),"nl",{sensitivity:"base",numeric:true})); ord.forEach(x=>inn.appendChild(x));
         dt.addEventListener("toggle",()=>{ S.mgAll=dt.open; }); list.appendChild(dt);
       } else {
         const g=grp[S.mg], bar=document.createElement("div"); bar.className="mgback";
