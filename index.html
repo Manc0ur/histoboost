@@ -3802,7 +3802,7 @@ async function sudWord(D,n,slots){
   await wSave("Sudoku-"+wFile(D.thema)+"-"+n+"-vakjes.docx",b,[]); }
 /* Proefexamen als Word-bestand: vragen, bronnen, antwoordlijnen en daarna het correctievoorschrift */
 async function peWord(scope,list,n){
-  const B=exData().bron, imgs=[], isTL=exNiv()==="tl", fail=[];
+  list=peRenumber(list); const B=exData().bron, imgs=[], isTL=exNiv()==="tl", fail=[];
   const titel=scope==="hc"?(S.hc&&S.hc.titel)||"Proefexamen":scope==="ka"?"Kenmerkende aspecten":"Examenvragen";
   let b=wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"})+wP("Maak de vragen op volgorde en schrijf je antwoord op de lijnen. Het correctievoorschrift staat achteraan.",{c:"666666"});
   let sec=null;
@@ -3811,8 +3811,10 @@ async function peWord(scope,list,n){
     if(q.sec&&q.sec!==sec){ sec=q.sec; b+=wH(sec,2); }
     b+=wP(wRun("Vraag "+(i+1),{b:1,sz:26})+wRun("   ("+q.cv.max+" "+(q.cv.max===1?"punt":"punten")+")",{c:"666666"}),{keep:1,before:240,after:80});
     (q.ctx||[]).forEach(t=>{ b+=wP(t,{keep:1}); });
-    for(const bn of (q.bron||[])){ const s=B[q.ex]&&B[q.ex][bn]; if(!s) continue; b+=wP("Bron "+bn,{keep:1,after:60,b:1});
-      if(s.t) s.t.forEach(t=>{ b+=wP(wRun(t,{i:/^noot\s/i.test(t)}),{ind:240,after:60}); });
+    for(const bn of (q.bron||[])){ const s=B[q.ex]&&B[q.ex][q.pbo[bn]]; if(!s) continue;
+      if(q.pbdup.includes(bn)){ b+=wP(wRun("Bron "+bn,{b:1})+wRun(" staat bij vraag "+q.pbfirst[bn]+".",{i:1,c:"666666"}),{after:80}); continue; }
+      b+=wP("Bron "+bn,{keep:1,after:60,b:1});
+      if(s.t) s.t.forEach(t=>{ t=peRw(t,q.pbm); b+=wP(wRun(t,{i:/^noot\s/i.test(t)}),{ind:240,after:60}); });
       else if(s.img){ const m=await wImg(s.img); if(m){ imgs.push(m); const k=imgs.length-1, cx=Math.min(5400000,m.w*9525), cy=Math.round(cx*m.h/m.w), id=k+1;
         b+=`<w:p><w:pPr><w:keepNext/><w:spacing w:after="100"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Bron ${bn}" descr="Bron ${bn}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="i${k}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdI${k}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`; } else { fail.push(bn); b+=wP("(Bron "+bn+" kon niet worden geladen.)",{c:"999999"}); } } }
     (q.q||[]).forEach((t,j)=>{ b+=para(t); });
@@ -5921,11 +5923,53 @@ function pePool0(scope){
   return scope==="ka"?kaExamList():hcExamList(false);
 }
 function peTvOf(q){ if(q.tv&&q.tv.length) return q.tv; const o=Object.keys(HCNAMES), r=Math.min(...(q.hc||[]).map(h=>o.indexOf(h)).filter(i=>i>=0)); return [isFinite(r)?r:99]; }
+/* ---------- Proefexamen zoals een echt examen: samenstelling, volgorde op tijd, bronnen opnieuw genummerd ---------- */
+const PE_TG={};
+function peSrcKind(q){ const B=exData().bron[q.ex]||{}, bs=(q.bron||[]).map(n=>B[(q.pbo&&q.pbo[n])||n]).filter(Boolean); if(!bs.length) return "geen"; return bs.some(b=>b.img)?"beeld":"tekst"; }
+/* streefwaarden: aandeel punten per bronsoort (en meerkeuze) in de echte examens vanaf 2018 van dit niveau */
+function peTargets(){ const niv=exNiv(); if(PE_TG[niv]) return PE_TG[niv];
+  const t={src:{geen:0,tekst:0,beeld:0},mc:0,tot:0,nq:0};
+  exData().qs.forEach(q=>{ if(q.own||exLvl(q)!==niv) return; const y=parseInt(q.ex.replace(/^[ht]/,"")); if(!(y>=2018)) return; const p=q.cv.max; t.src[peSrcKind(q)]+=p; if(q.mc) t.mc+=p; t.tot+=p; t.nq++; });
+  if(t.tot){ t.avgp=t.tot/t.nq; for(const k in t.src) t.src[k]/=t.tot; t.mc/=t.tot; } else { t.src={geen:.44,tekst:.38,beeld:.18}; t.avgp=2.7; }
+  return PE_TG[niv]=t; }
+function peTypeDev(out){ const T=peTargets(); let tot=0, cur={geen:0,tekst:0,beeld:0}, mc=0;
+  out.forEach(q=>{ const p=q.cv.max; tot+=p; cur[peSrcKind(q)]+=p; if(q.mc) mc+=p; });
+  if(!tot) return 1; let d=0; for(const k in cur) d+=Math.abs(cur[k]/tot-T.src[k]); if(T.mc>0) d+=Math.abs(mc/tot-T.mc)*2; d+=.7*Math.abs(tot/out.length/T.avgp-1); return d; }
+/* geschat jaartal per vraag: jaartal uit vraag of bron (binnen het tijdvak), anders afgeleid van de buurvragen in het echte examen */
+const PE_RNG={1:[-9999,-2500],2:[-3500,600],3:[400,1150],4:[900,1550],5:[1400,1650],6:[1500,1750],7:[1650,1850],8:[1750,1950],9:[1850,1970],10:[1930,2030]};
+function peRange(q){ if(q.tv&&q.tv.length){ const r=q.tv.map(t=>PE_RNG[t]).filter(Boolean); if(r.length) return [Math.min(...r.map(x=>x[0])),Math.max(...r.map(x=>x[1]))]; }
+  const s=q.sec||"", a=/(\d{4})\s*[-–]\s*(\d{4})/.exec(s), b=/vanaf\s+(\d{4})/.exec(s);
+  if(a) return [+a[1]-8,+a[2]+8]; if(b) return [+b[1]-8,2030]; return [-9999,2030]; }
+let PE_EST=false;
+function peEstInit(){ if(PE_EST) return; PE_EST=true; const B=exData().bron, by={};
+  exData().qs.forEach(q=>{ (by[q.ex]=by[q.ex]||[]).push(q); });
+  for(const ex in by){ const L=by[ex].sort((a,b)=>a.nr-b.nr);
+    L.forEach(q=>{ const r=peRange(q); q._r=r; let txt=(q.ctx||[]).concat(q.q||[]).join(" "); (q.bron||[]).forEach(n=>{ const b=B[ex]&&B[ex][n]; if(b&&b.t) txt+=" "+b.t.join(" "); });
+      const ys=(txt.match(/\b(?:1[0-9]{3}|20[0-2][0-9])\b/g)||[]).map(Number).filter(y=>y>=r[0]&&y<=r[1]).sort((a,b)=>a-b); q._y=ys.length?ys[Math.floor((ys.length-1)/2)]:null; });
+    const grp=q=>(q.tv&&q.tv.length?"t"+Math.min(...q.tv):"s"+(q.sec||""));
+    for(let i=0;i<L.length;i++){ const q=L[i]; if(q._y!=null){ q._e=q._y; continue; } const g=grp(q);
+      let p=i-1; while(p>=0&&!(L[p]._y!=null&&grp(L[p])===g)) p--; let n=i+1; while(n<L.length&&!(L[n]._y!=null&&grp(L[n])===g)) n++;
+      const hasP=p>=0, hasN=n<L.length;
+      if(hasP&&hasN) q._e=L[p]._y+(L[n]._y-L[p]._y)*(i-p)/(n-p);
+      else if(hasP) q._e=L[p]._y+.01*(i-p); else if(hasN) q._e=L[n]._y-.01*(n-i);
+      else q._e=q._r[1]+1+.01*i; } } }
+const peEst=q=>{ peEstInit(); return q._e!=null?q._e:(q._e=3000); };
+/* bronnen opnieuw nummeren vanaf 1 (op volgorde van verschijnen) en de verwijzingen in de tekst meenemen */
+const PE_REF=/(\b[Bb]ron(?:nen)?\s+)(\d+(?:\s*(?:,|en|t\/m|tot en|of)\s*\d+)*)/g;
+const peRw=(t,m)=>typeof t!=="string"?t:t.replace(PE_REF,(x,a,b)=>a+b.replace(/\d+/g,n=>m[n]!=null?m[n]:n));
+const peDeep=(o,m)=>typeof o==="string"?peRw(o,m):Array.isArray(o)?o.map(x=>peDeep(x,m)):o&&typeof o==="object"?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,["ka","tv","hc","atoms","p","max","s","l","mc","deel","dvx"].includes(k)?v:peDeep(v,m)])):o;
+function peRenumber(list){ const all=new Map(), firstQ={}; let c=0;
+  return list.map((q,i)=>{ const m={}, pbo={}, dup=[], fi={};
+    (q.bron||[]).forEach(n=>{ const k=q.ex+"|"+n; if(!all.has(k)){ all.set(k,++c); firstQ[k]=i+1; } const nn=all.get(k); m[n]=nn; pbo[nn]=n; if(firstQ[k]!==i+1){ dup.push(nn); fi[nn]=firstQ[k]; } });
+    const o={...q,bron:(q.bron||[]).map(n=>m[n]),pbo,pbm:m,pbdup:dup,pbfirst:fi,pbnr:i+1};
+    ["ctx","q","hints","cv","parts"].forEach(f=>{ if(q[f]!=null) o[f]=peDeep(q[f],m); });
+    if(q.mc) o.mc=q.mc.map(x=>({...x,t:peRw(x.t,m)}));
+    return o; }); }
 function peOrder(list,first){
   return list.slice().sort((a,b)=>{
     if(a===first&&b!==first) return -1; if(b===first&&a!==first) return 1;
     const ta=peTvOf(a), tb=peTvOf(b);
-    return peKey(a)-peKey(b)||Math.min(...ta)-Math.min(...tb)||Math.max(...ta)-Math.max(...tb)||(a.ex<b.ex?-1:a.ex>b.ex?1:0)||(+a.nr)-(+b.nr);
+    return peKey(a)-peKey(b)||Math.min(...ta)-Math.min(...tb)||Math.max(...ta)-Math.max(...tb)||peEst(a)-peEst(b)||(a.ex<b.ex?-1:a.ex>b.ex?1:0)||(+a.nr)-(+b.nr);
   });
 }
 function peKey(q){ const t=peTvOf(q), sc=(typeof EXSCOPE!=="undefined"&&EXSCOPE&&EXSCOPE.size)?[...EXSCOPE].map(Number):[], i=t.filter(x=>sc.includes(x)); return Math.min(...(i.length?i:t)); }
@@ -5971,13 +6015,16 @@ function peSelect(pool,target,cls,keyFn,cust){
       const c=order.find(c=>fits(c).length); if(!c) break;
       let cand=fits(c);
       const m=Math.min(...cand.map(k=>got[k])); cand=cand.filter(k=>got[k]===m);
-      const k=cand[Math.floor(Math.random()*cand.length)], ix=G[c][k].findIndex(q=>tot+q.cv.max<=target), q=G[c][k].splice(ix,1)[0];
+      const k=cand[Math.floor(Math.random()*cand.length)], fx=G[c][k].map((q,j)=>j).filter(j=>tot+G[c][k][j].cv.max<=target);
+      /* kies binnen deze groep de vraag die de bronverdeling (en bij tl het meerkeuzeaandeel) het dichtst bij de echte examens brengt */
+      let ix=fx[0]; if(Math.random()>.2){ let bd=1e9; fx.forEach(j=>{ const dv=peTypeDev(out.concat(G[c][k][j])); if(dv<bd-1e-9){ bd=dv; ix=j; } }); } else ix=fx[Math.floor(Math.random()*fx.length)];
+      const q=G[c][k].splice(ix,1)[0];
       out.push(q); tot+=q.cv.max; got[k]+=q.cv.max; if(c==="H") nH++; else nT++;
       if(!G[c][k].length) delete G[c][k];
     }
-    const d=mixed?dev(nH,out.length):0;
+    const d=(mixed?dev(nH,out.length):0)*.5+peTypeDev(out);
     if(!best||tot>best.tot||(tot===best.tot&&(d<best.d-1e-9||(Math.abs(d-best.d)<1e-9&&out.length>best.out.length)))) best={out,tot,first,d};
-    if(tot===target&&d<=0.08) break;
+    if(tot===target&&d<=0.12) break;
   }
   return peOrder(best.out,best.first);
 }
@@ -6023,7 +6070,7 @@ function proefMenu(scope){
   window.scrollTo(0,0);
 }
 function peStart(scope,list,mode,rem,hints){
-  EXRUN=new Set(); list.forEach(q=>exFresh(q)); peToastOff();
+  list=peRenumber(list); EXRUN=new Set(); list.forEach(q=>exFresh(q)); peToastOff();
   mode=mode===true?"timer":mode===false?"none":(mode||"timer");
   const timed=mode!=="none", total=list.reduce((a,q)=>a+q.cv.max,0), now=Date.now();
   PE={scope,list,i:0,timed,mode,lock:mode==="lock",rem:mode==="remind"?(rem||10):0,nextRem:mode==="remind"?(rem||10):0,total,start:now,end:now+total*peMpp()*60000,submitted:false,paused:false,pauseMs:0,qt:{},qa:{},hints:!!hints};
@@ -6093,7 +6140,7 @@ function peDraw(){
   ${exWarnHtml(q)}
   ${q.bron.map(n=>exBron(q,n)).join("")}
   <div class="qcard" style="--c:var(--ink)">${q.ctx.length?`<div class="exctx">${exParas(q.ctx)}</div>`:""}
-    <div class="exq"><span class="exnr">${q.p}p ${exNr(q)}</span><div>${exParas(q.q)}</div></div></div>
+    <div class="exq"><span class="exnr">${q.p}p ${q.pbnr||exNr(q)}${q.pbnr&&q.deel?" ("+q.deel+")":""}</span><div>${exParas(q.q)}</div></div></div>
   ${q.mc?`<p style="margin-top:1rem;font-weight:700">Kies het juiste antwoord</p>
     <div class="opts">${q.mc.map(o=>`<button type="button" class="opt exmco ${st.ans===o.l?"sel":""}" data-l="${o.l}" aria-pressed="${st.ans===o.l}"><span class="n">${o.l}</span>${esc(o.t)}</button>`).join("")}</div>`
    :`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord</label>
@@ -6264,7 +6311,7 @@ function exType(q){
   if(q.vt==="Chronologie") return "Chronologie";
   if(!q.bron.length) return "Zonder bron";
   const B=exData().bron[q.ex];
-  return q.bron.some(n=>B[n]&&B[n].img)?"Met beeldbron":"Met tekstbron";
+  return q.bron.some(n=>{ const b=B[(q.pbo&&q.pbo[n])||n]; return b&&b.img; })?"Met beeldbron":"Met tekstbron";
 }
 const exKey = q => `exq:${q.ex}:${q.nr}${q.deel?":"+q.deel:""}`;
 function exLoad(q){ try{ return JSON.parse(localStorage.getItem(exKey(q))||"null")||{}; }catch(e){ return {}; } }
@@ -6379,9 +6426,10 @@ function exMenu(){ SYL=null; EXSCOPE=EXF.tv.size?new Set(EXF.tv):null;
 }
 function exParas(arr){ return arr.map(t=>t.startsWith("•")||t.startsWith("– ")?`<p class="exli">${esc(t)}</p>`:`<p>${esc(t)}</p>`).join(""); }
 function exBron(q,n){
-  const b=exData().bron[q.ex][n];
+  const o=(q.pbo&&q.pbo[n])||n, b=exData().bron[q.ex][o];
   if(!b) return "";
-  return `<details class="bron" open><summary>Bron ${n}</summary>${b.img?`<img src="${b.img}" alt="Bron ${n} uit het examen ${exLabel(q.ex)}" loading="lazy">`:bronTekst(q.ex+"|"+n,b.t,"brontxt")}</details>`;
+  const dup=!!(q.pbdup&&q.pbdup.includes(n)), tx=q.pbm&&b.t?b.t.map(x=>peRw(x,q.pbm)):b.t;
+  return `<details class="bron"${dup?"":" open"}><summary>Bron ${n}${dup?` (staat bij vraag ${q.pbfirst[n]}, tik om te tonen)`:""}</summary>${b.img?`<img src="${b.img}" alt="Bron ${n} uit het examen ${exLabel(q.ex)}" loading="lazy">`:bronTekst(q.ex+"|"+o,tx,"brontxt")}</details>`;
 }
 /* ---------- Laten nakijken door Claude ---------- */
 let SAMPLE=null, SAMPLEIMG=false, SAMPLEOFF=false;
@@ -6398,7 +6446,7 @@ const OFFCODES=["not_granted","sampling_disabled","not_declared","capability_dis
 function dataUriBlob(u){ const [h,b]=u.split(","); const bin=atob(b); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:h.slice(5).split(";")[0]}); }
 async function exAutoGrade(q,answer){
   const B=exData().bron[q.ex]; const imgs=[]; const bronTxt=[];
-  for(const n of q.bron){ const b=B[n]; if(!b) continue;
+  for(const n of q.bron){ const b=B[(q.pbo&&q.pbo[n])||n]; if(!b) continue;
     if(b.t) bronTxt.push(`Bron ${n} (tekst):\n${b.t.join("\n")}`);
     else if(SAMPLEIMG){ imgs.push(b.img.startsWith("data:")?dataUriBlob(b.img):await (await fetch(b.img)).blob()); bronTxt.push(`Bron ${n}: zie afbeelding ${imgs.length} (de afbeelding bevat ook de inleiding en toelichting van de bron).`); }
     else bronTxt.push(`Bron ${n}: een beeldbron die je niet kunt zien. Beoordeel verwijzingen naar deze bron welwillend als ze passen bij de voorbeelden in het correctievoorschrift.`);
@@ -6490,7 +6538,7 @@ function exRun(list,i){
     ${exWarnHtml(q)}
     ${refs.map(n=>exBron(q,n)).join("")}
     <div class="qcard" style="--c:var(--ink)">${q.ctx.length?`<div class="exctx">${exParas(q.ctx)}</div>`:""}
-      <div class="exq"><span class="exnr">${q.p}p ${exNr(q)}</span><div>${exParas(q.q)}</div></div></div>
+      <div class="exq"><span class="exnr">${q.p}p ${q.pbnr||exNr(q)}${q.pbnr&&q.deel?" ("+q.deel+")":""}</span><div>${exParas(q.q)}</div></div></div>
     <div id="hintbox" style="margin-top:.9rem"></div>
     ${q.mc?exMcHtml(q,st,shown):`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord</label>
     <textarea id="ans" class="ans" rows="6" placeholder="Schrijf hier je antwoord, zoals je het op het examen zou doen.">${esc(st.ans||"")}</textarea>
@@ -7483,7 +7531,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129163833"; let last=0, shown=false;
+  const BUILD="20261129165926"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
