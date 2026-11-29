@@ -7273,7 +7273,7 @@ function vcBuild(Q){ Q=Q||VC_QS;
 function vcQ(it){ const [dv,t,dim,stem,r,w1,w2,uit]=it.x, o=shuffle([{id:"r",label:r},{id:"w1",label:w1},{id:"w2",label:w2}]);
   return {id:"vc:"+it.id, ask:t==="V"?"Verandering":"Continuïteit", q:stem, opts:o, right:"r", uitleg:esc(uit), review:esc(stem)+" <strong>"+esc(r)+"</strong>"}; }
 const VD_DIM=["politiek","economisch","sociaal","cultureel","militair"];
-function vdQ(it){ const [dv,stem,dim,uit]=it.x, others=shuffle(VD_DIM.filter(x=>x!==dim)).slice(0,2), o=shuffle([dim,...others]).map(x=>({id:x,label:x[0].toUpperCase()+x.slice(1)}));
+function vdQ(it){ const [dv,stem,dim,uit]=it.x, others=shuffle(VD_DIM.filter(x=>x!==dim)).slice(0,3), o=shuffle([dim,...others]).map(x=>({id:x,label:x[0].toUpperCase()+x.slice(1)}));
   return {id:"vd:"+it.id, ask:"Welk soort verandering is dit: politiek, economisch, sociaal, cultureel of militair?", q:stem, opts:o, right:dim, uitleg:esc(uit), review:esc(stem)+" <strong>"+esc(dim)+"</strong>"}; }
 function tpQ(it){ const [dv,stem,ans,uit]=it.x, o=[{id:"snel",label:"Een snelle verandering: binnen enkele maanden of jaren"},{id:"langzaam",label:"Een langzame verandering: geleidelijk, over decennia of eeuwen"}];
   return {id:"tp:"+it.id, ask:"Was dit een snelle of een langzame verandering?", q:stem, opts:o, right:ans, uitleg:esc(uit), review:esc(stem)+" <strong>"+(ans==="snel"?"snel":"langzaam")+"</strong>"}; }
@@ -7374,7 +7374,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129105958"; let last=0, shown=false;
+  const BUILD="20261129113352"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
