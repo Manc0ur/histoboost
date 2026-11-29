@@ -3746,6 +3746,83 @@ document.addEventListener("click",e=>{ if(!YT_EMBED) return; const a=e.target.cl
   const title=(a.querySelector("strong")||{}).textContent||"Uitlegvideo", nr=(a.querySelector(".vnr")||{}).textContent||"";
   d.innerHTML='<span class="vthumb"><iframe src="'+src+'" title="'+title.replace(/"/g,"&quot;")+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></span><span class="vtxt"><span class="vnr">'+nr+'</span><strong>'+title+'</strong><span class="vgo"><a href="'+a.href+'" target="_blank" rel="noopener">Open op YouTube ↗</a></span></span>';
   a.replaceWith(d); d.scrollIntoView({block:"nearest",behavior:"smooth"}); });
+/* ---------- Download als Word (.docx): offline maken; werkt op histoboost.nl (JSZip wordt pas bij een klik geladen) ---------- */
+const WORD_OK=YT_EMBED;
+let WZIP=null;
+function wZip(){ return WZIP||(WZIP=new Promise((ok,no)=>{ if(window.JSZip) return ok(window.JSZip); const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"; s.onload=()=>ok(window.JSZip); s.onerror=()=>{ WZIP=null; no(new Error("zip")); }; document.head.appendChild(s); })); }
+const wx=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const wRun=(t,o)=>{ o=o||{}; return `<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.c?`<w:color w:val="${o.c}"/>`:""}${o.sz?`<w:sz w:val="${o.sz}"/>`:""}</w:rPr><w:t xml:space="preserve">${wx(t)}</w:t></w:r>`; };
+const wP=(runs,o)=>{ o=o||{}; if(typeof runs==="string"&&!runs.startsWith("<w:")) runs=wRun(runs,o);
+  return `<w:p><w:pPr>${o.style?`<w:pStyle w:val="${o.style}"/>`:""}${o.keep?"<w:keepNext/>":""}${o.line?'<w:tabs><w:tab w:val="right" w:leader="underscore" w:pos="9300"/></w:tabs>':""}<w:spacing w:before="${o.before||0}" w:after="${o.after==null?100:o.after}"/>${o.ind?`<w:ind w:left="${o.ind}"/>`:""}${o.jc?`<w:jc w:val="${o.jc}"/>`:""}</w:pPr>${runs}</w:p>`; };
+const wLine=()=>wP('<w:r><w:tab/></w:r>',{line:1,before:240,after:0});
+const wBreak=()=>'<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+const wH=(t,l)=>wP(t,{style:"Heading"+l,keep:1});
+function wCell(inner,w,o){ o=o||{}; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.box?'<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:left w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:right w:val="single" w:sz="8" w:space="0" w:color="333333"/></w:tcBorders>':""}<w:vAlign w:val="center"/></w:tcPr>${inner}</w:tc>`; }
+function wTable(rows,widths,h){ return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map(x=>`<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${rows.map(r=>`<w:tr><w:trPr><w:cantSplit/>${h?`<w:trHeight w:val="${h}" w:hRule="atLeast"/>`:""}</w:trPr>${r.join("")}</w:tr>`).join("")}</w:tbl>`+wP("",{after:60}); }
+async function wImg(url){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext("2d").drawImage(im,0,0); c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,w:im.naturalWidth,h:im.naturalHeight})):ok(null),"image/png"); }catch(e){ ok(null); } }; im.onerror=()=>ok(null); im.src=url; }); }
+async function wSave(name,body,imgs){
+  const Z=await wZip(), z=new Z(); const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  z.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+  z.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file("word/_rels/document.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+imgs.map((m,i)=>`<Relationship Id="rIdI${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/i${i}.png"/>`).join("")+'</Relationships>');
+  imgs.forEach((m,i)=>z.file(`word/media/i${i}.png`,m.buf));
+  const hd=(id,sz,sp)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${id}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${sp}" w:after="120"/></w:pPr><w:rPr><w:b/><w:color w:val="16233A"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  z.file("word/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="nl-NL"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hd("Heading1",40,0)}${hd("Heading2",30,280)}${hd("Heading3",24,200)}</w:styles>`);
+  z.file("word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  const blob=await z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
+const wFile=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"HistoBoost";
+/* knop + melding; fn is een async functie die het bestand maakt */
+function wBind(btn,msg,fn){ if(!btn) return; btn.onclick=async()=>{
+  if(!WORD_OK){ if(msg) msg.textContent="Downloaden werkt op histoboost.nl. In deze testomgeving is het uitgeschakeld."; return; }
+  const t=btn.textContent; btn.disabled=true; btn.textContent="Bezig met maken…"; if(msg) msg.textContent="";
+  try{ await fn(); if(msg) msg.textContent="Klaar. Het Word-bestand staat in je downloads."; }catch(e){ if(msg) msg.textContent="Het downloaden is niet gelukt. Controleer je internetverbinding en probeer het nog eens."; }
+  btn.disabled=false; btn.textContent=t; }; }
+const wBtn=(id,label)=>`<button class="btn ghost" id="${id}">${label}</button>`;
+/* Sudoku als Word-werkblad */
+async function sudWord(D,n,slots){
+  const V=SUD_V[n], ids=n===6?D.t6:D.terms.map((_,i)=>i), nl=(a,b)=>a.localeCompare(b,"nl");
+  slots=slots||Array(n).fill(null); const NE=V.edges.length;
+  let b=wH("Sudoku: "+D.thema,1)+wP("HistoBoost · "+sudLabel(D,S.hc)+" · "+n+" vakjes en "+NE+" verbanden",{c:"666666"});
+  b+=wH("De opdracht",3)+wP("Zet begrippen in het schema. Er blijven begrippen over. Zet ze zo neer dat je bij elke pijl een goed verband kunt uitleggen. Schrijf bij elke pijl op: “Begrip … heeft te maken met … , omdat …”. Er is meer dan één goede oplossing.");
+  b+=wH("Begrippen",3);
+  const terms=ids.map(i=>D.terms[i]).sort(nl), col=3, rows=Math.ceil(terms.length/col);
+  b+=wTable(Array.from({length:rows},(_,r)=>Array.from({length:col},(_,c)=>{ const t=terms[c*rows+r]; return wCell(wP(t?"• "+t:"",{after:40}),3100); })),[3100,3100,3100]);
+  b+=wH("Schema",3);
+  const W=[2300,800,2300,800,2300], tr=[];
+  for(let r=0;r<V.rows*2-1;r++){ const row=[]; for(let c=0;c<5;c++){
+    if(r%2===0&&c%2===0){ const v=slots[(r/2)*3+c/2]; row.push(wCell(wP(v!=null?D.terms[v]:"",{jc:"center",after:0,b:1}),W[c],{box:1})); }
+    else if(r%2===0) row.push(wCell(wP("↔ "+V.hn[r/2][(c-1)/2],{jc:"center",after:0,c:"666666"}),W[c]));
+    else if(c%2===0) row.push(wCell(wP("↕ "+V.vn[(r-1)/2][c/2],{jc:"center",after:0,c:"666666"}),W[c]));
+    else row.push(wCell(wP("",{after:0}),W[c])); } tr.push(row); }
+  b+=wTable(tr,W,640);
+  b+=wH("Verbanden",3)+wP("Het nummer bij een pijl in het schema is het nummer hieronder.",{c:"666666"});
+  const nm=i=>slots[i]!=null?D.terms[slots[i]]:"…";
+  V.edges.forEach(([x,y],k)=>{ b+=wP(wRun((k+1)+". ",{b:1})+wRun(nm(x),{b:slots[x]!=null})+wRun(" heeft te maken met ")+wRun(nm(y),{b:slots[y]!=null})+wRun(", omdat …"),{keep:1,before:160,after:0})+wLine()+wLine(); });
+  await wSave("Sudoku-"+wFile(D.thema)+"-"+n+"-vakjes.docx",b,[]); }
+/* Proefexamen als Word-bestand: vragen, bronnen, antwoordlijnen en daarna het correctievoorschrift */
+async function peWord(scope,list,n){
+  const B=exData().bron, imgs=[], isTL=exNiv()==="tl", fail=[];
+  const titel=scope==="hc"?(S.hc&&S.hc.titel)||"Proefexamen":scope==="ka"?"Kenmerkende aspecten":"Examenvragen";
+  let b=wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"})+wP("Maak de vragen op volgorde en schrijf je antwoord op de lijnen. Het correctievoorschrift staat achteraan.",{c:"666666"});
+  let sec=null;
+  const para=t=>/^(•|–\s)/.test(t)?wP(t,{ind:360,after:60}):wP(t);
+  for(let i=0;i<list.length;i++){ const q=list[i];
+    if(q.sec&&q.sec!==sec){ sec=q.sec; b+=wH(sec,2); }
+    b+=wP(wRun("Vraag "+(i+1),{b:1,sz:26})+wRun("   ("+q.cv.max+" "+(q.cv.max===1?"punt":"punten")+")",{c:"666666"}),{keep:1,before:240,after:80});
+    (q.ctx||[]).forEach(t=>{ b+=wP(t,{keep:1}); });
+    for(const bn of (q.bron||[])){ const s=B[q.ex]&&B[q.ex][bn]; if(!s) continue; b+=wP("Bron "+bn,{keep:1,after:60,b:1});
+      if(s.t) s.t.forEach(t=>{ b+=wP(wRun(t,{i:/^noot\s/i.test(t)}),{ind:240,after:60}); });
+      else if(s.img){ const m=await wImg(s.img); if(m){ imgs.push(m); const k=imgs.length-1, cx=Math.min(5400000,m.w*9525), cy=Math.round(cx*m.h/m.w), id=k+1;
+        b+=`<w:p><w:pPr><w:keepNext/><w:spacing w:after="100"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Bron ${bn}" descr="Bron ${bn}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="i${k}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdI${k}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`; } else { fail.push(bn); b+=wP("(Bron "+bn+" kon niet worden geladen.)",{c:"999999"}); } } }
+    (q.q||[]).forEach((t,j)=>{ b+=para(t); });
+    if(q.mc) q.mc.forEach(o=>{ b+=wP(wRun(o.l+".  ",{b:1})+wRun(o.t),{ind:360,after:60}); });
+    else for(let k=0;k<Math.min(10,q.cv.max*2+2);k++) b+=wLine(); }
+  b+=wBreak()+wH("Correctievoorschrift",1)+wP("Kijk pas na als je klaar bent.",{c:"666666"});
+  list.forEach((q,i)=>{ b+=wP(wRun("Vraag "+(i+1),{b:1})+wRun("   ("+q.cv.max+" "+(q.cv.max===1?"punt":"punten")+" · "+exLabel(q.ex)+", vraag "+q.nr+")",{c:"666666"}),{keep:1,before:180,after:60});
+    if(q.cv.mc) b+=wP("Goed antwoord: "+q.cv.mc);
+    else (q.cv.items||[]).forEach(it=>{ b+=wP(wRun(it.t)+(it.s?wRun("  ["+it.s+" "+(it.s===1?"punt":"punten")+"]",{b:1}):""),{ind:240,after:60}); }); });
+  await wSave("Proefexamen-"+wFile(titel)+"-"+n+"-punten.docx",b,imgs); }
 let KAVID=false;
 function kaVideos(tvs){
   return tvs.map(t=>{ const ks=KA.filter(k=>k.tv===t.n&&kaOk(k));
@@ -5936,11 +6013,13 @@ function proefMenu(scope){
     <label class="pmode"><input type="radio" name="pmode" value="lock"><span><strong>Strikt: maximale tijd per vraag</strong><small>Elke vraag heeft een maximumtijd (${isTL_?"2 punten = ruim 3,5 minuten":"1 punt = 2,5 minuut"}). Is de tijd om, dan gaat het automatisch door naar de volgende vraag. Je kunt niet terug en tijd die je overhoudt telt niet mee. Pauzeren kan alleen tussen twee vragen door.</small></span></label>
    </fieldset>
    <label class="pmode" style="margin-top:.8rem"><input type="checkbox" id="phints"><span><strong>Met hints</strong><small>Bij elke vraag kun je een hint vragen, van vaag naar concreet. Op het echte examen zijn er geen hints.</small></span></label>
-   <div class="row" style="margin-top:1.2rem"><button class="btn" id="go">Start het proefexamen</button></div>
+   <div class="row" style="margin-top:1.2rem"><button class="btn" id="go">Start het proefexamen</button>${wBtn("pword","Download als Word")}</div>
+   <p class="note" id="wmsg" role="status">Offline maken? Kies hierboven de lengte en download het proefexamen als Word-bestand, met het correctievoorschrift achteraan.</p>
   </section>`;
   app.querySelector("#back").onclick=back;
   app.querySelector("#go").onclick=()=>{ const list=peSelect(pool,+app.querySelector("#pn").value,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool)); if(!list.length) return; const m=(app.querySelector('input[name="pmode"]:checked')||{}).value||"timer"; peStart(scope,list,m,+app.querySelector("#prem").value,!!app.querySelector("#phints").checked); };
   app.querySelector("#prem").onchange=()=>{ app.querySelector('input[name="pmode"][value="remind"]').checked=true; };
+  wBind(app.querySelector("#pword"),app.querySelector("#wmsg"),async()=>{ const n=+app.querySelector("#pn").value, list=peSelect(pool,n,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool)); if(!list.length) return; await peWord(scope,list,n); });
   window.scrollTo(0,0);
 }
 function peStart(scope,list,mode,rem,hints){
@@ -7404,7 +7483,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129163257"; let last=0, shown=false;
+  const BUILD="20261129163833"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -8682,9 +8761,13 @@ function sudRun(D,backFn){
     <div class="sudvar">
       <button id="v6"><strong>Klein: 6 vakjes en 7 verbanden</strong><span>Je kiest 6 uit ${D.t6.length} begrippen. Sneller klaar.</span></button>
       <button id="v9"><strong>Groot: 9 vakjes en 12 verbanden</strong><span>Je kiest 9 uit ${D.terms.length} begrippen. Zoals op papier.</span></button>
-    </div>`;
+    </div>
+    <h3>Liever op papier of offline?</h3>
+    <p class="note">Download de Sudoku als Word-bestand met de begrippen, het lege schema en de verbanden om in te vullen.</p>
+    <div class="row">${wBtn("w6","Download klein (Word)")}${wBtn("w9","Download groot (Word)")}</div><p class="note" id="wmsg" role="status"></p>`;
     app.querySelector("#back").onclick=backFn;
-    app.querySelector("#v6").onclick=()=>play(6); app.querySelector("#v9").onclick=()=>play(9); window.scrollTo(0,0); };
+    app.querySelector("#v6").onclick=()=>play(6); app.querySelector("#v9").onclick=()=>play(9);
+    wBind(app.querySelector("#w6"),app.querySelector("#wmsg"),()=>sudWord(D,6)); wBind(app.querySelector("#w9"),app.querySelector("#wmsg"),()=>sudWord(D,9)); window.scrollTo(0,0); };
   const play=n=>{
     const V=SUD_V[n], ids=n===6?D.t6:D.terms.map((_,i)=>i), NE=V.edges.length;
     const st={slots:Array(n).fill(null),pool:shuffle(ids.slice()),sel:null,txt:Array(NE).fill(""),sc:Array(NE).fill(null)};
@@ -8697,8 +8780,8 @@ function sudRun(D,backFn){
       <p class="note">Nog ${n-st.slots.filter(v=>v!=null).length} vakjes te vullen. ${ids.length-n} begrippen blijven over.</p>
       <div class="sudpool" id="spool">${st.pool.map(v=>`<button class="sudchip${st.sel===v?" sel":""}" data-p="${v}">${esc(D.terms[v])}</button>`).join("")}</div>
       ${sudDefs(D,ids,st)}
-      <div class="row"><button class="btn" id="snext"${st.slots.every(v=>v!=null)?"":" disabled"}>Verder naar het invulblad</button><button class="btn ghost" id="snew">Opnieuw</button></div>`;
-      app.querySelector("#back").onclick=start; sudDefBind(st);
+      <div class="row"><button class="btn" id="snext"${st.slots.every(v=>v!=null)?"":" disabled"}>Verder naar het invulblad</button><button class="btn ghost" id="snew">Opnieuw</button>${wBtn("sword","Download als Word")}</div><p class="note" id="wmsg" role="status"></p>`;
+      app.querySelector("#back").onclick=start; sudDefBind(st); wBind(app.querySelector("#sword"),app.querySelector("#wmsg"),()=>sudWord(D,n,st.slots));
       app.querySelectorAll(".sudchip").forEach(b=>b.onclick=()=>{ const v=+b.dataset.p; st.sel=st.sel===v?null:v; intro(); });
       app.querySelectorAll(".sudg .sc").forEach(b=>b.onclick=()=>{ const i=+b.dataset.c, cur=st.slots[i];
         if(st.sel!=null){ st.slots[i]=st.sel; st.pool=st.pool.filter(x=>x!==st.sel); if(cur!=null) st.pool.push(cur); st.sel=null; }
@@ -8732,8 +8815,8 @@ function sudRun(D,backFn){
       <div class="sudstick">${sudGrid(D,st.slots,V,{stat:true})}</div>
       ${V.edges.map(([a,b],k)=>`<div class="sudrow"><p><span class="sudn">${k+1}</span><strong>${esc(D.terms[st.slots[a]])}</strong> heeft te maken met <strong>${esc(D.terms[st.slots[b]])}</strong>, omdat …</p><textarea data-e="${k}" aria-label="Verband ${k+1}: ${esc(D.terms[st.slots[a]])} en ${esc(D.terms[st.slots[b]])}">${esc(st.txt[k])}</textarea></div>`).join("")}
       ${sudDefs(D,st.slots.filter(v=>v!=null),st)}
-      <div class="row"><button class="btn" id="schk">Kijk na</button></div>`;
-      app.querySelector("#back").onclick=intro; sudDefBind(st);
+      <div class="row"><button class="btn" id="schk">Kijk na</button>${wBtn("sword","Download als Word")}</div><p class="note" id="wmsg" role="status"></p>`;
+      app.querySelector("#back").onclick=intro; sudDefBind(st); wBind(app.querySelector("#sword"),app.querySelector("#wmsg"),()=>sudWord(D,n,st.slots));
       app.querySelectorAll("textarea").forEach(t=>t.oninput=()=>{ st.txt[+t.dataset.e]=t.value; });
       app.querySelector("#schk").onclick=check; window.scrollTo(0,0); };
     const check=()=>{ view="check";
