@@ -3240,7 +3240,7 @@ function simSteps(k,stepIdx,correct,allKetens,n){
   const nb=new Set(W(k.stappen.filter((_,i)=>i!==stepIdx).join(" "))), rel=[]; allKetens.filter(o=>o!==k&&ctxOf(o)&&W(o.titel+" "+o.stappen.join(" ")).some(w=>mine.has(w))).forEach(o=>o.stappen.forEach(x=>{ if(!k.stappen.includes(x)&&x!==correct&&!rel.includes(x)&&!W(x).some(w=>nb.has(w))) rel.push(x); }));
   if(rel.length<2) return base;
   const pick=pickSim({s:correct,near:1},rel.map(x=>({s:x,near:.6})),2,{text:x=>x.s,ctx:()=>k.stappen[stepIdx],near:x=>x.near}).map(x=>x.s);
-  return pick.concat(base.filter(x=>!pick.includes(x)));
+  return pick.concat(base.filter(x=>!pick.includes(x))).slice(0,n);
 }
 function simSteps0(k,stepIdx,correct,allKetens,n){
   // stappen uit dezelfde keten (behalve vraag en goed antwoord) en uit vergelijkbare ketens
@@ -7384,7 +7384,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129150815"; let last=0, shown=false;
+  const BUILD="20261129152012"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
