@@ -7215,8 +7215,13 @@ function kaKruis(){ kruiswoord({scope:"ka",back:kaMenu,again:kaKruis}); }
 function hcKruis(){ kruiswoord({scope:"hc",back:hcMenu,again:hcKruis}); }
 
 /* ---------- Meerkeuzevragen: wie, wat, wanneer, oorzaak en gevolg, begrippen ---------- */
-const WBI_VR=new Set(["Pocahontas","Catharina de Grote","Olympe de Gouges","Aletta Jacobs","Koningin Victoria","Cixi","Wilhelmina Drucker","Anne Frank","Koningin Wilhelmina"]);
+const WBI_VR=new Set(["Pocahontas","Maria van Bourgondië","Margaretha van Parma","Beatrix","Rosa Luxemburg","Catharina de Grote","Olympe de Gouges","Aletta Jacobs","Koningin Victoria","Cixi","Wilhelmina Drucker","Anne Frank","Koningin Wilhelmina"]);
 const wbiGen=x=>WBI_VR.has(x.n)?"v":"m";
+/* Laatste hint van "Wie ben ik?" (ik-vorm) omzetten naar de naam van de persoon, voor de uitleg in de Quiz. Altijd de naam, nooit een losse verwijzing. */
+const WBI_EX={"Yuan Shikai":"Na de val van het keizerrijk viel China uiteen en regeerden plaatselijke militaire machthebbers.","Kohl":"Kohl accepteerde de invoering van de euro in ruil voor Franse steun voor de hereniging.","Constantijn de Grote":"Onder Constantijn de Grote kwam er godsdienstvrijheid in het hele Romeinse Rijk.","Saladin":"Na de verovering van Jeruzalem door Saladin volgde de Derde Kruistocht.","Descartes":"Descartes staat bekend om het rationalisme.","Herodotus":"Herodotus wordt gezien als de vader van de geschiedschrijving.","Geert Wilders":"Geert Wilders leidt de Partij voor de Vrijheid.","Johan de Witt":"In het Rampjaar 1672 kreeg Johan de Witt de schuld en werd vermoord.","Chroesjtsjov":"Na tien dagen Cubacrisis gaf Chroesjtsjov toe en haalde de raketten weg.","Catharina de Grote":"Catharina de Grote schreef een grondwet over gelijkheid en vrijheid, maar kon die door haar afhankelijkheid van de adel niet invoeren.","Petrarca":"Petrarca schreef over een 'smerige midden-tijd' tussen de klassieke oudheid en de tijd van Petrarca zelf.","Hammurabi":"Hammurabi's wetboek zorgde ervoor dat iedereen de regels kende.","Locke":"Het volk mag volgens Locke in verzet komen als het bestuur de rechten van het volk niet beschermt."};
+const wbiGenitief=n=>/[sxz]$/i.test(n)?n+"'":/[aiouy]$/i.test(n)?n+"'s":n+"s";
+function wbiDerde(p){ if(WBI_EX[p.n]) return WBI_EX[p.n]; const n=p.n;
+  return p.h[4].replace(/\b[Ii]k\b/g,n).replace(/\b[Mm]ijn\b/g,wbiGenitief(n)).replace(/\b(mezelf|mijzelf)\b/g,"zichzelf").replace(/\bme\b/g,"zich").replace(/\b[Mm]ij\b/g,n); }
 function mcWie(p,cands,c){
   const same=cands.filter(x=>x.n!==p.n&&wbiGen(x)===wbiGen(p));
   let others=wbiSim(p,same,3,S.hc&&S.hc.id);
@@ -7224,7 +7229,7 @@ function mcWie(p,cands,c){
   if(others.length<3) return null;
   const blank=p.u.replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,"").split(p.n).join("……");
   return {id:"wie"+p.id,ask:QTAG("Wie?")+"Wie hoort op de puntjes?",q:blank,k:p.n,c,right:p.id,
-    opts:shuffle([p,...others]).map(o=>({id:o.id,label:o.n})),hint:p.h[1],uitleg:`Het is <strong>${esc(p.n)}</strong>.`,extra:p.h[4]};
+    opts:shuffle([p,...others]).map(o=>({id:o.id,label:o.n})),hint:p.h[1],uitleg:`Het is <strong>${esc(p.n)}</strong>.`,extra:wbiDerde(p)};
 }
 function mcWat(e,evs,c,X){
   const near=evs.filter(x=>Math.round(x.j)!==Math.round(e.j)).sort((a,b)=>Math.abs(a.j-e.j)-Math.abs(b.j-e.j)).slice(0,8);
@@ -7384,7 +7389,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129152012"; let last=0, shown=false;
+  const BUILD="20261129152439"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
