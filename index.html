@@ -3779,6 +3779,24 @@ function wBind(btn,msg,fn){ if(!btn) return; btn.onclick=async()=>{
   try{ await fn(); if(msg) msg.textContent="Klaar. Het Word-bestand staat in je downloads."; }catch(e){ if(msg) msg.textContent="Het downloaden is niet gelukt. Controleer je internetverbinding en probeer het nog eens."; }
   btn.disabled=false; btn.textContent=t; }; }
 const wBtn=(id,label)=>`<button class="btn ghost" id="${id}">${label}</button>`;
+/* Kruiswoordpuzzel als Word-werkblad: leeg rooster met nummers, omschrijvingen en achteraan de oplossing */
+async function kwWord(P,across,down,scope,big){
+  const titel=scope==="hc"?((S.hc&&S.hc.titel)||"Kruiswoordpuzzel"):"Kenmerkende aspecten", cols=P.cols, cw=Math.min(560,Math.floor(9600/cols));
+  const cell=new Map(), nums=new Map(); P.placed.forEach(w=>{ for(let i=0;i<w.k.length;i++) cell.set((w.r+(w.dir?i:0))+","+(w.c+(w.dir?0:i)),w.k[i]); if(!nums.has(w.r+","+w.c)) nums.set(w.r+","+w.c,w.n); });
+  const bd='<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="222222"/><w:left w:val="single" w:sz="8" w:space="0" w:color="222222"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="222222"/><w:right w:val="single" w:sz="8" w:space="0" w:color="222222"/></w:tcBorders>';
+  const grid=fill=>{ let t=`<w:tbl><w:tblPr><w:tblW w:w="${cw*cols}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="25" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="25" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${"<w:gridCol w:w=\""+cw+"\"/>".repeat(cols)}</w:tblGrid>`;
+    for(let r=0;r<P.rows;r++){ t+=`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${cw}" w:hRule="exact"/></w:trPr>`;
+      for(let c=0;c<cols;c++){ const k=r+","+c, ch=cell.get(k), n=nums.get(k);
+        if(!ch){ t+=`<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p></w:tc>`; continue; }
+        const runs=(n?wRun(String(n),{sz:13,c:"555555"}):"")+(fill?wRun(" "+ch,{b:1,sz:28}):"");
+        t+=`<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/>${bd}<w:vAlign w:val="${fill?"center":"top"}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/>${fill?'<w:jc w:val="center"/>':""}</w:pPr>${runs}</w:p></w:tc>`; }
+      t+="</w:tr>"; }
+    return t+"</w:tbl>"+wP("",{after:80}); };
+  const clue=w=>wP(wRun(w.n+".  ",{b:1})+wRun("["+w.tag+"]  ",{c:"666666"})+wRun(w.q+" ")+wRun("("+w.lens.join(", ")+")",{c:"666666"}),{ind:420,after:70});
+  let b=wH("Kruiswoordpuzzel: "+titel,1)+wP("HistoBoost · "+(big?"grote":"kleine")+" puzzel · "+P.placed.length+" woorden",{c:"666666"})+wP("Vul de antwoorden in het rooster in. Spaties en streepjes laat je weg. Het getal bij een vakje is het nummer van de omschrijving; de oplossing staat op de laatste pagina.");
+  b+=grid(false)+wH("Horizontaal",3)+across.map(clue).join("")+wH("Verticaal",3)+down.map(clue).join("");
+  b+=wBreak()+wH("Oplossing",1)+grid(true)+wP(across.map(w=>w.n+" horizontaal: "+w.a).concat(down.map(w=>w.n+" verticaal: "+w.a)).join("  ·  "),{c:"444444"});
+  await wSave("Kruiswoordpuzzel-"+wFile(titel)+(big?"-groot":"-klein")+".docx",b,[]); }
 /* Sudoku als Word-werkblad */
 async function sudWord(D,n,slots){
   const V=SUD_V[n], ids=n===6?D.t6:D.terms.map((_,i)=>i), nl=(a,b)=>a.localeCompare(b,"nl");
@@ -7262,10 +7280,11 @@ function kwWords(scope){
 /* Recent gebruikte woorden onthouden, zodat elke puzzel andere woorden kiest */
 function kwRecent(){ const m=new Map(); try{ (JSON.parse(localStorage.getItem("kwr")||"[]")||[]).forEach(l=>l.forEach(k=>m.set(k,(m.get(k)||0)+1))); }catch(e){} return m; }
 function kwRemember(placed){ try{ const a=(JSON.parse(localStorage.getItem("kwr")||"[]")||[]); a.push(placed.map(p=>p.k)); localStorage.setItem("kwr",JSON.stringify(a.slice(-3))); }catch(e){} }
-function kwBuild(words,target){
+function kwBuild(words,target,o){
+  o=o||{}; const MR=o.maxR||11, MC=o.maxC||15, PN=o.pool||45;
   let best=null; const R=kwRecent();
   for(let attempt=0;attempt<60;attempt++){
-    const pool=shuffle(words).map(w=>[w,Math.random()+1.2*(R.get(w.k)||0)-(SYL&&w.a&&verplicht(w.a)?.9:0)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).map(w=>[w,w.k.length>9&&Math.random()<.35?1:0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).slice(0,45); const fi=pool.findIndex(w=>w.k.length>=7&&w.k.length<=10); if(fi>0) pool.unshift(...pool.splice(fi,1)); const evs=pool.filter(w=>w.tag==="Gebeurtenis"&&!R.get(w.k)).slice(0,2); evs.forEach(e=>{ pool.splice(pool.indexOf(e),1); pool.splice(1,0,e); });
+    const pool=shuffle(words).map(w=>[w,Math.random()+1.2*(R.get(w.k)||0)-(SYL&&w.a&&verplicht(w.a)?.9:0)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).map(w=>[w,w.k.length>9&&Math.random()<.35?1:0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).slice(0,PN); const fi=pool.findIndex(w=>w.k.length>=7&&w.k.length<=10); if(fi>0) pool.unshift(...pool.splice(fi,1)); const evs=pool.filter(w=>w.tag==="Gebeurtenis"&&!R.get(w.k)).slice(0,2); evs.forEach(e=>{ pool.splice(pool.indexOf(e),1); pool.splice(1,0,e); });
     const G=new Map(), D=new Map(), placed=[]; const at=(r,c)=>G.get(r+","+c);
     let minR=0,maxR=0,minC=0,maxC=0;
     const fits=(w,r,c,dir)=>{ const dr=dir?1:0, dc=dir?0:1, L=w.k.length; let cross=0;
@@ -7274,7 +7293,7 @@ function kwBuild(words,target){
         if(ch){ if(ch!==w.k[i]||((D.get(rr+","+cc)||0)&(1<<dir))) return null; cross++; }
         else if(at(rr+dc,cc+dr)||at(rr-dc,cc-dr)) return null; }
       const nr0=Math.min(minR,r), nr1=Math.max(maxR,r+dr*(L-1)), nc0=Math.min(minC,c), nc1=Math.max(maxC,c+dc*(L-1));
-      if(nr1-nr0>=11||nc1-nc0>=15) return null;
+      if(nr1-nr0>=MR||nc1-nc0>=MC) return null;
       return cross*4-((nr1-nr0)*(nc1-nc0)-(maxR-minR)*(maxC-minC))/12; };
     const put=(w,r,c,dir)=>{ const dr=dir?1:0, dc=dir?0:1; for(let i=0;i<w.k.length;i++) { const kk=(r+dr*i)+","+(c+dc*i); G.set(kk,w.k[i]); D.set(kk,(D.get(kk)||0)|(1<<dir)); }
       placed.push({...w,r,c,dir}); minR=Math.min(minR,r); maxR=Math.max(maxR,r+dr*(w.k.length-1)); minC=Math.min(minC,c); maxC=Math.max(maxC,c+dc*(w.k.length-1)); };
@@ -7295,10 +7314,11 @@ function kwBuild(words,target){
   }
   return best;
 }
+let KW_SIZE="klein"; try{ KW_SIZE=localStorage.getItem("kwsize")==="groot"?"groot":"klein"; }catch(e){}
 function kruiswoord({scope,back,again}){
   const words=kwWords(scope);
   if(words.length<6){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Kruiswoordpuzzel</h2><p class="note">Er zijn te weinig woorden voor een puzzel. Kies meer ${kiesWat()}.</p>`; app.querySelector("#back").onclick=back; return; }
-  const P=kwBuild(words,Math.min(12,words.length)); kwRemember(P.placed);
+  const big=KW_SIZE==="groot"&&words.length>=14; const P=big?kwBuild(words,Math.min(26,words.length),{maxR:17,maxC:21,pool:90}):kwBuild(words,Math.min(12,words.length)); kwRemember(P.placed);
   // nummering
   const starts=new Map(); let num=0;
   const order=[...P.placed].sort((a,b)=>a.r-b.r||a.c-b.c);
@@ -7311,8 +7331,10 @@ function kruiswoord({scope,back,again}){
   app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <div class="meta"><span>Kruiswoordpuzzel</span><span>${P.placed.length} woorden</span></div>
     <p class="lead" style="margin-bottom:.8rem">Klik op een vakje of een omschrijving en typ het antwoord. Klik nog een keer op hetzelfde vakje om van richting te wisselen. Spaties en streepjes laat je weg.</p>
-    <div class="kwwrap" style="--kw:max(1.2rem, min(2.3rem, calc((min(100vw, 46rem) - 3.6rem) / ${P.cols} - 2px)))"><div class="kwgrid" id="kwg" style="grid-template-columns:repeat(${P.cols},var(--kw));grid-template-rows:repeat(${P.rows},var(--kw))"></div></div>
+    <div class="kwwrap" style="--kw:max(${big?"1.3rem":"1.2rem"}, min(2.3rem, calc((min(100vw, 46rem) - 3.6rem) / ${P.cols} - 2px)))"><div class="kwgrid" id="kwg" style="grid-template-columns:repeat(${P.cols},var(--kw));grid-template-rows:repeat(${P.rows},var(--kw))"></div></div>
     <div class="row" style="margin:.9rem 0 1.2rem"><button class="btn" id="kwcheck">Controleer</button><button class="btn ghost" id="kwhint">Hint: één letter</button><button class="btn ghost" id="kwnew">Nieuwe puzzel</button></div>
+    <div class="row" style="margin:-.4rem 0 1rem;align-items:center"><span style="color:var(--muted)">Formaat:</span><button class="btn ${big?"ghost":""}" data-kws="klein" aria-pressed="${!big}">Klein (${KW_SIZE==="groot"?"ca. 12":P.placed.length} woorden)</button><button class="btn ${big?"":"ghost"}" data-kws="groot" aria-pressed="${big}" ${words.length<14?"disabled":""}>Groot (${big?P.placed.length:"ca. 20"} woorden)</button>${wBtn("kwword","Download als Word")}</div>
+    <p class="note" id="wmsg" role="status"></p>
     <div id="kwfb"></div>
     <div class="kwclues"><section><h3>Horizontaal</h3><ol>${across.map(clueLi).join("")}</ol></section><section><h3>Verticaal</h3><ol>${down.map(clueLi).join("")}</ol></section></div>`;
   const grid=app.querySelector("#kwg");
@@ -7352,6 +7374,8 @@ function kruiswoord({scope,back,again}){
   const _ks=app.querySelector("#kwshow"); if(_ks) _ks.onclick=()=>{ cell.forEach((o,k)=>{ if(val.get(k)!==o.ch){ val.set(k,o.ch); show(k,o.ch); grid.querySelector(`[data-k="${k}"]`).classList.add("given"); } });
     app.querySelector("#kwfb").innerHTML=`<div class="feedback badf" role="status"><p><strong>Dit is de oplossing.</strong> De antwoorden: ${order.map(w=>`${w.n}${w.dir?" verticaal":" horizontaal"}: ${esc(w.a)}`).join("; ")}.</p></div>`; };
   app.querySelector("#kwnew").onclick=again;
+  app.querySelectorAll("[data-kws]").forEach(b=>b.onclick=()=>{ KW_SIZE=b.dataset.kws; try{ localStorage.setItem("kwsize",KW_SIZE); }catch(e){} again(); });
+  wBind(app.querySelector("#kwword"),app.querySelector("#wmsg"),()=>kwWord(P,across,down,scope,big));
   app.querySelector("#back").onclick=back;
   window.scrollTo(0,0);
 }
@@ -7537,7 +7561,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261129170836"; let last=0, shown=false;
+  const BUILD="20261129171714"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
