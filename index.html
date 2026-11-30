@@ -6047,7 +6047,9 @@ function peCustomChrono(scope,pool){
   if(pool.some(q=>exType(q)==="Chronologie"&&!exOutside(q).length)) return null;
   let ev;
   if(scope==="hc"){ const H=S.hc; if(!H||!H.tijdlijn) return null; const X=H.tlx||TLX;
-    ev=ntDedupe(shuffle(H.tijdlijn.filter(e=>S.dvSel.has(e.dv)&&e.j!=null))).map(e=>({e,s:e.t.replace(/[.!?]+$/,"")+".",th:[],u:(X[e.j]||[])[0]}));
+    let es=ntDedupe(shuffle(H.tijdlijn.filter(e=>S.dvSel.has(e.dv)&&e.j!=null)));
+    if(es.length<4){ const more=ntDedupe(shuffle(H.tijdlijn.filter(e=>!S.dvSel.has(e.dv)&&e.j!=null))).filter(e=>!es.some(x=>ntClash(x,e))); es=es.concat(more.slice(0,4-es.length)); } /* te weinig gebeurtenissen bij de gekozen deelvragen: vul aan uit de rest van de context */
+    ev=es.map(e=>({e,s:e.t.replace(/[.!?]+$/,"")+".",th:[],u:(X[e.j]||[])[0]}));
     if(ev.length<3) return null;
     return peChronoQ(scope,ev.slice(0,Math.min(6,ev.length)),null); }
   const tvAll=exNiv()==="havo"?[5,6,7,8,9,10]:[1,2,3,4,5,6,7,8,9,10], SC=(EXSCOPE&&EXSCOPE.size)?EXSCOPE:new Set(tvAll);
@@ -6072,7 +6074,17 @@ function peChronoQ(scope,pick,thema){
     ka:[],tv:tvs,hc:[],vt:"Chronologie",bron:[],
     hints:[["Zoek bij elke gebeurtenis een aanwijzing voor de tijd: een persoon, een uitvinding, een oorlog of een ontwikkeling.","Zoek eerst de gebeurtenis die je zeker het vroegst plaatst en die je zeker het laatst plaatst, en vul daarna het midden in.","Controleer je volgorde nog één keer van vroeger naar later."]]};
 }
-function peSelect(pool,target,cls,keyFn,cust){
+/* Steden en burgers, deelvraag 2 (1302-1602): de echte examenvragen gaan bijna allemaal over de 16e eeuw. Daarom zit er in elk proefexamen met deze deelvraag één van deze vijf vragen over middeleeuwse onderwerpen (bonum commune, Brugge), onder het kopje Middeleeuwen. */
+const PE_MID=[["2024-1",8],["2026-1",6],["2022-2",7],["2022-2",8],["2022-3",7]];
+function peMust(scope,pool){
+  let ok=false;
+  if(scope==="hc"){ const H=S.hc; ok=!!H&&(H.parts||[H.id]).includes("steden")&&!!S.dvSel&&S.dvSel.has(2)&&(H.dv||[]).some(d=>d.nr===2&&/1302/.test(d.periode||"")); }
+  else if(scope==="ex"){ const d=EXF.dv&&EXF.dv.get?EXF.dv.get("steden"):null; ok=EXF.hc.has("steden")&&(!d||!d.size||d.has(2)); }
+  if(!ok) return null;
+  const c=pool.filter(q=>!q.deel&&PE_MID.some(([e,n])=>q.ex===e&&+q.nr===n)); if(!c.length) return null;
+  const o=c[Math.floor(Math.random()*c.length)]; return {o,c:{...o,sec:"Middeleeuwen",tv:[4]}};
+}
+function peSelect(pool,target,cls,keyFn,cust,must){
   cls=cls||(()=>"H"); keyFn=keyFn||peKey;
   const mixed=pool.some(q=>cls(q)==="H")&&pool.some(q=>cls(q)!=="H");
   const dev=(h,n)=>n?Math.abs(h/n-2/3):1;
@@ -6082,7 +6094,10 @@ function peSelect(pool,target,cls,keyFn,cust){
     const first=ch.length?ch[Math.floor(Math.random()*ch.length)]:null;
     const out=first?[first]:[]; let tot=first?first.cv.max:0, nH=first&&cls(first)==="H"?1:0, nT=first&&cls(first)!=="H"?1:0;
     const G={H:{},T:{},X:{}}, got={};
-    shuffle(pool.filter(x=>x!==first&&!(first&&exType(x)==="Chronologie"))).forEach(q=>{ const c=cls(q), k=keyFn(q); (G[c][k]=G[c][k]||[]).push(q); got[k]=0; });
+    if(must&&tot+must.c.cv.max<=target){ out.push(must.c); tot+=must.c.cv.max; if(cls(must.o)==="H") nH++; else nT++; }
+    const mo=must&&out.includes(must.c)?must.o:null;
+    shuffle(pool.filter(x=>x!==first&&x!==mo&&!(first&&exType(x)==="Chronologie"))).forEach(q=>{ const c=cls(q), k=keyFn(q); (G[c][k]=G[c][k]||[]).push(q); got[k]=0; });
+    if(mo){ const k=keyFn(mo); got[k]=(got[k]||0)+mo.cv.max; }
     const fits=c=>Object.keys(G[c]).filter(k=>G[c][k].some(q=>tot+q.cv.max<=target));
     while(tot<target){
       /* Verhouding 2:1. Zijn er geen vragen (meer) van de gewenste soort, dan nemen we de andere soort. */
@@ -6101,6 +6116,7 @@ function peSelect(pool,target,cls,keyFn,cust){
     if(!best||tot>best.tot||(tot===best.tot&&(d<best.d-1e-9||(Math.abs(d-best.d)<1e-9&&out.length>best.out.length)))) best={out,tot,first,d};
     if(tot===target&&d<=0.12) break;
   }
+  if(must) best.out=best.out.map(q=>q!==must.c&&!q.deel&&PE_MID.some(([e,n])=>q.ex===e&&+q.nr===n)?{...q,sec:"Middeleeuwen",tv:[4]}:q); /* komt een tweede middeleeuwse vraag vanzelf in het proefexamen, dan staat ook die onder Middeleeuwen */
   return peOrder(best.out,best.first);
 }
 /* Proefexamen over historische contexten: de vragen worden verdeeld over de gekozen deelvragen (niet over tijdvakken), zodat elke deelvraag ongeveer evenveel punten krijgt.
@@ -6139,9 +6155,9 @@ function proefMenu(scope){
    <p class="note" id="wmsg" role="status">Offline maken? Kies hierboven de lengte en download het proefexamen als Word-bestand, met de hints en het correctievoorschrift achteraan.</p>
   </section>`;
   app.querySelector("#back").onclick=back;
-  app.querySelector("#go").onclick=()=>{ const list=peSelect(pool,+app.querySelector("#pn").value,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool)); if(!list.length) return; const m=(app.querySelector('input[name="pmode"]:checked')||{}).value||"timer"; peStart(scope,list,m,+app.querySelector("#prem").value,!!app.querySelector("#phints").checked); };
+  app.querySelector("#go").onclick=()=>{ const list=peSelect(pool,+app.querySelector("#pn").value,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; const m=(app.querySelector('input[name="pmode"]:checked')||{}).value||"timer"; peStart(scope,list,m,+app.querySelector("#prem").value,!!app.querySelector("#phints").checked); };
   app.querySelector("#prem").onchange=()=>{ app.querySelector('input[name="pmode"][value="remind"]').checked=true; };
-  wBind(app.querySelector("#pword"),app.querySelector("#wmsg"),async()=>{ const n=+app.querySelector("#pn").value, list=peSelect(pool,n,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool)); if(!list.length) return; await peWord(scope,list,n); });
+  wBind(app.querySelector("#pword"),app.querySelector("#wmsg"),async()=>{ const n=+app.querySelector("#pn").value, list=peSelect(pool,n,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; await peWord(scope,list,n); });
   window.scrollTo(0,0);
 }
 function peStart(scope,list,mode,rem,hints){
@@ -7687,7 +7703,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261130093617"; let last=0, shown=false;
+  const BUILD="20261130094530"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
