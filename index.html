@@ -305,6 +305,9 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .hscard.ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 10px 24px rgba(22,35,58,.25);cursor:grabbing}
 .hscard.good{border-color:var(--ok);border-left-color:var(--ok)}
 .hscard.bad{border-color:var(--bad);border-left-color:var(--bad)}
+.hsteams{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}.hst{flex:1 1 6rem;border:2px solid var(--line);border-left:6px solid var(--tc);border-radius:10px;padding:.35rem .6rem;background:var(--surface)}.hst b{display:block;font-size:.95rem}.hst small{color:var(--muted);font-size:.85rem}.hst.on{border-color:var(--tc);box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 35%,transparent)}.hst.out{opacity:.5}.hst.out b{text-decoration:line-through}
+.hsstick{position:sticky;top:0;z-index:6;background:var(--bg);padding:.4rem 0 .2rem;margin:.4rem 0 .8rem;border-bottom:1px solid var(--line)}.hsturn{display:flex;align-items:baseline;gap:.6rem;border-left:8px solid var(--tc);background:color-mix(in srgb,var(--tc) 16%,var(--surface));border-radius:8px;padding:.45rem .7rem;margin-bottom:.4rem}.hsturn span{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.hsturn strong{font-size:1.35rem}.hsmini{margin:0 0 .4rem;font-size:.9rem;font-weight:700}.hsmini.ok{color:var(--ok)}.hsmini.no{color:var(--bad)}.hsstick .hscur-wrap{margin:0}.hsturn .hsclock{margin-left:auto;font-size:2.3rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}.hsturn .hssc{color:var(--muted);font-weight:700;margin-left:-.35rem}.hsturn .hsclock.off{color:var(--muted);font-size:1.1rem;font-weight:700}.hsturn .hsclock.low{color:var(--bad)}.hstime{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:0 0 .45rem}.hstime i{display:block;height:100%;background:var(--focus);transition:width .2s linear}
+.hsrange{width:100%;accent-color:var(--focus);margin:.3rem 0 0}.hsticks{display:flex;justify-content:space-between;color:var(--muted);font-weight:700;font-size:.9rem;padding:0 .2rem;margin-bottom:.6rem}
 .hslist{display:flex;flex-direction:column;gap:.35rem;border-left:3px solid var(--line);padding-left:.8rem;margin-left:.3rem}
 .hsslot{display:block;width:100%;min-height:2.2rem;border:2px dashed var(--line);border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;cursor:pointer}
 .hsslot:hover,.hsslot.over{border-color:var(--focus);color:var(--focus);background:var(--bg)}
@@ -6887,30 +6890,74 @@ Object.assign(ICONS,{
 });
 
 /* ---------- Hitster: leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn ---------- */
-function hitster({pool,key,back,again,cf,X}){
+/* Vroeger-Later: gebeurtenissen uit hetzelfde jaar komen niet samen voor, behalve deze paren (de volgorde binnen het jaar staat vast in het jaartal van de gebeurtenis) */
+const HS_OK=[["Moord op Frans Ferdinand in Sarajevo","De Eerste Wereldoorlog begint met de oorlogsverklaring aan Servië"],["De Anschluss van Oostenrijk","De Conferentie van München"],["Edelen bieden het Smeekschrift der Edelen aan landvoogdes Margaretha van Parma","Margaretha van Parma versoepelt de vervolgingen van protestanten","Hagenpreken leiden tot de Beeldenstorm"],["Zuidelijke gewesten vormen de Unie van Atrecht en sluiten zich weer aan bij Spanje","De noordelijke gewesten vormen de Unie van Utrecht"],["Mohammed overlijdt","De islam begint zich snel te verspreiden"]];
+const hsClash=(a,b)=>ntClash(a,b)&&!HS_OK.some(g=>g.includes(a.t)&&g.includes(b.t));
+function hitster({pool,key,back,again,cf,X,skip}){
   const evs=[], seen=new Set();
-  for(const e of shuffle(pool)){ if(seen.has(e.j)||evs.some(p=>ntClash(p,e))) continue; seen.add(e.j); evs.push(e); }
+  for(const e of shuffle(pool)){ if(seen.has(e.j)||evs.some(p=>hsClash(p,e))) continue; seen.add(e.j); evs.push(e); }
   const goal=Math.min(10,evs.length-1);
   const bestKey="hs-"+key;
   const best=()=>{ try{ return +localStorage.getItem(bestKey)||0; }catch(e){ return 0; } };
   const saveBest=n=>{ try{ if(n>best()) localStorage.setItem(bestKey,String(n)); }catch(e){} };
   if(goal<2){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Vroeger-Later</h2><p class="note">Kies meer ${kiesWat()}: er zijn te weinig gebeurtenissen met verschillende jaartallen.</p>`; app.querySelector("#back").onclick=back; return; }
-  let line=[evs[0]], idx=1, cur=evs[1], state="play", last=null;
+  const C=S.hsCfg||(S.hsCfg={who:"solo",nt:2,sec:30,timer:true}), TC=["#1d4ed8","#d62828","#15803d","#c26a00","#7c3aed","#0891b2"], team=()=>C.who==="teams";
+  if(!C.sec) C.sec=30; if(C.timer===undefined) C.timer=true; const useT=()=>C.timer!==false;
+  let line=[evs[0]], idx=1, cur=evs[1], state="play", last=null, T=[], turn=0, started=false, tEnd=0;
+  const listNames=a=>a.length<2?a.map(t=>esc(t.n)).join(""):a.slice(0,-1).map(t=>esc(t.n)).join(", ")+" en "+esc(a[a.length-1].n);
+  function setup(){
+    dtCss(); const teams=team();
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
+    <h2>Vroeger-Later</h2>
+    <p class="lead">Leg gebeurtenissen op de goede plek in de tijdlijn.</p>
+    <h3>Hoe speel je?</h3>
+    <div class="dtchips"><button type="button" data-who="solo" aria-pressed="${!teams}">Solo</button><button type="button" data-who="teams" aria-pressed="${teams}">Teams</button></div>
+    ${teams?`<h3>Hoeveel teams?</h3><div class="dtchips">${[2,3,4].map(v=>`<button type="button" data-nt="${v}" aria-pressed="${C.nt===v}">${v}</button>`).join("")}</div>
+    <h3>Tijd per beurt</h3>
+    <div class="dtchips"><button type="button" data-timer="1" aria-pressed="${useT()}">Met timer</button><button type="button" data-timer="0" aria-pressed="${!useT()}">Geen timer</button></div>
+    ${useT()?`<h3 style="margin-top:.8rem">Seconden per beurt: <span id="hssec">${C.sec}</span></h3>
+    <input type="range" id="hsrange" class="hsrange" min="20" max="40" step="10" value="${C.sec}" aria-label="Seconden per beurt"><div class="hsticks" aria-hidden="true"><span>20</span><span>30</span><span>40</span></div>`:""}
+    <p class="note">De teams leggen om de beurt een gebeurtenis op de goede plek. Alle ${evs.length-1} gebeurtenissen uit de gekozen stof komen aan bod. Een team met een fout is af${useT()?", en ook een team dat de tijd laat verstrijken":""}. Blijft er één team over, dan wint het team. Zijn alle gebeurtenissen gelegd en staan er nog meerdere teams in het spel, dan is het gelijkspel.</p>`
+    :`<p class="note">Haal er ${goal} op rij goed; één fout en je begint opnieuw.</p>`}
+    <div class="row" style="margin-top:1.2rem"><button class="btn" id="hsgo">Start</button></div>`;
+    app.querySelector("#back").onclick=back;
+    app.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{ C.who=b.dataset.who; setup(); });
+    app.querySelectorAll("[data-nt]").forEach(b=>b.onclick=()=>{ C.nt=+b.dataset.nt; setup(); });
+    app.querySelectorAll("[data-timer]").forEach(b=>b.onclick=()=>{ C.timer=b.dataset.timer==="1"; setup(); });
+    app.querySelector("#hsgo").onclick=begin;
+    const rg=app.querySelector("#hsrange"); if(rg) rg.oninput=()=>{ C.sec=+rg.value; app.querySelector("#hssec").textContent=C.sec; };
+  }
+  const clearClock=()=>{ clearInterval(window.__hsI); };
+  function startTick(){ clearClock(); const tick=()=>{ const el=app.querySelector("#hsclock"); if(!el||state!=="play"||!started){ clearClock(); return; }
+      const left=Math.max(0,tEnd-Date.now()); el.textContent=Math.ceil(left/1000); el.classList.toggle("low",left<=5000); const bar=app.querySelector("#hsbar"); if(bar) bar.style.width=(left/(C.sec*1000)*100)+"%";
+      if(left<=0){ clearClock(); timeUp(); } }; tick(); window.__hsI=setInterval(tick,200); }
+  function teamAfter(){ clearClock(); started=!useT(); idx++; const alive=T.filter(t=>!t.out);
+    if(alive.length===1) state="teamwin"; else if(idx>=evs.length) state="draw";
+    else { cur=evs[idx]; let i=turn; do{ i=(i+1)%T.length; }while(T[i].out); turn=i; }
+    draw(); }
+  function timeUp(){ if(state!=="play"||!team()||!useT()||!started) return; document.querySelectorAll(".hscard.ghost").forEach(g=>g.remove());
+    last={e:cur,ok:false,t:turn,time:true}; line.splice(correctSlot(cur),0,cur); T[turn].out=true; teamAfter(); }
+  function begin(){ line=[evs[0]]; idx=1; cur=evs[1]; state="play"; last=null; turn=0; started=!(team()&&useT()); clearClock();
+    T=team()?Array.from({length:C.nt},(_,i)=>({n:"Team "+(i+1),ok:0,out:false})):[]; draw(); window.scrollTo(0,0); }
   const correctSlot=e=>line.filter(x=>x.j<e.j).length;
   const score=()=>line.length-1-(state==="lost"?1:0);
   function place(slot){
-    if(state!=="play") return;
-    const ok=correctSlot(cur)===slot; last={e:cur,ok};
+    if(state!=="play"||(team()&&!started)) return;
+    const ok=correctSlot(cur)===slot; last={e:cur,ok,t:turn};
     line.splice(correctSlot(cur),0,cur);
+    if(team()){
+      if(ok) T[turn].ok++; else T[turn].out=true;
+      teamAfter(); return; }
     if(ok){ idx++; if(line.length-1>=goal){ state="win"; saveBest(goal); } else cur=evs[idx]; }
     else { state="lost"; saveBest(score()); }
     draw();
   }
   function draw(){
     const card=(e,cls)=>`<div class="hscard ${cls||""}" style="--c:${col(cf(e))}"><span class="hy">${fmtY(e.j)}</span><span class="ht">${esc(e.t)}</span></div>`;
-    const slot=i=>state!=="play"?"":`<button class="hsslot" data-slot="${i}">${line.length===1?(i===0?"Eerder":"Later"):i===0?"Eerder dan alles":i===line.length?"Later dan alles":"Hiertussen"}</button>`;
+    const slot=i=>(state!=="play"||(team()&&!started))?"":`<button class="hsslot" data-slot="${i}">${line.length===1?(i===0?"Eerder":"Later"):i===0?"Eerder dan alles":i===line.length?"Later dan alles":"Hiertussen"}</button>`;
     let tl=""; line.forEach((e,i)=>{ tl+=slot(i); tl+=card(e,last&&e===last.e?(last.ok?"good":"bad"):""); }); tl+=slot(line.length);
     const x=last&&X?X(last.e):null;
+    if(team()) return drawT(tl,x);
     let fb="";
     if(state==="lost") fb=`<div class="feedback badf" role="status"><p><strong>Helaas, niet goed.</strong> ${esc(last.e.t)} was <strong>${inY(last.e.j,0,1)}</strong>. De rode kaart staat nu op de goede plek.</p>${x&&x[0]?`<p>${esc(x[0])}</p>`:""}<p>Je had er <strong>${score()}</strong> op rij goed. Je beste score: ${best()} van de ${goal}.</p></div>`;
     else if(state==="win") fb=`<div class="feedback good" role="status"><p><strong>Helemaal goed! ${goal} van de ${goal} op rij.</strong> Je hebt de hele tijdlijn op volgorde gelegd.</p></div>`;
@@ -6930,6 +6977,33 @@ function hitster({pool,key,back,again,cf,X}){
     const c=app.querySelector("#hcur"); if(c) setupDrag(c);
     if(state==="lost"||state==="win"){ const t=app.querySelector(".feedback"); if(t) t.scrollIntoView({block:"nearest"}); }
   }
+  function drawT(tl,x){
+    const total=evs.length-1, play=state==="play", alive=T.filter(t=>!t.out), lt=last?T[last.t]:null;
+    const board=`<div class="hsteams">${T.map((t,i)=>`<div class="hst${t.out?" out":""}${play&&i===turn?" on":""}" style="--tc:${TC[i%TC.length]}"><b>${esc(t.n)}</b><small>${t.out?"af":t.ok+" goed"}</small></div>`).join("")}</div>`;
+    let fb="";
+    if(last&&last.ok) fb=`<div class="feedback good" role="status"><p><strong>${esc(lt.n)} had het goed.</strong> ${esc(last.e.t)}: ${fmtY(last.e.j)}.${x&&x[0]?" "+esc(x[0]):""}</p></div>`;
+    else if(last) fb=`<div class="feedback badf" role="status"><p><strong>${esc(lt.n)} is af.</strong> ${last.time?"De tijd is op. ":""}${esc(last.e.t)} was <strong>${inY(last.e.j,0,1)}</strong>. De rode kaart staat nu op de goede plek.</p>${x&&x[0]?`<p>${esc(x[0])}</p>`:""}</div>`;
+    if(state==="teamwin") fb+=`<div class="dtbanner ok" role="status"><strong>${esc(alive[0].n)} wint!</strong>Alle andere teams hebben een fout gemaakt.</div>`;
+    else if(state==="draw") fb+=`<div class="dtbanner" role="status"><strong>Gelijkspel!</strong>Alle gebeurtenissen zijn gelegd. Nog in het spel: ${listNames(alive)}.</div>`;
+    const mini=last?(last.ok?`✓ ${esc(lt.n)} had het goed.`:`✗ ${esc(lt.n)} is af${last.time?": de tijd is op":""}.`):"";
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
+      <div class="meta"><span>Vroeger-Later · teams</span><span>${line.length-1} van ${total} gelegd</span></div>
+      <div class="progress"><i style="width:${(line.length-1)/total*100}%"></i></div>
+      ${board}
+      ${play&&!last?`<p class="lead" style="margin-bottom:.4rem">${useT()?`Het team aan de beurt tikt op Start en krijgt ${C.sec} seconden om de nieuwe gebeurtenis naar de goede plek te slepen, of op een plek te tikken. Een fout of een verlopen tijd betekent dat het team af is.`:"Sleep de nieuwe gebeurtenis naar de goede plek op de tijdlijn, of tik op een plek. Een fout betekent dat het team af is."}</p>`:""}
+      ${play?`<div class="hsstick" style="--tc:${TC[turn%TC.length]}"><div class="hsturn"><span>Aan de beurt</span><strong>${esc(T[turn].n)}</strong>${useT()?(started?`<b class="hsclock" id="hsclock" role="timer" aria-label="Seconden over">${C.sec}</b><small class="hssc">sec</small>`:`<b class="hsclock off">${C.sec} sec</b>`):""}</div>${mini?`<p class="hsmini ${last.ok?"ok":"no"}">${mini}</p>`:""}${started?`${useT()?`<div class="hstime"><i id="hsbar" style="width:100%"></i></div>`:""}<div class="hscur-wrap"><div class="hscard cur" id="hcur" tabindex="0" style="--c:var(--ink)"><span class="hy">?</span><span class="ht">${esc(cur.t)}</span></div></div>`:`<button class="btn" id="hsstart" style="width:100%;margin:.2rem 0 .3rem">${esc(T[turn].n)}: start de beurt</button>`}</div>`:""}
+      ${fb}
+      <div class="hslist">${tl}</div>
+      ${!play?`<div class="row" style="margin-top:1rem"><button class="btn" id="again">Nog een keer</button><button class="btn ghost" id="menu">Andere oefening</button></div>`:""}`;
+    app.querySelector("#back").onclick=back;
+    const a=app.querySelector("#again"); if(a) a.onclick=again;
+    const m=app.querySelector("#menu"); if(m) m.onclick=back;
+    app.querySelectorAll(".hsslot").forEach(b=>b.onclick=()=>place(+b.dataset.slot));
+    const c=app.querySelector("#hcur"); if(c) setupDrag(c);
+    const st=app.querySelector("#hsstart"); if(st) st.onclick=()=>{ started=true; tEnd=Date.now()+C.sec*1000; draw(); };
+    if(play&&started&&useT()) startTick();
+    if(!play){ const t=app.querySelector(".feedback"); if(t) t.scrollIntoView({block:"nearest"}); }
+  }
   function setupDrag(c){
     let ghost=null, over=null;
     const nearest=(x,y)=>{ const list=app.querySelector(".hslist").getBoundingClientRect(); if(x<list.left-60||x>list.right+60) return null;
@@ -6943,10 +7017,10 @@ function hitster({pool,key,back,again,cf,X}){
     const end=()=>{ if(!ghost) return; ghost.remove(); ghost=null; c.classList.remove("lifted"); const s=over; over=null; if(s) place(+s.dataset.slot); };
     c.addEventListener("pointerup",end); c.addEventListener("pointercancel",()=>{ if(ghost){ghost.remove();ghost=null;} c.classList.remove("lifted"); if(over) over.classList.remove("over"); over=null; });
   }
-  draw(); window.scrollTo(0,0);
+  if(skip) begin(); else setup();
 }
-function kaHitster(){ hitster({pool:KA_TL.filter(e=>S.sel.has(e.tv)&&kaOk(e)),key:"ka",back:kaMenu,again:kaHitster,cf:e=>e.tv,X:e=>[e.u,e.h]}); }
-function hcHitster(){ const H=S.hc; hitster({pool:H.tijdlijn.filter(e=>S.dvSel.has(e.dv)),key:hk("hitster"),back:hcMenu,again:hcHitster,cf:e=>e.c||H.dv[e.dv-1].c,X:e=>(H.tlx||TLX)[e.j]}); }
+function kaHitster(skip){ hitster({skip:skip===true,pool:KA_TL.filter(e=>S.sel.has(e.tv)&&kaOk(e)),key:"ka",back:kaMenu,again:()=>kaHitster(true),cf:e=>e.tv,X:e=>[e.u,e.h]}); }
+function hcHitster(skip){ const H=S.hc; hitster({skip:skip===true,pool:H.tijdlijn.filter(e=>S.dvSel.has(e.dv)),key:hk("hitster"),back:hcMenu,again:()=>hcHitster(true),cf:e=>e.c||H.dv[e.dv-1].c,X:e=>(H.tlx||TLX)[e.j]}); }
 
 /* ---------- Wie ben ik? Personen met vijf hints (van vaag naar duidelijk) ---------- */
 // [naam, tijdvakken, contexten ("id:deelvragen"), [5 hints], uitleg]
@@ -7598,7 +7672,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261130080544"; let last=0, shown=false;
+  const BUILD="20261130083644"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
