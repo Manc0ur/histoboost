@@ -210,6 +210,7 @@ button{font:inherit;color:inherit}
 .cvrow span:nth-child(2){flex:1}
 .cvs{font-weight:700;white-space:nowrap}
 .cvnote{font-size:.92rem;color:var(--muted)}
+.pnrow{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.pnrow input[type=range]{flex:1 1 180px;min-width:150px;accent-color:var(--accent,#7fb5ff)}.pnrow output{min-width:14rem}
 .exdoe{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:.6rem 1rem;margin:0 0 .8rem}.exdoe p{margin:.5rem 0 0}.exdoe ul{margin:.3rem 0 0;padding-left:1.3rem}.exdoe li{margin:.25rem 0}.exdoe .exdoeblk{margin-top:.6rem}.exdoe summary{cursor:pointer}
 .hints{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--t2);border-radius:0 10px 10px 0;padding:.8rem 1rem}
 .hintpart{padding:.4rem 0;border-top:1px solid var(--line)}
@@ -6143,29 +6144,31 @@ function proefMenu(scope){
   EXSCOPE=scope==="ex"?(EXF.tv.size?new Set(EXF.tv):null):scope==="ka"?new Set(S.sel):new Set(S.hc.dv.filter(d=>S.dvSel.has(d.nr)).map(d=>d.c).filter(c=>typeof c==="number"));
   const pool=pePool(scope), tot=pool.reduce((a,q)=>a+q.cv.max,0), back=scope==="ex"?exMenu:scope==="ka"?kaMenu:hcMenu;
   if(!pool.length) return back();
-  const isTL_=exNiv()==="tl", MAXP=isTL_?65:72, base_=isTL_?[10,20,30,40,50,65]:[10,20,30,40,50,60,72]; const sizes=base_.filter(n=>n<=tot); if(tot<=MAXP&&!sizes.includes(tot)) sizes.push(tot);
-  sizes.sort((a,b)=>a-b);
+  const isTL_=exNiv()==="tl", MAXP=isTL_?65:72, base_=isTL_?[10,20,30,40,50,65]:[10,20,30,40,50,60,72]; const top_=Math.min(tot,MAXP), sizes=[]; for(let n=10;n<=top_;n+=2) sizes.push(n); if(!sizes.length||sizes[sizes.length-1]!==top_) sizes.push(top_);
   const def=sizes.includes(30)?30:sizes[sizes.length-1];
   app.innerHTML=`<button class="back" id="back">‹ Terug naar ${scope==="ex"?"examenvragen":"oefeningen"}</button>
   <h2>Proefexamen</h2>
   <p class="lead">Je maakt een proefexamen met echte vragen uit de centrale examens over jouw stof. De vragen worden willekeurig gekozen en daarna op volgorde van tijd gezet, zoals op het examen. Ze worden zo gekozen dat ${scope==="hc"&&S.dvSel.size>1&&!peCls(scope)?"de deelvragen":"de tijdvakken (of hoofdstukken)"} ongeveer evenveel aan bod komen. Het proefexamen begint altijd met een chronologievraag. Is er geen echte examenvraag die past bij jouw stof, dan maakt HistoBoost zelf een chronologievraag van de gebeurtenissen uit de stofomschrijving.${peCls(scope)?` Je hebt historische contexten én ${scope==="ex"?"tijdvakken of perioden":"tijdvakken"} gekozen. Net als op het echte examen gaan ongeveer twee op de drie vragen over de historische contexten: voor elke vraag over de tijdvakken krijg je twee contextvragen (zolang die er zijn).`:""} Tijdens het examen zie je geen correctievoorschrift: dat krijg je pas nadat je hebt ingeleverd.</p>
   <section class="section"><h3>Hoe lang?</h3>
-   <div class="row" style="margin-top:.6rem"><label>Aantal punten <select id="pn" class="sel">${sizes.map(n=>`<option value="${n}" ${n===def?"selected":""}>${n} punten · ${peFmtMin(peMin(n))}${n===MAXP?" (examenlengte)":""}${n===tot&&tot<=MAXP&&!base_.includes(n)?" (alle vragen)":""}</option>`).join("")}</select></label></div>
+   <div class="row pnrow" style="margin-top:.6rem"><label for="pi">Aantal punten</label><input type="range" id="pi" min="0" max="${sizes.length-1}" step="1" value="${Math.max(0,sizes.indexOf(def))}" aria-label="Aantal punten"><output id="pn" for="pi" aria-live="polite"></output></div>
    <p style="color:var(--muted);margin:.5rem 0 0">${isTL_?"Zoals op het examen: <strong>65 punten in 120 minuten</strong>, dus ongeveer 1,85 minuut per punt (2 punten = ruim 3,5 minuten).":"Zoals op het examen: <strong>1 punt = 2,5 minuut</strong>, dus 2 punten = 5 minuten."} Er zijn ${pool.length} vragen beschikbaar (${tot} punten).</p>
    <fieldset class="pmodes"><legend>Hoe wil je het maken?</legend>
     <label class="pmode"><input type="radio" name="pmode" value="none"><span><strong>Zonder timer</strong><small>Je bepaalt zelf je tempo.</small></span></label>
     <label class="pmode"><input type="radio" name="pmode" value="timer" checked><span><strong>Met timer</strong><small>Eén klok voor het hele proefexamen, zoals op het echte examen.</small></span></label>
     <label class="pmode"><input type="radio" name="pmode" value="remind"><span><strong>Met timer en tijdsherinnering</strong><small>Dezelfde klok. Elke <select id="prem" class="sel"><option value="5">5</option><option value="10" selected>10</option></select> minuten krijg je een melding met hoeveel tijd je hebt gebruikt en hoeveel je nog hebt.</small></span></label>
-    <label class="pmode"><input type="radio" name="pmode" value="lock"><span><strong>Strikt: maximale tijd per vraag</strong><small>Elke vraag heeft een maximumtijd (${isTL_?"2 punten = ruim 3,5 minuten":"1 punt = 2,5 minuut"}). Is de tijd om, dan gaat het automatisch door naar de volgende vraag. Je kunt niet terug en tijd die je overhoudt telt niet mee. Pauzeren kan alleen tussen twee vragen door.</small></span></label>
+    <label class="pmode"><input type="radio" name="pmode" value="lock"><span><strong>Strikt: maximale tijd per vraag</strong><small>Elke vraag heeft een maximumtijd (${isTL_?"2 punten = ruim 3,5 minuten":"1 punt = 2,5 minuut"}). Is de tijd om, dan ga je automatisch door naar de volgende vraag. Je kunt niet terug en tijd die je overhoudt telt niet mee. Pauzeren kan alleen tussen twee vragen door.</small></span></label>
    </fieldset>
    <label class="pmode" style="margin-top:.8rem"><input type="checkbox" id="phints"><span><strong>Met hints en ‘Doe het zo’</strong><small>Bij elke vraag zie je hoe je het antwoord kunt opschrijven, en kun je hints vragen die steeds meer uitleggen. Op het echte examen is er geen hulp.</small></span></label>
    <div class="row" style="margin-top:1.2rem"><button class="btn" id="go">Start het proefexamen</button>${wBtn("pword","Download als Word")}</div>
    <p class="note" id="wmsg" role="status">Offline maken? Kies hierboven de lengte en download het proefexamen als Word-bestand, met de hints en het correctievoorschrift achteraan.</p>
   </section>`;
+  const pnVal=()=>sizes[+app.querySelector("#pi").value];
+  const pnShow=()=>{ const n=pnVal(); app.querySelector("#pn").innerHTML=`<strong>${n} punten</strong> · ${peFmtMin(peMin(n))}${n===MAXP?" (examenlengte)":n===tot&&tot<MAXP?" (alle vragen)":""}`; };
+  app.querySelector("#pi").oninput=pnShow; pnShow();
   app.querySelector("#back").onclick=back;
-  app.querySelector("#go").onclick=()=>{ const list=peSelect(pool,+app.querySelector("#pn").value,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; const m=(app.querySelector('input[name="pmode"]:checked')||{}).value||"timer"; peStart(scope,list,m,+app.querySelector("#prem").value,!!app.querySelector("#phints").checked); };
+  app.querySelector("#go").onclick=()=>{ const list=peSelect(pool,pnVal(),peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; const m=(app.querySelector('input[name="pmode"]:checked')||{}).value||"timer"; peStart(scope,list,m,+app.querySelector("#prem").value,!!app.querySelector("#phints").checked); };
   app.querySelector("#prem").onchange=()=>{ app.querySelector('input[name="pmode"][value="remind"]').checked=true; };
-  wBind(app.querySelector("#pword"),app.querySelector("#wmsg"),async()=>{ const n=+app.querySelector("#pn").value, list=peSelect(pool,n,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; await peWord(scope,list,n); });
+  wBind(app.querySelector("#pword"),app.querySelector("#wmsg"),async()=>{ const n=pnVal(), list=peSelect(pool,n,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; await peWord(scope,list,n); });
   window.scrollTo(0,0);
 }
 function peStart(scope,list,mode,rem,hints){
@@ -7764,7 +7767,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261130142052"; let last=0, shown=false;
+  const BUILD="20261130143539"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -8780,7 +8783,7 @@ function grToets(){
     <label class="pmode"><input type="radio" name="pmode" value="none"><span><strong>Zonder timer</strong><small>Je bepaalt zelf je tempo.</small></span></label>
     <label class="pmode"><input type="radio" name="pmode" value="timer" checked><span><strong>Met timer</strong><small>Eén klok voor de hele toets.</small></span></label>
     <label class="pmode"><input type="radio" name="pmode" value="remind"><span><strong>Met timer en tijdsherinnering</strong><small>Dezelfde klok. Elke <select id="prem" class="sel"><option value="5">5</option><option value="10" selected>10</option></select> minuten krijg je een melding met hoeveel tijd je hebt gebruikt en hoeveel je nog hebt.</small></span></label>
-    <label class="pmode"><input type="radio" name="pmode" value="lock"><span><strong>Strikt: maximale tijd per vraag</strong><small>Elke vraag heeft een maximumtijd (1 punt = 2,5 minuut). Is de tijd om, dan gaat het automatisch door naar de volgende vraag. Je kunt niet terug.</small></span></label>
+    <label class="pmode"><input type="radio" name="pmode" value="lock"><span><strong>Strikt: maximale tijd per vraag</strong><small>Elke vraag heeft een maximumtijd (1 punt = 2,5 minuut). Is de tijd om, dan ga je automatisch door naar de volgende vraag. Je kunt niet terug.</small></span></label>
    </fieldset>
    <label class="pmode" style="margin-top:.8rem"><input type="checkbox" id="phints"><span><strong>Met hints</strong><small>Bij de open vragen kun je een hint vragen, van vaag naar concreet. In een echte toets zijn er geen hints.</small></span></label>
    <div class="row" style="margin-top:1.2rem"><button class="btn" id="go">Start de toets</button></div></section>`;
