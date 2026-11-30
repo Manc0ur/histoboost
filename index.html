@@ -339,6 +339,17 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .kwc.bad{border-color:var(--bad)}
 .kwc.ok{border-color:var(--ok)}
 .kwc.given .kwlt{color:var(--focus)}
+.kwpage{display:flex;flex-direction:column}.kwplay{display:contents}.kwsp{display:none}
+.kwwrap{order:1}.kwact1{order:2}.kwtop{order:3}.kwtop .kwact{margin-top:.2rem}#kwfb{order:4}.kwclues{order:5}
+/* Mobiel: rooster en knoppen blijven vast bovenin, de omschrijvingen scrollen in een eigen blok eronder */
+@media(max-width:759px) and (min-height:520px){
+.kwsp{display:block;height:3.5rem;order:9}.kwtop{order:0}.kwplay{display:block;position:sticky;top:0;z-index:4;background:var(--bg);padding:.4rem 0 .2rem;border-bottom:1px solid var(--line);box-shadow:0 5px 8px -6px rgba(0,0,0,.35)}
+.kwplay .kwact{margin:.4rem 0 .3rem}.kwplay .kwact .btn{padding-top:.5rem;padding-bottom:.5rem}
+.kwplay #kwfb .feedback{margin:.2rem 0;padding:.35rem .6rem;max-height:4.4rem;overflow:auto}.kwplay #kwfb .feedback p{margin:0}
+.kwplay .kwclues{gap:.5rem;margin-top:.3rem;max-height:max(8rem,calc(100dvh - var(--rows)*(var(--kw) + 2px) - 10.7rem));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.kwplay:has(#kwfb .feedback) .kwclues{max-height:max(7rem,calc(100dvh - var(--rows)*(var(--kw) + 2px) - 14.9rem))}
+.kwplay .kwclues h3{position:sticky;top:0;background:var(--bg);margin:0;padding:.15rem 0;z-index:1}
+}
 .kwclues{display:grid;gap:1.2rem}
 @media(min-width:760px){.kwclues{grid-template-columns:1fr 1fr}}
 .kwclues h3{margin:.2rem 0 .5rem}
@@ -7353,12 +7364,15 @@ function kruiswoord({scope,back,again}){
   app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <div class="meta"><span>Kruiswoordpuzzel</span><span>${P.placed.length} woorden</span></div>
     <p class="lead" style="margin-bottom:.8rem">Klik op een vakje of een omschrijving en typ het antwoord. Klik nog een keer op hetzelfde vakje om van richting te wisselen. Spaties en streepjes laat je weg.</p>
-    <div class="kwwrap" style="--kw:max(${big?"1.3rem":"1.2rem"}, min(2.3rem, calc((min(100vw, 46rem) - 3.6rem) / ${P.cols} - 2px)))"><div class="kwgrid" id="kwg" style="grid-template-columns:repeat(${P.cols},var(--kw));grid-template-rows:repeat(${P.rows},var(--kw))"></div></div>
-    <div class="kwact"><button class="btn" id="kwcheck">Controleer</button><button class="btn ghost" id="kwhint">Hint: één letter</button><button class="btn ghost" id="kwnew">Nieuwe puzzel</button>${wBtn("kwword","Download (Word)")}</div>
+    <div class="kwpage">
+    <div class="kwtop"><div class="kwact kwact2"><button class="btn ghost" id="kwnew">Nieuwe puzzel</button>${wBtn("kwword","Download (Word)")}</div>
     <p class="note" id="wmsg" role="status"></p>
-    <div class="kwfmt" role="group" aria-label="Formaat van de puzzel"><span class="kwfl">Formaat</span><div class="kwseg"><button class="btn ${big?"ghost":""}" data-kws="klein" aria-pressed="${!big}"><strong>Klein</strong><small>${KW_SIZE==="groot"?"ca. 12":P.placed.length} woorden</small></button><button class="btn ${big?"":"ghost"}" data-kws="groot" aria-pressed="${big}" ${words.length<14?"disabled":""}><strong>Groot</strong><small>${big?P.placed.length:"ca. 20"} woorden</small></button></div></div>
+    <div class="kwfmt" role="group" aria-label="Formaat van de puzzel"><span class="kwfl">Formaat</span><div class="kwseg"><button class="btn ${big?"ghost":""}" data-kws="klein" aria-pressed="${!big}"><strong>Klein</strong><small>${KW_SIZE==="groot"?"ca. 12":P.placed.length} woorden</small></button><button class="btn ${big?"":"ghost"}" data-kws="groot" aria-pressed="${big}" ${words.length<14?"disabled":""}><strong>Groot</strong><small>${big?P.placed.length:"ca. 20"} woorden</small></button></div></div></div>
+    <div class="kwplay" style="--rows:${P.rows};--kw:max(${big?"1.3rem":"1.2rem"}, min(2.3rem, calc((min(100vw, 46rem) - 3.6rem) / ${P.cols} - 2px)))">
+    <div class="kwwrap"><div class="kwgrid" id="kwg" style="grid-template-columns:repeat(${P.cols},var(--kw));grid-template-rows:repeat(${P.rows},var(--kw))"></div></div>
+    <div class="kwact kwact1"><button class="btn" id="kwcheck">Controleer</button><button class="btn ghost" id="kwhint">Hint: één letter</button></div>
     <div id="kwfb"></div>
-    <div class="kwclues"><section><h3>Horizontaal</h3><ol>${across.map(clueLi).join("")}</ol></section><section><h3>Verticaal</h3><ol>${down.map(clueLi).join("")}</ol></section></div>`;
+    <div class="kwclues"><section><h3>Horizontaal</h3><ol>${across.map(clueLi).join("")}</ol></section><section><h3>Verticaal</h3><ol>${down.map(clueLi).join("")}</ol></section></div></div><div class="kwsp"></div></div>`;
   const grid=app.querySelector("#kwg");
   for(let r=0;r<P.rows;r++) for(let c=0;c<P.cols;c++){ const k=r+","+c, o=cell.get(k);
     if(!o){ grid.insertAdjacentHTML("beforeend",`<div class="kwx"></div>`); continue; }
@@ -7369,7 +7383,8 @@ function kruiswoord({scope,back,again}){
   function curWord(){ if(!sel) return null; const o=cell.get(sel); const ws=o.words.map(i=>P.placed[i]); return ws.find(w=>w.dir===selDir)||ws[0]; }
   function paint(){ const w=curWord(); const cs=w?new Set(wordCells(w)):new Set();
     grid.querySelectorAll(".kwc").forEach(d=>{ d.classList.toggle("hl",cs.has(d.dataset.k)); d.classList.toggle("cur",d.dataset.k===sel); });
-    app.querySelectorAll(".kwclues li").forEach(li=>li.classList.toggle("on",w&&+li.dataset.w===P.placed.indexOf(w))); }
+    app.querySelectorAll(".kwclues li").forEach(li=>li.classList.toggle("on",w&&+li.dataset.w===P.placed.indexOf(w)));
+    const box=app.querySelector(".kwclues"), on=box&&box.querySelector("li.on"); if(on&&box.scrollHeight>box.clientHeight+2){ const lr=on.getBoundingClientRect(), br=box.getBoundingClientRect(), hh=34; if(lr.top<br.top+hh) box.scrollTop-=br.top+hh-lr.top; else if(lr.bottom>br.bottom) box.scrollTop+=lr.bottom-br.bottom; } }
   function select(k,dir){ sel=k; if(dir!==undefined) selDir=dir; const o=cell.get(k); if(!o.words.some(i=>P.placed[i].dir===selDir)) selDir=P.placed[o.words[0]].dir; paint(); const el=inp(k); if(el&&document.activeElement!==el) el.focus(); if(el&&el.select) el.select(); }
   function move(step){ const w=curWord(); if(!w) return; const cs=wordCells(w); const i=cs.indexOf(sel)+step; if(i>=0&&i<cs.length) select(cs[i],w.dir); }
   grid.querySelectorAll(".kwc").forEach(d=>{ const k=d.dataset.k, el=d.querySelector("input");
@@ -7387,10 +7402,10 @@ function kruiswoord({scope,back,again}){
     let wrong=0, empty=0;
     cell.forEach((o,k)=>{ const v=val.get(k), d=grid.querySelector(`[data-k="${k}"]`); d.classList.remove("bad","ok"); if(!v){ empty++; return; } if(v!==o.ch){ wrong++; d.classList.add("bad"); } });
     const full=P.placed.filter(w=>wordCells(w).every(k=>val.get(k)===cell.get(k).ch)).length;
-    if(full===P.placed.length){ solved=true; app.querySelector("#kwfb").innerHTML=`<div class="feedback good" role="status"><p><strong>Helemaal goed!</strong> Je hebt de hele puzzel opgelost.</p></div>`; grid.querySelectorAll(".kwc").forEach(d=>d.classList.add("ok")); return; }
+    if(full===P.placed.length){ solved=true; app.querySelector("#kwfb").innerHTML=`<div class="feedback good" role="status"><p><strong>Helemaal goed!</strong> Je hebt de hele puzzel opgelost. <button class="btn" id="kwagain" style="margin:.2rem 0 0">Nieuwe puzzel</button></p></div>`; app.querySelector("#kwagain").onclick=again; grid.querySelectorAll(".kwc").forEach(d=>d.classList.add("ok")); return; }
     if(!quiet) app.querySelector("#kwfb").innerHTML=`<div class="feedback ${wrong?"badf":"good"}" role="status"><p><strong>${full} van de ${P.placed.length} woorden goed.</strong> ${wrong?`${wrong} ${wrong===1?"letter is":"letters zijn"} fout (rood).`:"Nog geen fouten."}${empty?` Nog ${empty} lege vakjes.`:""}</p></div>`;
   }
-  app.querySelector("#kwcheck").onclick=()=>{ checked=true; checkAll(false); };
+  app.querySelector("#kwcheck").onclick=()=>{ checked=true; checkAll(false); paint(); };
   app.querySelector("#kwhint").onclick=()=>{ const w=curWord()||P.placed.find(w=>wordCells(w).some(k=>val.get(k)!==cell.get(k).ch)); if(!w) return;
     const k=wordCells(w).find(k=>val.get(k)!==cell.get(k).ch); if(!k) return; val.set(k,cell.get(k).ch); show(k,cell.get(k).ch); grid.querySelector(`[data-k="${k}"]`).classList.add("given"); select(k,w.dir); };
   const _ks=app.querySelector("#kwshow"); if(_ks) _ks.onclick=()=>{ cell.forEach((o,k)=>{ if(val.get(k)!==o.ch){ val.set(k,o.ch); show(k,o.ch); grid.querySelector(`[data-k="${k}"]`).classList.add("given"); } });
@@ -7583,7 +7598,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261130073710"; let last=0, shown=false;
+  const BUILD="20261130080544"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
