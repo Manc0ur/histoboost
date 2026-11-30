@@ -210,7 +210,7 @@ button{font:inherit;color:inherit}
 .cvrow span:nth-child(2){flex:1}
 .cvs{font-weight:700;white-space:nowrap}
 .cvnote{font-size:.92rem;color:var(--muted)}
-.exdoe{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:.6rem 1rem;margin:0 0 .8rem}.exdoe p{margin:.5rem 0 0}.exdoe summary{cursor:pointer}
+.exdoe{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:.6rem 1rem;margin:0 0 .8rem}.exdoe p{margin:.5rem 0 0}.exdoe ul{margin:.3rem 0 0;padding-left:1.3rem}.exdoe li{margin:.25rem 0}.exdoe .exdoeblk{margin-top:.6rem}.exdoe summary{cursor:pointer}
 .hints{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--t2);border-radius:0 10px 10px 0;padding:.8rem 1rem}
 .hintpart{padding:.4rem 0;border-top:1px solid var(--line)}
 .hintpart:first-of-type{border-top:0}
@@ -3891,7 +3891,7 @@ async function peWord(scope,list,n){
   const hl=list.map((q,i)=>({q,i}));
   if(hl.length){ b+=wBreak()+wH("Doe het zo en hints per vraag",1)+wP("‘Doe het zo’ laat zien hoe je het antwoord kunt opschrijven. Gebruik een hint alleen als je er niet uitkomt: elke hint legt meer uit dan de vorige. Op het echte examen is er geen hulp.",{c:"666666"});
     hl.forEach(({q,i})=>{ const parts=exParts(q), doe=exDoe(q); b+=wP(wRun("Vraag "+(i+1),{b:1}),{keep:1,before:180,after:60});
-      doe.forEach((d,k)=>{ b+=wP(wRun("Doe het zo"+(doe.length>1?" (onderdeel "+(k+1)+")":"")+": ",{b:1})+wRun(d),{ind:240,after:40}); });
+      doe.forEach((d,k)=>{ b+=wP(wRun("Doe het zo"+(doe.length>1?" (onderdeel "+(k+1)+")":"")+": ",{b:1})+wRun(d.split("\n")[0]),{ind:240,after:40}); d.split("\n").slice(1).forEach(l=>{ b+=wP(wRun(l),{ind:480,after:20}); }); });
       (q.hints||[]).forEach((hs,k)=>{ if(q.hints.length>1) b+=wP(wRun("Onderdeel "+(k+1)+": ",{b:1})+wRun(parts[k]&&parts[k].length>110?parts[k].slice(0,110)+"…":(parts[k]||"")),{keep:1,ind:240,after:40});
         (hs||[]).forEach((h,j)=>{ b+=wP(wRun("Hint "+(j+1)+": ",{b:1})+wRun(h),{ind:q.hints.length>1?480:240,after:40}); }); }); }); }
   b+=wBreak()+wH("Correctievoorschrift",1)+wP("Kijk pas na als je klaar bent.",{c:"666666"});
@@ -6709,12 +6709,12 @@ function exParts(q){
 const EXDOE_K=[
  ["chrono",/chronologische volgorde|noteer alleen de (letters|nummers)/,"Schrijf alleen de nummers op, in de goede volgorde en gescheiden door komma’s, bijvoorbeeld: 3, 1, 4, 2."],
  ["comb",/juiste combinaties|achter elke letter/,"Schrijf per letter het nummer dat erbij hoort, bijvoorbeeld: A 3, B 1, C 2."],
- ["betr",/betrouwba|bruikba|representatie|eenzijdig/,"Gebruik de gegevens over de bron: wie maakte de bron, wanneer en met welk doel. Opbouw: ‘De bron is gemaakt door …, die … wilde. Daardoor is de bron (niet) betrouwbaar/bruikbaar voor …, omdat … .’"],
+ ["betr",/betrouwba|bruikba|representatie|eenzijdig/,"Gebruik de gegevens over de bron en bouw je antwoord zo op:\n• Maker en doel: ‘De bron is gemaakt door …, die … wilde.’\n• Oordeel: ‘Daardoor is de bron (niet) betrouwbaar/bruikbaar voor …’\n• Reden: ‘… omdat … .’"],
  ["toon",/^(toon|ondersteun|onderbouw)|aan te tonen|te ondersteunen|toon .*aan|ondersteun|past bij|passen bij|paste bij/,null],
- ["vgl",/\bverschil\b|\bverschillen tussen|overeenkomst|vergelijk/,"Noem bij beide kanten hetzelfde punt. Verschil: ‘Bij … was …, terwijl bij … … .’ Overeenkomst: ‘Zowel bij … als bij … … .’"],
- ["leg",/^(leg|verklaar|beredeneer|maak .*duidelijk)|uit te leggen|te verklaren|te beredeneren|leg .*uit|waardoor|waarom|op welke (wijze|manier)|welk (gevolg|doel|belang)|welke (boodschap|redenering|kritiek|bedoeling)|bijdroeg|bijdraagt|leidde/,"Schrijf een redenering in twee stappen. Stap 1: noem het historische gegeven waar de vraag om draait (een begrip, een gebeurtenis of een ontwikkeling). Stap 2: leg met ‘doordat’, ‘waardoor’ of ‘omdat’ het verband met wat de vraag wil weten. Opbouw: ‘… (gegeven), waardoor/omdat … (gevolg of doel).’"],
- ["licht",/^licht|toe te lichten|licht .*toe/,"Geef eerst je antwoord in één zin. Voeg daarna een zin toe met ‘omdat’ of ‘want’ die het antwoord uitlegt."],
- ["reden",/argument|reden|verklaring|oorzaak/,"Opbouw: ‘… (de reden), omdat/waardoor … .’ Een reden is pas compleet als het verband met de vraag erin staat."]];
+ ["vgl",/\bverschil\b|\bverschillen tussen|overeenkomst|vergelijk/,"Noem bij beide kanten hetzelfde punt.\n• Verschil: ‘Bij … was …, terwijl bij … … .’\n• Overeenkomst: ‘Zowel bij … als bij … … .’"],
+ ["leg",/^(leg|verklaar|beredeneer|maak .*duidelijk)|uit te leggen|te verklaren|te beredeneren|leg .*uit|waardoor|waarom|op welke (wijze|manier)|welk (gevolg|doel|belang)|welke (boodschap|redenering|kritiek|bedoeling)|bijdroeg|bijdraagt|leidde/,"Schrijf een redenering in twee stappen:\n• Stap 1: noem het historische gegeven waar de vraag om draait (een begrip, een gebeurtenis of een ontwikkeling).\n• Stap 2: leg met ‘doordat’, ‘waardoor’ of ‘omdat’ het verband uit met wat de vraag wil weten.\n• Opbouw: ‘… (gegeven), waardoor/omdat … (gevolg of doel).’"],
+ ["licht",/^licht|toe te lichten|licht .*toe/,"Schrijf je antwoord in twee zinnen:\n• Zin 1: het antwoord zelf.\n• Zin 2: de uitleg, met ‘omdat’ of ‘want’."],
+ ["reden",/argument|reden|verklaring|oorzaak/,"Bouw elke reden zo op:\n• ‘… (de reden), omdat/waardoor … .’\n• Een reden is pas compleet als het verband met de vraag erin staat."]];
 function exDoeKind(s){ for(const k of EXDOE_K) if(k[1].test(s)) return k; return null; }
 function exDoeOne(t,stem,q){
   const s=t.toLowerCase(), st=stem.toLowerCase(), all=s+" "+st, out=[];
@@ -6723,24 +6723,30 @@ function exDoeOne(t,stem,q){
   if(i>=0) out.push("Het examen geeft zelf een opbouw: "+t.slice(i+11).trim());
   else { const k=exDoeKind(s)||exDoeKind(st);
     if(!k) out.push("Een kort antwoord is genoeg: noem het gevraagde (een begrip, een persoon, een gebeurtenis, een jaartal of een maatregel) in een paar woorden.");
-    else if(k[0]==="toon") out.push(bron?"Opbouw: ‘In de bron staat/zie je … (een concreet gegeven). Het gegeven … past bij … (de bewering, het begrip of het kenmerkend aspect), omdat … .’ Alleen een citaat is niet genoeg: leg ook het verband.":"Opbouw: ‘… (het gegeven uit de vraag) past bij … (de bewering, het begrip, het beleid of het kenmerkend aspect), omdat … .’ Noem bij ‘omdat’ concreet wat het gegeven en het beleid of begrip gemeen hebben.");
+    else if(k[0]==="toon") out.push(bron?"Bouw je antwoord zo op:\n• Gegeven: ‘In de bron staat/zie je … (een concreet gegeven).’\n• Verband: ‘Het gegeven past bij … (de bewering, het begrip of het kenmerkend aspect), omdat … .’\n• Alleen een citaat is niet genoeg: leg ook het verband.":"Bouw je antwoord zo op:\n• Gegeven: ‘… (het gegeven uit de vraag)’\n• Verband: ‘… past bij … (de bewering, het begrip, het beleid of het kenmerkend aspect), omdat … .’\n• Noem bij ‘omdat’ concreet wat het gegeven en het beleid of begrip gemeen hebben.");
     else out.push(k[2]); }
-  if(/kenmerkend(e|) aspect/.test(all)) out.push("Schrijf een kenmerkend aspect zo letterlijk mogelijk op, zoals het in de stofomschrijving staat.");
-  if(/telkens|per (besluit|gegeven|maatregel|aspect|onderdeel|conclusie|bewering)|voor elk|bij elk/.test(all)) out.push("Gebruik bij elk deel een ander gegeven en zet elk deel op een eigen regel.");
-  if(/zonder bron/.test(s)) out.push("Gebruik bij dit onderdeel je eigen kennis, niet de bron.");
-  else if(/verwijzing|met (behulp van )?(de |het )?(bron|foto|brief|tekening|affiche|tekst)|uit de bron/.test(all)) out.push("Verwijs concreet: citeer een kort stukje uit de bron of beschrijf precies wat je ziet.");
-  return out.join(" ");
+  if(/kenmerkend(e|) aspect/.test(all)) out.push("• Schrijf een kenmerkend aspect zo letterlijk mogelijk op, zoals het in de stofomschrijving staat.");
+  if(/telkens|per (besluit|gegeven|maatregel|aspect|onderdeel|conclusie|bewering)|voor elk|bij elk/.test(all)) out.push("• Gebruik bij elk deel een ander gegeven en zet elk deel op een eigen regel.");
+  if(/zonder bron/.test(s)) out.push("• Gebruik bij dit onderdeel je eigen kennis, niet de bron.");
+  else if(/verwijzing|met (behulp van )?(de |het )?(bron|foto|brief|tekening|affiche|tekst)|uit de bron/.test(all)) out.push("• Verwijs concreet: citeer een kort stukje uit de bron of beschrijf precies wat je ziet.");
+  return out.join("\n");
+}
+function exDoeHtml(d){
+  const L=d.split("\n").filter(x=>x.trim()), o=[]; let ul=[];
+  const flush=()=>{ if(ul.length){ o.push("<ul>"+ul.join("")+"</ul>"); ul=[]; } };
+  L.forEach(x=>{ if(x.startsWith("• ")) ul.push("<li>"+esc(x.slice(2))+"</li>"); else { flush(); o.push("<p>"+esc(x)+"</p>"); } });
+  flush(); return o.join("");
 }
 function exDoe(q){
   if(q.mc) return ["Bedenk eerst zelf een antwoord zonder naar A, B, C en D te kijken. Kies daarna de letter die het best bij je eigen antwoord past. Schrijf alleen de letter op."];
   const parts=exParts(q), one=parts.length===1, ql=q.q.filter(t=>!/^[–•]/.test(t)), stem=one?ql.join(" "):ql.join(" ");
-  return parts.map(t=>exDoeOne(one?(ql[ql.length-1]||t):t,stem,q)+(one&&q.p>=2&&!/chronologische volgorde|juiste combinaties|noteer alleen/i.test(q.q.join(" "))?` De vraag is ${q.p} punten waard: zorg dat je antwoord minstens ${q.p} verschillende stukken bevat.`:""));
+  return parts.map(t=>exDoeOne(one?(ql[ql.length-1]||t):t,stem,q)+(one&&q.p>=2&&!/chronologische volgorde|juiste combinaties|noteer alleen/i.test(q.q.join(" "))?`\n• De vraag is ${q.p} punten waard: zorg dat je antwoord minstens ${q.p} verschillende stukken bevat.`:""));
 }
 function exHintBox(q,box){
   const parts=exParts(q), hints=q.hints;
   let lvl=null; try{ lvl=JSON.parse(localStorage.getItem(exHKey(q))||"null"); }catch(e){}
   const save=()=>{ try{ localStorage.setItem(exHKey(q),JSON.stringify(lvl)); }catch(e){} };
-  const doe=exDoe(q), doeHtml=`<details class="otdoe exdoe"><summary><strong>Doe het zo</strong> · zo kun je je antwoord opschrijven</summary>${doe.map((d,k)=>`<p>${doe.length>1?`<strong>Onderdeel ${k+1}:</strong> `:""}${esc(d)}</p>`).join("")}</details>`;
+  const doe=exDoe(q), doeHtml=`<details class="otdoe exdoe"><summary><strong>Doe het zo</strong> · zo kun je je antwoord opschrijven</summary>${doe.map((d,k)=>`<div class="exdoeblk">${doe.length>1?`<strong>Onderdeel ${k+1}:</strong> `:""}${exDoeHtml(d)}</div>`).join("")}</details>`;
   function render(){
     if(!hints||!hints.length){ box.innerHTML=doeHtml; return; }
     if(!lvl){ box.innerHTML=doeHtml+`<button class="btn ghost" id="hintgo">💡 Hint</button>`; box.querySelector("#hintgo").onclick=()=>{ lvl=hints.map(()=>0); if(hints.length===1) lvl[0]=1; save(); render(); }; return; }
@@ -7758,7 +7764,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261130140710"; let last=0, shown=false;
+  const BUILD="20261130142052"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
