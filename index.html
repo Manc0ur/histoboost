@@ -3148,7 +3148,7 @@ function bgTake(L,n,pref,partial){ const ks=["b","p","e"], w=bgWant(n), ls={}, t
   return ks.flatMap(k=>ls[k].slice(0,t[k])); }
 const bgTot=L=>L.b.length+L.p.length+L.e.length;
 function bgSecHtml(){ return `<div class="bgsec"><p style="margin:.8rem 0 .3rem"><strong>Grootte van de bingokaart</strong></p><div class="row" role="group" aria-label="Grootte van de bingokaart"><button type="button" class="btn ${BGS===4?"":"ghost"}" id="bgs4" aria-pressed="${BGS===4}">4 bij 4 (16 vakjes)</button><button type="button" class="btn ${BGS===5?"":"ghost"}" id="bgs5" aria-pressed="${BGS===5}">5 bij 5 (25 vakjes)</button></div><p style="margin:.6rem 0 .2rem"><strong id="bgsl"></strong></p><input type="range" id="bgsec" min="10" max="25" step="1" value="${BG_SEC}" aria-label="Seconden per omschrijving" style="width:100%;max-width:26rem"></div>`; }
-function bgSecBind(){ [4,5].forEach(n=>{ const b=app.querySelector("#bgs"+n); b.onclick=()=>{ BGS=n; [4,5].forEach(m=>{ const c=app.querySelector("#bgs"+m); c.classList.toggle("ghost",m!==n); c.setAttribute("aria-pressed",m===n); }); }; }); const sl=app.querySelector("#bgsec"), lab=()=>{ BG_SEC=+sl.value; app.querySelector("#bgsl").textContent=BG_SEC+" seconden per omschrijving"; }; lab(); sl.oninput=lab; }
+function bgSecBind(onSize){ [4,5].forEach(n=>{ const b=app.querySelector("#bgs"+n); b.onclick=()=>{ const ch=BGS!==n; BGS=n; if(ch&&onSize) return onSize(); [4,5].forEach(m=>{ const c=app.querySelector("#bgs"+m); c.classList.toggle("ghost",m!==n); c.setAttribute("aria-pressed",m===n); }); }; }); const sl=app.querySelector("#bgsec"), lab=()=>{ BG_SEC=+sl.value; app.querySelector("#bgsl").textContent=BG_SEC+" seconden per omschrijving"; }; lab(); sl.oninput=lab; }
 function bgMenu(scope,back){
   const tot=bgTot(bgPool(scope)), okPlay=tot>=25;
   app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
@@ -3166,7 +3166,7 @@ function bgMenu(scope,back){
 /* Bingo Klas: de docent laat de omschrijvingen op het digibord verschijnen; de leerlingen spelen op papier met kaarten uit het Word-bestand.
    De volgorde van de reeks hoort bij de nummers op de voorleeslijst en het controleblad in dat Word-bestand. */
 function bgSeries(scope){
-  const L=bgPool(scope), tot=bgTot(L); if(tot<30) return null; const N=Math.min(50,tot);
+  const L=bgPool(scope), tot=bgTot(L), GG=BGS*BGS; if(tot<GG+5) return null; const N=Math.min(Math.round(GG*1.6),tot);
   const pool=bgTake(L,N,true,true), byK={b:[],p:[],e:[]}; pool.forEach(x=>byK[x.k].push(x));
   const order=shuffle(pool.slice()), num=new Map(order.map((x,i)=>[x.id,i+1]));
   return {pool,byK,order,num,N,tot,titel:scope==="hc"?((S.hc&&S.hc.titel)||"Bingo"):"Kenmerkende aspecten"};
@@ -3180,7 +3180,7 @@ function bgKlas(scope,back,ser){
   <ul class="bgrules"><li>Klik op Start om de eerste omschrijving te tonen. Roept een leerling BINGO, klik dan op Pauze. Met Ga verder gaat de reeks door.</li>
   <li>Bij een persoon staan puntjes op de plek van de naam. Bij een gebeurtenis noemt de omschrijving het jaartal.</li>
   <li>Het Word-bestand hoort bij de reeks op het scherm: de nummers van de voorleeslijst en het controleblad kloppen met de volgorde hier.</li></ul>
-  ${okWord?"":`<p class="note">Voor Bingo Klas zijn minstens 30 verschillende begrippen, personen en gebeurtenissen nodig. Kies meer onderdelen.</p>`}
+  ${okWord?"":`<p class="note">Voor Bingo Klas zijn minstens ${BGS*BGS+5} verschillende begrippen, personen en gebeurtenissen nodig. Kies meer onderdelen.</p>`}
   ${bgSecHtml()}<div class="row"><button class="btn" id="bgstart" ${okWord?"":"disabled"}>Naar het scherm voor de klas</button></div>
   <section class="section" style="margin-top:2rem"><h3>Kaarten voor de leerlingen</h3>
   <p>Maak voor elke leerling een andere kaart. Het Word-bestand bevat de voorleeslijst, alle kaarten en een controleblad voor de docent.</p>
@@ -3189,7 +3189,7 @@ function bgKlas(scope,back,ser){
   <div class="row" style="margin-top:.8rem"><button class="btn ghost" id="bgword" ${okWord?"":"disabled"}>Download de kaarten in Word</button><button class="btn ghost" id="bgnew" ${okWord?"":"disabled"}>Nieuwe reeks maken</button></div>
   <p class="note" id="bgmsg" role="status"></p></section>`;
   const sl=app.querySelector("#bgnum"), lab=()=>{ BGN=+sl.value; app.querySelector("#bgnl").textContent=BGN+" leerlingen, "+BGN+" verschillende kaarten"; }; lab(); sl.oninput=lab;
-  app.querySelector("#back").onclick=back; bgSecBind();
+  app.querySelector("#back").onclick=back; bgSecBind(()=>bgKlas(scope,back,null));
   app.querySelector("#bgstart").onclick=()=>bgKlasPlay(scope,back,ser);
   app.querySelector("#bgnew").onclick=()=>bgKlas(scope,back,null);
   wBind(app.querySelector("#bgword"),app.querySelector("#bgmsg"),()=>bgWord(scope,BGN,ser));
@@ -8121,7 +8121,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201164022"; let last=0, shown=false;
+  const BUILD="20261201171131"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
