@@ -2977,13 +2977,14 @@ function revLi(q){
   let t=keep.join(" ");
   (String(q.review).match(/<strong>([\s\S]*?)<\/strong>/g)||[]).map(revPlain).forEach(st=>{ if(st.length>8&&t.startsWith(st)) t=t.slice(st.length).replace(/^[\s.:;,]+/,""); });
   return `<li>${q.review}${t?`<span class="revx">${esc(t)}</span>`:""}</li>`; }
-function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid}){
-  let i=0, score=0; const wrong=[];
+function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,lives}){
+  let i=0, score=0, cur=0; const wrong=[]; const TM=teams?teams.map(()=>0):null, alive=teams?teams.map(()=>true):null, LV=teams&&lives?teams.map(()=>lives):null, lv=n=>n+" "+(n===1?"leven":"levens"), lostMsg=()=>LV?(alive[cur]?`Helaas. ${esc(teams[cur])} verliest een leven en heeft er nog ${LV[cur]}.`:`Helaas. ${esc(teams[cur])} heeft geen levens meer en is af.`):`Helaas. ${esc(teams[cur])} is af.`, outAt=teams?teams.map(()=>0):null, turn=()=>cur, aliveN=()=>alive.filter(Boolean).length, over=()=>i+1>=qs.length||(sd&&aliveN()<=1), nextTurn=()=>{ if(!teams) return; do{ cur=(cur+1)%teams.length; }while(sd&&!alive[cur]); };
   function draw(){
     const q=qs[i];
     app.innerHTML = `<button class="back" id="back">‹ Stoppen</button>
-      <div class="meta"><span>${esc(title)}</span><span>Vraag ${i+1} van ${qs.length}</span></div>
-      <div class="progress"><i style="width:${i/qs.length*100}%"></i></div>
+      <div class="meta"><span>${esc(title)}</span><span>Vraag ${i+1}${sd?"":" van "+qs.length}</span></div>
+      ${sd?"":`<div class="progress"><i style="width:${i/qs.length*100}%"></i></div>`}
+      ${teams?`<p class="tmturn" style="--tc:${TMCOL[turn()%TMCOL.length]}">Aan de beurt: <strong>${esc(teams[turn()])}</strong>${LV?` <span class="tmlv" aria-label="${lv(LV[turn()])}">${"♥".repeat(LV[turn()])} ${lv(LV[turn()])}</span>`:""}${sd?`<br><span class="tmleft">Nog in het spel: ${teams.map((t,k)=>alive[k]?esc(t)+(LV?" ("+LV[k]+")":""):"").filter(Boolean).join(", ")}</span>`:""}</p>`:""}
       <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""}>${q.ctx?`<p class="qctx">${q.ctx}</p>`:""}<p class="ask">${q.ask}</p>${q.qhtml?`<div class="kbron">${q.qhtml}</div>`:`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p>`}
       <div class="opts ${tvGrid?"tv":""} ${optGrid?(optGrid===3?"g3":"g2"):""}">${q.opts.map(o=>`<button class="opt ${o.c?"tvopt":""}" ${o.c?`style="--c:${col(o.c)}"`:""} data-a="${o.id}">${o.html||esc(o.label)}</button>`).join("")}</div></div>
       <div id="fb"></div>`;
@@ -3000,32 +3001,37 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid}){
   function answerMulti(sel){
     const q=qs[i], rights=[].concat(q.right).map(String), good=sel.length===rights.length&&sel.every(a=>rights.includes(a));
     if(good) score++; else wrong.push(q);
+    if(teams&&good) TM[turn()]++;
+    if(sd&&!good){ if(LV){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } else { alive[cur]=false; outAt[cur]=i+1; } }
     if(key) record(key,q.id,good);
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; b.classList.remove("sel"); const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(sel.includes(v)) b.classList.add("wrong");});
-    const head=good?"Goed!":"Helaas. De goede antwoorden zijn groen gemaakt.";
+    const head=teams?(good?`Goed! Een punt voor ${esc(teams[turn()])}.`:(sd?`${lostMsg()} De goede antwoorden zijn groen gemaakt.`:"Helaas, geen punt. De goede antwoorden zijn groen gemaakt.")):good?"Goed!":"Helaas. De goede antwoorden zijn groen gemaakt.";
     app.querySelector("#fb").innerHTML=`<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${head}</strong> ${q.uitleg}</p></div>
-    <div class="row" style="margin-top:1rem"><button class="btn" id="next">${i+1<qs.length?"Volgende vraag":"Bekijk je score"}</button></div>`;
-    const nx=app.querySelector("#next"); nx.focus(); nx.onclick=()=>{i++; i<qs.length?draw():result();};
+    <div class="row" style="margin-top:1rem"><button class="btn" id="next">${!over()?"Volgende vraag":(teams?"Bekijk de uitslag":"Bekijk je score")}</button></div>`;
+    const nx=app.querySelector("#next"); nx.focus(); nx.onclick=()=>{ if(over()){ result(); return; } i++; nextTurn(); draw(); };
   }
   function answer(a){
     const q=qs[i], rights=[].concat(q.right).map(String), good = rights.includes(a);
     const btn=app.querySelector(`[data-a="${CSS.escape(a)}"]`);
-    if(!good && !q.tried && q.opts.length>2){
+    if(!good && !q.tried && q.opts.length>2 && !teams){
       q.tried=true; btn.classList.add("wrong"); btn.disabled=true;
       app.querySelector("#fb").innerHTML = `<div class="feedback badf" role="status"><p><strong>Niet goed.</strong> Probeer het nog een keer.</p>${q.hint?`<p><strong>Hint:</strong> ${esc(q.hint)}</p>`:""}</div>`;
       return;
     }
     const first=!q.tried;
     if(good&&first) score++; else wrong.push(q);
+    if(teams&&good) TM[turn()]++;
+    if(sd&&!good){ if(LV){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } else { alive[cur]=false; outAt[cur]=i+1; } }
     if(key) record(key,q.id,good&&first);
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(v===a) b.classList.add("wrong");});
-    const head = good ? (first?"Goed!":"Goed, in de tweede poging.") : "Helaas. Het goede antwoord is groen gemaakt.";
+    const head = teams ? (good?`Goed! Een punt voor ${esc(teams[turn()])}.`:(sd?`${lostMsg()} Het goede antwoord is groen gemaakt.`:"Helaas, geen punt. Het goede antwoord is groen gemaakt.")) : good ? (first?"Goed!":"Goed, in de tweede poging.") : "Helaas. Het goede antwoord is groen gemaakt.";
     app.querySelector("#fb").innerHTML = `<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${head}</strong> ${q.uitleg}</p>${q.extra?`<p>${esc(q.extra)}</p>`:""}</div>
-    <div class="row" style="margin-top:1rem"><button class="btn" id="next">${i+1<qs.length?"Volgende vraag":"Bekijk je score"}</button></div>`;
+    <div class="row" style="margin-top:1rem"><button class="btn" id="next">${!over()?"Volgende vraag":(teams?"Bekijk de uitslag":"Bekijk je score")}</button></div>`;
     if(q.after) q.after();
-    const nx=app.querySelector("#next"); nx.focus(); nx.onclick=()=>{i++; i<qs.length?draw():result();};
+    const nx=app.querySelector("#next"); nx.focus(); nx.onclick=()=>{ if(over()){ result(); return; } i++; nextTurn(); draw(); };
   }
   function result(){
+    if(teams) return teamResult();
     app.innerHTML = `<button class="back" id="back">‹ Terug naar oefeningen</button>
     <p class="score">${score}/${qs.length}</p>
     <h2 style="margin-top:.5rem">${score===qs.length?"Alles goed!":score>=qs.length*0.7?"Goed bezig.":"Blijf oefenen."}</h2>
@@ -3037,7 +3043,53 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid}){
     app.querySelector("#back").onclick=back; app.querySelector("#menu").onclick=back;
     app.querySelector("#again").onclick=again;
   }
+  function teamResult(){
+    const lijst=a=>a.length>1?a.slice(0,-1).join(", ")+" en "+a[a.length-1]:a[0], pt=n=>n+" "+(n===1?"punt":"punten");
+    let kop, uitleg, rk;
+    if(sd){ const live=teams.filter((_,k)=>alive[k]).map(esc);
+      kop=live.length===1?`${live[0]} wint!`:`Gelijkspel tussen ${lijst(live)}.`;
+      uitleg=live.length===1?(LV?`${live[0]} is als laatste team overgebleven, na ${i+1} ${i===0?"vraag":"vragen"}.`:`${live[0]} is als enig team zonder fout gebleven, na ${i+1} ${i===0?"vraag":"vragen"}.`):(LV?`De vragen zijn op en ${lijst(live)} zijn nog in het spel.`:`De vragen zijn op en ${lijst(live)} hebben geen fout gemaakt.`);
+      rk=teams.map((n,k)=>({n,k,p:TM[k],al:alive[k],o:outAt[k]})).sort((a,b)=>(b.al-a.al)||(b.o-a.o)||b.p-a.p||a.k-b.k); }
+    else { const per=Math.floor(qs.length/teams.length); rk=teams.map((n,k)=>({n,k,p:TM[k]})).sort((a,b)=>b.p-a.p||a.k-b.k); const top=rk[0].p, win=rk.filter(x=>x.p===top).map(x=>esc(x.n));
+      kop=win.length===1?`${win[0]} wint met ${pt(top)}!`:`Gelijkspel tussen ${lijst(win)} met ${pt(top)}.`;
+      uitleg=`Elk team kreeg ${per} ${per===1?"vraag":"vragen"}. Alleen een goed antwoord levert een punt op.`; rk.forEach(x=>x.of=per); }
+    app.innerHTML = `<button class="back" id="back">‹ Terug naar oefeningen</button>
+    <h2 style="margin-top:.5rem">${kop}</h2>
+    <p style="color:var(--muted)">${uitleg}</p>
+    <ol class="tmrank">${rk.map(x=>`<li style="--tc:${TMCOL[x.k%TMCOL.length]}"><strong>${esc(x.n)}</strong><span>${sd?`${x.p} goed · ${x.al?(LV?"nog "+lv(LV[x.k]):"nog in het spel"):"af bij vraag "+x.o}`:`${x.p} van ${x.of}`}</span></li>`).join("")}</ol>
+    ${wrong.length?`<div class="review"><h3>Nog eens bekijken</h3><ul>${wrong.map(revLi).join("")}</ul></div>`:""}
+    <div class="row" style="margin-top:1.5rem"><button class="btn" id="again">Nieuwe ronde</button><button class="btn ghost" id="menu">Andere oefening</button></div>`;
+    app.querySelector("#back").onclick=back; app.querySelector("#menu").onclick=back;
+    app.querySelector("#again").onclick=again;
+  }
   draw(); window.scrollTo(0,0);
+}
+
+/* ---------- Quiz Teams: teams spelen om de beurt op één scherm ---------- */
+const SHOW_QTEAMS=true; /*live: aan sinds 2026-12-01*/
+const TMCOL=["#c0392b","#2874a6","#1e8449","#b9770e","#7d3c98","#117a8b"];
+(function(){ const st=document.createElement("style"); st.textContent=`.tmturn{border-left:8px solid var(--tc);background:var(--surface);padding:.5rem .9rem;margin:.8rem 0;border-radius:6px}.tmturn strong{font-size:1.15rem}.tmset fieldset{border:0;padding:0;margin:1.2rem 0}.tmset legend{font-weight:700;margin-bottom:.5rem}.tmch{display:flex;flex-wrap:wrap;gap:.5rem}.tmch button{min-width:3rem;padding:.55rem .9rem;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;font-weight:700;cursor:pointer}.tmch button[aria-pressed="true"]{border-color:var(--focus);background:var(--focus);color:#fff}.tmlv{color:#c0392b;font-weight:700;margin-left:.4rem;white-space:nowrap}.tmleft{font-weight:400;font-size:.9rem;color:var(--muted)}.tmmodes{display:grid;gap:.6rem}.tmmode{display:block;text-align:left;padding:.8rem 1rem;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}.tmmode strong{display:block;font-size:1.05rem;margin-bottom:.2rem}.tmmode span{display:block;font-size:.93rem}.tmmode[aria-pressed="true"]{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}.tmrank{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}.tmrank li{display:flex;justify-content:space-between;gap:1rem;border-left:8px solid var(--tc);background:var(--surface);padding:.6rem .9rem;border-radius:6px}`; document.head.appendChild(st); })();
+function quizTeams(gensFn,back,prev){
+  let T=prev?prev.T:3, M=prev?prev.M:"snel";
+  const MODES=[["snel","Best of 10","Elk team beantwoordt 10 vragen. Een goed antwoord levert één punt op. Het team met de meeste punten aan het einde wint."],
+    ["sd","Sudden Death","Wie een fout antwoord geeft, is af. De vragen gaan door tot er één team over is. Zijn de vragen op terwijl meerdere teams nog meedoen, dan is het een gelijkspel."],
+    ["br","Battle Royale","Elk team heeft 3 levens. Een fout antwoord kost één leven. Een team zonder levens is af. Het laatste team dat overblijft wint. Zijn de vragen op terwijl meerdere teams nog meedoen, dan is het een gelijkspel."]];
+  function setup(){
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
+    <div class="tmset"><h2 style="margin-top:.5rem">Quiz Teams</h2>
+    <p class="lead">De teams spelen om de beurt op één scherm. Het team dat aan de beurt is, geeft antwoord. Elk team heeft één poging per vraag.</p>
+    <fieldset><legend>Aantal teams</legend><div class="tmch" id="tmt">${[2,3,4,5,6].map(n=>`<button type="button" data-t="${n}" aria-pressed="${n===T}">${n}</button>`).join("")}</div></fieldset>
+    <fieldset><legend>Spelvorm</legend><div class="tmmodes">${MODES.map(([id,t,u])=>`<button type="button" class="tmmode" data-mo="${id}" aria-pressed="${id===M}"><strong>${t}</strong><span>${u}</span></button>`).join("")}</div></fieldset>
+    <div class="row"><button class="btn" id="go">Start de quiz</button></div></div>`;
+    app.querySelector("#back").onclick=back;
+    app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ T=+b.dataset.t; setup(); });
+    app.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ M=b.dataset.mo; setup(); });
+    app.querySelector("#go").onclick=()=>{ const tn=Array.from({length:T},(_,k)=>"Team "+(k+1)), sd=M!=="snel", br=M==="br";
+      let qs=fillQuiz(gensFn(),sd?60:T*10); if(!sd) qs=qs.slice(0,Math.floor(qs.length/T)*T); if(!qs.length) return back();
+      mcEx({title:"Quiz Teams: "+(br?"Battle Royale":sd?"Sudden Death":"Best of 10"),qs,back,again:()=>quizTeams(gensFn,back,{T,M}),teams:tn,sd,lives:br?3:0}); };
+    window.scrollTo(0,0);
+  }
+  setup();
 }
 
 /* ---------- Menu kenmerkende aspecten ---------- */
@@ -3171,7 +3223,15 @@ function kaMixGens(){
   ];
   return gens;
 }
-function kaMix(){ mcEx({title:"Quiz",qs:fillQuiz(kaMixGens(),12),back:kaMenu,again:kaMix}); }
+/* Gewone Quiz en Quiz Teams: de gemeenschappelijke vragen plus Feit of fictie (en bij gl/tl meerkeuzevragen uit de centrale examens). De Klas Quiz gebruikt deze extra vragen niet. */
+function kaQuizGens(){ const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  /* de extra vragen staan vooraan, zodat ze in elke quiz van 12 vragen voorkomen (fillQuiz begint bij plaats 1; plaats 0 blijft leeg) */
+  return [null,()=>{ const L=kaStelList(); if(!L.length) return null; const x=rnd(L); return stelQ("ks"+x.i,x.s,x.ok,x.u,x); },...kaMixGens()]; }
+function hcQuizGens(){ const H=S.hc, g=hcMixGens(), ext=[]; let FB=null, L=null;
+  ext.push(()=>{ if(!FB){ try{ FB=hcFabelBuild(); }catch(e){ FB={gens:[],sgens:[]}; } } const a=(FB.sgens.length&&(!FB.gens.length||Math.random()<.5))?FB.sgens:FB.gens; if(!a.length) return null; try{ return a[Math.floor(Math.random()*a.length)](); }catch(e){ return null; } });
+  if(H.niveau==="tl"&&!H.ob) ext.push(()=>{ if(!L) L=hcExamList(false).filter(q=>q.mc&&q.cv&&q.cv.mc); if(!L.length) return null; return exMcQuizQ(L[Math.floor(Math.random()*L.length)]); });
+  g.splice(1,0,...ext); return g; }
+function kaMix(){ mcEx({title:"Quiz",qs:fillQuiz(kaQuizGens(),12),back:kaMenu,again:kaMix}); }
 function hcMixGens(){
   const H=S.hc, d=x=>S.dvSel.has(x.dv), cc=x=>x.c||H.dv[x.dv-1].c;
   const B=H.begrippen.filter(d), TL=H.tijdlijn.filter(d), KP=H.koppel.filter(d), KT=H.ketens.filter(d),
@@ -3200,7 +3260,7 @@ function hcMixGens(){
   if(H.niveau!=="tl"&&OG_QS[H.id]) mine.push(mk(OG_QS,ogQ));
   return [null,...mine,...gens];
 }
-function hcMix(){ mcEx({title:"Quiz",qs:fillQuiz(hcMixGens(),12),back:hcMenu,again:hcMix}); }
+function hcMix(){ mcEx({title:"Quiz",qs:fillQuiz(hcQuizGens(),12),back:hcMenu,again:hcMix}); }
 
 /* ---------- Afleiders: kies foute antwoorden die zo veel mogelijk lijken op het goede antwoord ---------- */
 function dNorm(s){ return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim(); }
@@ -3355,7 +3415,8 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       ${SHOW_SUDOKU&&Object.values(SUDOKU).some(D=>D.tv&&S.sel.has(D.tv))?`<button class="item" data-m="sudoku"><span class="txt"><strong>Sudoku</strong><span class="sub">Zet begrippen in een schema en leg bij elke pijl uit welk verband er is</span></span></button>`:""}
       ${SHOW_VBPUZ&&Object.values(VBP).some(D=>D.tv&&S.sel.has(D.tv))?`<button class="item" data-m="vbpuz"><span class="txt"><strong>3 x 4 puzzel</strong><span class="sub">Verdeel 12 begrippen in drie groepen van vier die bij elkaar horen</span></span></button>`:""}
       <button class="item" data-m="gk"><span class="txt"><strong>Gatenkaas</strong><span class="sub">Sleep begrippen, personen, jaartallen en tijdvakken naar de juiste plek in een tekst</span></span></button>
-      <button class="item" data-m="quiz" ${count?"":"disabled"}><span class="txt"><strong>Quiz</strong><span class="sub">Allerlei oefeningen door elkaar: tijdvakken, kenmerkende aspecten, jaartallen, plaatsen, oorzaak en gevolg en gatenkaas</span></span></button>
+      <button class="item" data-m="quiz" ${count?"":"disabled"}><span class="txt"><strong>${SHOW_QTEAMS?"Quiz Solo":"Quiz"}</strong><span class="sub">Allerlei soorten vragen door elkaar</span></span></button>
+      ${SHOW_QTEAMS?`<button class="item" data-m="quizteams" ${count?"":"disabled"}><span class="txt"><strong>Quiz Teams</strong><span class="sub">Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale</span></span></button>`:""}
       <button class="item" data-m="vc" ${count?"":"disabled"}><span class="txt"><strong>Verandering en continuïteit</strong><span class="sub">Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen tijdvakken</span></span></button>
       <button class="item" data-m="klas" ${count?"":"disabled"}><span class="txt"><strong>Klas Quiz</strong><span class="sub">Voor op het digibord: vragen met vier gekleurde antwoorden (I, II, III, IV). Leerlingen steken een kaartje of hun vingers op</span></span></button>
       <button class="item" data-m="exam" ${kaExamList().length?"":"disabled"}><span class="txt"><strong>Examenvragen</strong><span class="sub">Echte vragen uit de centrale examens ${exNiv()} over de gekozen tijdvakken (${kaExamList().length} vragen)</span></span></button>
@@ -3364,7 +3425,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="flash" ${count?"":"disabled"}><span class="txt"><strong>Flashcards</strong><span class="sub">Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist</span></span></button>
     </div>
   </section>`;
-  sorteerMenu(["quiz","ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","fabel","gk","kruis","wie","chrono","tl","hitster","tijdmachine","mc","vc","klas","exam","proef"]);
+  sorteerMenu(["quiz","quizteams","ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","fabel","gk","kruis","wie","chrono","tl","hitster","tijdmachine","mc","vc","klas","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.tv; S.sel.has(n)?S.sel.delete(n):S.sel.add(n); kaMenu();});
   app.querySelectorAll("[data-tvper]").forEach(b=>b.onclick=()=>{const tvs=TVPER[+b.dataset.tvper][1]; if(tvs.every(n=>S.sel.has(n))) tvs.forEach(n=>S.sel.delete(n)); else tvs.forEach(n=>S.sel.add(n)); kaMenu();});
@@ -3375,7 +3436,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
     app.querySelectorAll("[data-kanone]").forEach(b=>b.onclick=()=>{ KA.filter(k=>k.tv===+b.dataset.kanone).forEach(k=>S.kaOff.add(k.n)); S.kaOpen=true; rr(); });
     const kd=app.querySelector("#kasel"); if(kd) kd.addEventListener("toggle",()=>{ S.kaOpen=kd.open; }); }
   app.querySelector("#none").onclick=()=>{S.sel=new Set(); kaMenu();};
-  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({ov:kaOverzicht,order:tvOrder,klas:()=>klasQuiz({scope:"ka",back:kaMenu}),ka2tv:()=>kaQuiz("ka2tv"),vb2ka:()=>kaQuiz("vb2ka"),cards:cards,flash:()=>flashcards({scope:"ka",key:"flash-ka",back:kaMenu}),gk:kaGatenkaas,keten:()=>ocMenu("ka"),tijdmachine:kaTijdmachine,tl:kaTijdlijn,chrono:kaTijd,sudoku:()=>{kaAsHc();sudokuStart();},vbpuz:()=>{kaAsHc();vbpuzStart();},exam:kaExam,proef:()=>proefMenu("ka"),quiz:kaMix,hitster:kaHitster,wie:kaWie,kruis:kaKruis,mc:kaMC,vc:()=>vcStart(kaMenu),memory:kaMemory,fabel:kaFabel})[b.dataset.m]());
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({ov:kaOverzicht,order:tvOrder,klas:()=>klasQuiz({scope:"ka",back:kaMenu}),ka2tv:()=>kaQuiz("ka2tv"),vb2ka:()=>kaQuiz("vb2ka"),cards:cards,flash:()=>flashcards({scope:"ka",key:"flash-ka",back:kaMenu}),gk:kaGatenkaas,keten:()=>ocMenu("ka"),tijdmachine:kaTijdmachine,tl:kaTijdlijn,chrono:kaTijd,sudoku:()=>{kaAsHc();sudokuStart();},vbpuz:()=>{kaAsHc();vbpuzStart();},exam:kaExam,proef:()=>proefMenu("ka"),quiz:kaMix,quizteams:()=>quizTeams(kaQuizGens,kaMenu),hitster:kaHitster,wie:kaWie,kruis:kaKruis,mc:kaMC,vc:()=>vcStart(kaMenu),memory:kaMemory,fabel:kaFabel})[b.dataset.m]());
   menuScroll("ka");
 }
 
@@ -3528,7 +3589,8 @@ function hcModes(H){ return [...(lzPass(H).length&&false?[["uitleg","Lees en bea
          ["vc","Verandering en continuïteit","Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen onderdelen"],
          ["koppel","Koppel aan een kenmerkend aspect","Bij welk kenmerkend aspect past deze gebeurtenis of examenbron?"],
          ["gk","Gatenkaas","Sleep begrippen, personen en gebeurtenissen naar de juiste plek in een tekst"],
-         ["quiz","Quiz","Allerlei oefeningen door elkaar: begrippen, "+(H.koppel.length?"kenmerkende aspecten, ":"")+"jaartallen, plaatsen, oorzaak en gevolg en gatenkaas"],
+         ["quiz",SHOW_QTEAMS?"Quiz Solo":"Quiz","Allerlei soorten vragen door elkaar"],
+         ...(SHOW_QTEAMS?[["quizteams","Quiz Teams","Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale"]]:[]),
          ["klas","Klas Quiz","Voor op het digibord: vragen met vier gekleurde antwoorden (I, II, III, IV). Leerlingen steken een kaartje of hun vingers op"],
          ...(hcExamList(true).length?[["exam","Examenvragen",`Echte vragen uit de centrale examens ${H.niveau==="tl"?"gl/tl":H.niveau||"vwo"} over ${H.parts?(H.niveau==="tl"?"deze onderwerpen":"deze contexten"):H.niveau==="tl"?"dit onderwerp":"deze context"} (${(()=>{ const t=hcExamList(true).length, n=S.dvSel.size&&S.dvSel.size<H.dv.length?hcExamList(false).length:t; return n<t?`${n} vragen bij je ${H.niveau==="tl"?"gekozen onderdelen":"gekozen deelvragen"}, ${t} in totaal`:`${t} vragen`; })()})`],["proef","Proefexamen",PESUB]]:[])]
         .filter(([m])=>m!=="koppel"||H.koppel.length).filter(([m])=>!(m==="vc"&&H.niveau==="tl")); }
@@ -3570,13 +3632,13 @@ function hcMenu(){ CTX="hc"; LEESOV=false; LEESVID=false;
     </div>
     ${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}
   </section>`;
-  sorteerMenu(["quiz","uitleg","lees","flash","koppelb","memory","gk","kruis","wie","denker","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
+  sorteerMenu(["quiz","quizteams","uitleg","lees","flash","koppelb","memory","gk","kruis","wie","denker","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.dv; S.dvSel.has(n)?S.dvSel.delete(n):S.dvSel.add(n); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"});});
   app.querySelectorAll("[data-dvkachip]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvkachip; S.kaOff.has(n)?S.kaOff.delete(n):S.kaOff.add(n); S.hc=mkMix([kaPart(S.hcTvs),...S.hcIds]); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"}); });
   app.querySelectorAll("[data-dvchev]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvchev; if(!S.dvkaOpen) S.dvkaOpen=new Set(); const pn=b.closest(".dvcard").querySelector(".dvpanel"), o=pn.hidden; pn.hidden=!o; b.setAttribute("aria-expanded",o); o?S.dvkaOpen.add(n):S.dvkaOpen.delete(n); });
   const dvd=app.querySelector("#dvsel"); if(dvd) dvd.addEventListener("toggle",()=>{ S.dvOpen=dvd.open; });
-  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,kaart:hcMap})[b.dataset.m]());
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,kaart:hcMap})[b.dataset.m]());
   menuScroll("hc:"+S.hc.id);
 }
 
@@ -3799,7 +3861,7 @@ const wP=(runs,o)=>{ o=o||{}; if(typeof runs==="string"&&!runs.startsWith("<w:")
 const wLine=()=>wP('<w:r><w:tab/></w:r>',{line:1,before:240,after:0});
 const wBreak=()=>'<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 const wH=(t,l)=>wP(t,{style:"Heading"+l,keep:1});
-function wCell(inner,w,o){ o=o||{}; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.box?'<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:left w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:right w:val="single" w:sz="8" w:space="0" w:color="333333"/></w:tcBorders>':""}<w:vAlign w:val="${o.top?"top":"center"}"/></w:tcPr>${inner}</w:tc>`; }
+function wCell(inner,w,o){ o=o||{}; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.box?'<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:left w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:right w:val="single" w:sz="8" w:space="0" w:color="333333"/></w:tcBorders>':""}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:""}${o.pad?'<w:tcMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tcMar>':""}<w:vAlign w:val="${o.top?"top":"center"}"/></w:tcPr>${inner}</w:tc>`; }
 function wTable(rows,widths,h){ return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map(x=>`<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${rows.map((r,ri)=>{ const hh=typeof h==="function"?h(ri):h; return `<w:tr><w:trPr><w:cantSplit/>${hh?`<w:trHeight w:val="${hh}" w:hRule="atLeast"/>`:""}</w:trPr>${r.join("")}</w:tr>`; }).join("")}</w:tbl>`+wP("",{after:60}); }
 async function wImg(url){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext("2d").drawImage(im,0,0); c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,w:im.naturalWidth,h:im.naturalHeight})):ok(null),"image/png"); }catch(e){ ok(null); } }; im.onerror=()=>ok(null); im.src=url; }); }
 async function wSave(name,body,imgs){
@@ -3893,10 +3955,16 @@ async function peWord(scope,list,n,opt,easy){
   /* hints per vraag, per onderdeel (alleen bij vragen waarvoor hints bestaan) */
   const hl=list.map((q,i)=>({q,i}));
   if(hl.length&&(!opt||opt.hints)){ b+=wBreak()+wH("Doe het zo en hints per vraag",1)+wP("‘Doe het zo’ laat zien hoe je het antwoord kunt opschrijven. Gebruik een hint alleen als je er niet uitkomt: elke hint legt meer uit dan de vorige. Op het echte examen is er geen hulp.",{c:"666666"});
-    hl.forEach(({q,i})=>{ const parts=exParts(q), doe=exDoe(q); b+=wP(wRun("Vraag "+(i+1),{b:1}),{keep:1,before:180,after:60});
-      doe.forEach((d,k)=>{ b+=wP(wRun("Doe het zo"+(doe.length>1?" (onderdeel "+(k+1)+")":"")+": ",{b:1})+wRun(d.split("\n")[0]),{ind:240,after:40}); d.split("\n").slice(1).forEach(l=>{ b+=wP(wRun(l),{ind:480,after:20}); }); });
-      (q.hints||[]).forEach((hs,k)=>{ if(q.hints.length>1) b+=wP(wRun("Onderdeel "+(k+1)+": ",{b:1})+wRun(parts[k]&&parts[k].length>110?parts[k].slice(0,110)+"…":(parts[k]||"")),{keep:1,ind:240,after:40});
-        (hs||[]).forEach((h,j)=>{ b+=wP(wRun("Hint "+(j+1)+": ",{b:1})+wRun(h),{ind:q.hints.length>1?480:240,after:40}); }); }); }); }
+    hl.forEach(({q,i})=>{ const parts=exParts(q), doe=exDoe(q), many=doe.length>1;
+      b+=wH("Vraag "+(i+1),2);
+      let d1=wP(wRun("Doe het zo",{b:1,sz:28,c:"1F4E79"}),{keep:1,after:20})+wP(wRun("Zo kun je je antwoord opschrijven.",{i:1,c:"666666"}),{keep:1,after:100});
+      doe.forEach((d,k)=>{ const L=d.split("\n"); if(many) d1+=wP(wRun("Onderdeel "+(k+1),{b:1}),{keep:1,before:80,after:40}); d1+=wP(wRun(L[0]),{after:40}); L.slice(1).forEach(l=>{ d1+=wP(wRun(l),{ind:360,after:30}); }); });
+      b+=wTable([[wCell(d1,9300,{box:1,top:1,fill:"E8F0FA",pad:1})]],[9300]);
+      if(q.hints&&q.hints.length){
+        let h1=wP(wRun("Hints",{b:1,sz:28,c:"7A5200"}),{keep:1,after:20})+wP(wRun("Gebruik een hint alleen als je er niet uitkomt. Elke hint legt meer uit dan de vorige.",{i:1,c:"666666"}),{keep:1,after:100});
+        q.hints.forEach((hs,k)=>{ if(q.hints.length>1) h1+=wP(wRun("Onderdeel "+(k+1)+": ",{b:1})+wRun(parts[k]&&parts[k].length>110?parts[k].slice(0,110)+"…":(parts[k]||"")),{keep:1,before:80,after:40});
+          (hs||[]).forEach((h,j)=>{ h1+=wP(wRun("Hint "+(j+1)+": ",{b:1})+wRun(h),{ind:360,after:40}); }); });
+        b+=wTable([[wCell(h1,9300,{box:1,top:1,fill:"FFF4D6",pad:1})]],[9300]); } }); }
   b+=wBreak()+wH("Correctievoorschrift",1)+wP("Kijk pas na als je klaar bent.",{c:"666666"});
   list.forEach((q,i)=>{ b+=wP(wRun("Vraag "+(i+1),{b:1})+wRun("   ("+q.cv.max+" "+(q.cv.max===1?"punt":"punten")+" · "+(q.own?"zelf gemaakte vraag":exLabel(q.ex)+", vraag "+q.nr)+")",{c:"666666"}),{keep:1,before:180,after:60});
     if(q.cv.mc) b+=wP("Goed antwoord: "+q.cv.mc);
@@ -4344,7 +4412,7 @@ function kaFabel(){
   if(qs.length<3){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="note">Kies minimaal één tijdvak met genoeg stellingen voor deze oefening.</p>`; app.querySelector("#back").onclick=kaMenu; return; }
   mcEx({title:"Feit of fictie",qs,back:kaMenu,again:kaFabel,optGrid:true});
 }
-function hcFabel(){
+function hcFabelBuild(){
   const H=S.hc, dvOf=nr=>H.dv.find(d=>d.nr===nr), selDv=H.dv.filter(d=>S.dvSel.has(d.nr)).map(d=>d.nr);
   const inSel=x=>!selDv.length||selDv.includes(x.dv);
   const evs=H.tijdlijn.filter(inSel), begs=H.begrippen.filter(inSel);
@@ -4370,6 +4438,10 @@ function hcFabel(){
   // 4. stellingen uit de aangeleverde bestanden (alleen bij Britse Rijk, Nederland en Duitsland)
   (H.dv||[]).filter(d=>!selDv.length||selDv.includes(d.nr)).forEach(d=>{ const src=(d.src||H.id).replace(/-h$/,""), sn=String(d.srcNr||d.nr), L=((STELL.hc[src]||{})[sn])||[];
     L.forEach(([st,ok,u],j)=>sgens.push(()=>stelQ("s"+src+sn+"_"+j,st,ok,u,{dv:d.nr}))); });
+  return {gens,sgens};
+}
+function hcFabel(){
+  const {gens,sgens}=hcFabelBuild();
   const qs=[], seen=new Set(); let guard=0;
   const byGroup=[]; // gelijkmatig verdelen over de soorten
   /* zoveel mogelijk 50/50: om en om een stelling uit de aangeleverde bestanden en een andere vraag; is een kant op, dan vult de andere aan */
@@ -7007,7 +7079,7 @@ const ICONS={
  "m:uitleg":'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h7M9 14h4"/><path d="M9.5 18l1.7 1.7 3.5-3.7"/>',"m:lees":I.book,"m:begrip":I.bulb,"m:tijd":I.sort,"m:chrono":I.sort,"m:tijdlijn":I.timeline,"m:tl":I.timeline,"m:jaar":I.clock,
  "m:map":I.globe,
  "m:flash":'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3.5h11.5a2 2 0 0 1 2 2V17"/><path d="M7.5 12h4M7.5 15.5h4"/>',
- "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
+ "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:quizteams":'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14.5 14.5c.6-.3 1.2-.5 2-.5 2.5 0 4.5 1.7 4.5 4.5"/>',"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
  "m:proef":I.cap,"m:ka2tv":I.hourglass,"m:vb2ka":I.search,
  "g:ka":I.layers,"g:exv":I.cap,"g:vaard":I.compass,"hc":I.landmark,
  "v:lees":I.book,"v:tijd":I.hourglass,"v:oorzaak":I.domino,"v:vc":I.change,"v:begrip":I.bulb,"v:oordeel":I.eye,"v:bron":I.search,
@@ -7673,6 +7745,12 @@ function mcDef(w,all,c){
   return {id:"df"+w.a,ask:QTAG("Begrip")+"Welk begrip past bij deze omschrijving?",q:w.q,k:w.a,c,right:"a",
     opts:shuffle([{id:"a",label:w.a},...others.map((o,j)=>({id:"d"+j,label:o.a}))]),hint:"",uitleg:`Het goede antwoord is <strong>${esc(w.a)}</strong>.`,extra:""};
 }
+function exMcQuizQ(q){
+  const ok=q.mc.find(o=>o.l===q.cv.mc), q2=Object.assign({},q,{pbdup:[]}), vr=(q.q||[]).map(t=>`<p>${esc(t)}</p>`).join("");
+  const refs=(q.bron||[]).map(n=>{ try{ return exBron(q2,n,"off"); }catch(e){ return ""; } }).join("");
+  return {id:"exmc:"+q.ex+"|"+q.nr,ask:QTAG("Examenvraag")+esc(exLabel(q.ex))+", vraag "+exNr(q),qhtml:refs+(q.ctx&&q.ctx.length?`<div class="exctx">${exCtxHtml(q)}</div>`:"")+vr,
+    right:q.cv.mc,opts:q.mc.map(o=>({id:o.l,label:o.t})),hint:(q.hints&&q.hints[0]&&q.hints[0][0])||"",uitleg:`Het goede antwoord is <strong>${esc(q.cv.mc)}</strong>${ok?": "+esc(ok.t):""}.`,
+    rv:1,review:`${esc(exLabel(q.ex))}, vraag ${exNr(q)}: <strong>${esc(q.cv.mc)}${ok?". "+esc(ok.t):""}</strong>`}; }
 function mcGensKA(){
   const sel=n=>S.sel.has(n), P=WBI.filter(p=>p.tv.some(sel)&&kaOk(p)), tl=KA_TL.filter(e=>sel(e.tv)&&kaOk(e)), kt=KA_KETENS.filter(k=>sel(k.tv)&&kaOk(k)),
     defs=kwGapDefs(GK_KA.filter(t=>t.tv.some(sel)&&kaOk(t))).filter(d=>!/\d/.test(d.a)), rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -7811,7 +7889,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201143820"; let last=0, shown=false;
+  const BUILD="20261201150130"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -8074,7 +8152,7 @@ const inY=(y,cap,strongOnly)=>{ const r=Math.round(y), lab=S.hc&&S.hc.ob&&YLAB[r
   if(lab){ t=/^Rond/.test(lab)?"rond"+lab.slice(4):/eeuw/.test(lab)?"in de "+lab:"in "+lab; } else t="in "+fmtY(y);
   if(cap) t=t[0].toUpperCase()+t.slice(1); return t; };
 /* modi voor Onderbouw */
-const OB_MODES=["lees","flash","koppelb","memory","gk","kruis","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","klas"];
+const OB_MODES=["lees","flash","koppelb","memory","gk","kruis","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","klas"];
 const _hcModes=hcModes;
 hcModes=function(H){ let m=_hcModes(H); if(!H.ob) return m;
   const i=m.findIndex(x=>x[0]==="tijdmachine");
@@ -11367,7 +11445,7 @@ if(SHOW_KAGALGJE){
 /* Oefeningen in het menu: eerst groeptegels, na een klik de oefeningen van die groep (een oefening mag in twee groepen staan) */
 (function(){
   const G=[["Leren en bestuderen","uitleg lees ov flash",'<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>'],
-    ["Kennis en feiten","quiz vc og koppelb fabel wie gk kruis",'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>'],
+    ["Kennis en feiten","quiz quizteams vc og koppelb fabel wie gk kruis",'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>'],
     ["Tijd en plaats","ka2tv tijd tijdlijn chrono tl hitster tijdmachine kaart order",'<path d="M12 21s-6.5-5.2-6.5-10.2a6.5 6.5 0 0113 0C18.5 15.8 12 21 12 21z"/><path d="M12 7.5v3.5l2.3 1.4"/>'],
     ["Verbanden","keten sudoku vbpuz koppel vb2ka",'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'],
     ["Spellen en puzzels","memory kruis galgje vbpuz dertig verboden pictionary hitster wie klas",'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/>'],
@@ -11407,13 +11485,13 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
 (function(){
   if(!SHOW_LOCK) return;
   const N={}; const set=(n,ids)=>ids.split(" ").forEach(i=>N[i]=n);
-  set(0,"ov flash lees exam proef otoets klas dertig verboden");
+  set(0,"ov flash lees exam proef otoets klas quizteams dertig verboden");
   set(1,"pictionary");
   set(2,"memory kruis sudoku vbpuz wie galgje");
   set(3,"quiz gk koppelb fabel chrono tl tijd tijdlijn hitster tijdmachine keten ka2tv vb2ka koppel stadstaat imperium provincie reis gewesten stroming kolonie dekolonie totaal totdu rechten denker soort piramide");
   /* Aantal andere oefeningen dat je moet afmaken om de oefening weer te openen (standaard 2); per oefening aan te passen: LOCK_U.id=aantal */
   /* Deze oefeningen tellen niet mee voor het ontgrendelen van andere oefeningen */
-  const NOUNLOCK=new Set("dertig verboden pictionary".split(" "));
+  const NOUNLOCK=new Set("dertig verboden pictionary quizteams".split(" "));
   /* Oefeningen waarbij een ronde uit meerdere onderdelen bestaat (bijvoorbeeld 2 woorden Galgje of 3 ketens): aantal onderdelen per ronde */
   const PERROUND={galgje:2,keten:3};
   /* Sorteeroefeningen: een ronde telt pas mee als de volgorde goed is ("Helemaal goed!"), niet bij Opnieuw schudden */
