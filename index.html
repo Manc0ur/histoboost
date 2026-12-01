@@ -3308,7 +3308,7 @@ async function bgWord(scope,n,ser){
 }
 
 /* ---------- Quiz voor Forms: 40 quizvragen als Word-bestand voor Snel importeren in Microsoft Forms (met het goede antwoord en 1 punt per vraag) ---------- */
-const SHOW_FORMS=true /*live: aan sinds 2026-12-01*/;
+const SHOW_FORMS=false;
 const FQ_N=40;
 function formsQs(scope){
   const plain=h=>String(h==null?"":h).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;|&rsquo;/g,"’").replace(/\s+/g," ").trim();
@@ -8164,7 +8164,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201183810"; let last=0, shown=false;
+  const BUILD="20261201192434"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
