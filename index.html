@@ -205,6 +205,7 @@ button{font:inherit;color:inherit}
 .ans{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:.7rem;margin-top:.4rem;resize:vertical}
 .cv{background:var(--surface);border:2px solid var(--ok);border-radius:12px;padding:1rem 1.2rem;margin-top:1rem}
 .cv p{margin:.35rem 0;max-width:72ch}
+.cvd>summary{cursor:pointer;font-size:1.05rem;margin:0 0 .3rem}
 .cvrow{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem .2rem;border-top:1px solid var(--line);cursor:pointer}
 .cvrow input{margin-top:.35rem;width:1.1rem;height:1.1rem;flex:none}
 .cvrow span:nth-child(2){flex:1}
@@ -212,7 +213,7 @@ button{font:inherit;color:inherit}
 .cvnote{font-size:.92rem;color:var(--muted)}
 .pnrow{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.pnrow input[type=range]{flex:1 1 180px;min-width:150px;accent-color:var(--accent,#7fb5ff)}.pnrow output{min-width:14rem}
 .exdoe{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:.6rem 1rem;margin:0 0 .8rem}.exdoe p{margin:.5rem 0 0}.exdoe ul{margin:.3rem 0 0;padding-left:1.3rem}.exdoe li{margin:.25rem 0}.exdoe .exdoeblk{margin-top:.6rem}.exdoe summary{cursor:pointer}
-.hints{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--t2);border-radius:0 10px 10px 0;padding:.8rem 1rem}
+.hints>summary{cursor:pointer;font-size:1.05rem;margin:0 0 .3rem}.hints{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--t2);border-radius:0 10px 10px 0;padding:.8rem 1rem}
 .hintpart{padding:.4rem 0;border-top:1px solid var(--line)}
 .hintpart:first-of-type{border-top:0}
 .hintlbl{font-size:.9rem;color:var(--muted);margin:.2rem 0}
@@ -6654,6 +6655,7 @@ function leerExtra(q){
   if(!L.length) L.push("Onderdeel van het examen: "+esc(q.sec));
   return `<div class="leerx"><strong>Leer extra</strong><ul>${L.map(x=>`<li>${x}</li>`).join("")}</ul><span class="muted">Bestudeer dit onderdeel nog eens bij “Bestudeer de stof” of in het Stofoverzicht.</span></div>`;
 }
+const EXCV={open:true};
 function exCv(q,st){
   const it=q.cv.items; const scored=it.some(i=>i.s);
   let k=-1;
@@ -6667,19 +6669,19 @@ function exCv(q,st){
   }).join("");
   const kaInfo=q.ka.length?`<p class="kas" style="margin-top:.8rem">Kenmerkende aspecten in dit correctievoorschrift: ${q.ka.map(n=>`KA ${n} (${esc(kaOf(n).t)})`).join("; ")}</p>`:"";
   const auto=st.auto?`<div class="autofb"><h3>Nagekeken door Claude: ${st.score??0} van ${q.cv.max} ${q.cv.max===1?"punt":"punten"}</h3>${st.auto.feedback?`<p>${esc(st.auto.feedback)}</p>`:""}${st.auto.tip?`<p><strong>Tip:</strong> ${esc(st.auto.tip)}</p>`:""}<p class="cvnote">Claude kan zich vergissen. Vergelijk je antwoord zelf met het correctievoorschrift hieronder en pas de vinkjes aan als je het er niet mee eens bent.</p></div>`:"";
-  return `${auto}<div class="cv"><h3>Correctievoorschrift <span style="font-weight:400;color:var(--muted)">(maximaal ${q.cv.max} ${q.cv.max===1?"punt":"punten"})</span></h3>${rows}${kaInfo}
+  return `${auto}<details class="cv cvd" ${EXCV.open?"open":""}><summary><strong>Correctievoorschrift</strong> <span style="font-weight:400;color:var(--muted)">(maximaal ${q.cv.max} ${q.cv.max===1?"punt":"punten"})</span></summary>${rows}${kaInfo}
     <div class="row" style="margin-top:1rem">${scored?`<p style="margin:0"><strong>Jouw score: <span id="sc">${st.score??0}</span> van ${q.cv.max}</strong> <span style="color:var(--muted)">(kies per onderdeel hoeveel punten je antwoord verdient)</span></p>`
-      :`<label><strong>Jouw score</strong> <select id="scsel" class="sel">${Array.from({length:q.cv.max+1},(_,i)=>`<option ${st.score===i?"selected":""}>${i}</option>`).join("")}</select> van ${q.cv.max}</label>`}</div></div>`;
+      :`<label><strong>Jouw score</strong> <select id="scsel" class="sel">${Array.from({length:q.cv.max+1},(_,i)=>`<option ${st.score===i?"selected":""}>${i}</option>`).join("")}</select> van ${q.cv.max}</label>`}</div></details>`;
 }
 function exMcHtml(q,st,shown){
   const ok=q.mc.find(o=>o.l===q.cv.mc);
   return `<p style="margin-top:1rem;font-weight:700">Kies het juiste antwoord</p>
     <div class="opts">${q.mc.map(o=>`<button type="button" class="opt exmco ${!shown&&st.ans===o.l?"sel":""} ${shown&&o.l===q.cv.mc?"correct":""} ${shown&&st.ans===o.l&&o.l!==q.cv.mc?"wrong":""}" data-l="${o.l}" ${shown?"disabled":""} aria-pressed="${st.ans===o.l}"><span class="n">${o.l}</span>${esc(o.t)}</button>`).join("")}</div>
-    ${shown?`<div class="cv"><h3>Correctievoorschrift <span style="font-weight:400;color:var(--muted)">(${q.cv.max} ${q.cv.max===1?"punt":"punten"})</span></h3><p>Het goede antwoord is <strong>${q.cv.mc}</strong>${ok?`: ${esc(ok.t)}`:""}.</p><p style="margin:0"><strong>Jouw score: ${st.score??0} van ${q.cv.max}</strong> ${st.ans===q.cv.mc?"· Goed gedaan!":`· Jij koos ${esc(st.ans||"niets")}.`}</p></div>`
+    ${shown?`<details class="cv cvd" ${EXCV.open?"open":""}><summary><strong>Correctievoorschrift</strong> <span style="font-weight:400;color:var(--muted)">(${q.cv.max} ${q.cv.max===1?"punt":"punten"})</span></summary><p>Het goede antwoord is <strong>${q.cv.mc}</strong>${ok?`: ${esc(ok.t)}`:""}.</p><p style="margin:0"><strong>Jouw score: ${st.score??0} van ${q.cv.max}</strong> ${st.ans===q.cv.mc?"· Goed gedaan!":`· Jij koos ${esc(st.ans||"niets")}.`}</p></details>`
       :`<div class="row" style="margin-top:.8rem"><button class="btn" id="mccheck" ${st.ans?"":"disabled"}>Controleer</button></div>`}`;
 }
 function exRun(list,i){
-  const q=list[i]; exFresh(q); const st=exLoad(q);
+  const q=list[i]; exFresh(q); const st=exLoad(q); EXCV.open=true;
   let shown=st.score!==undefined&&st.score!==null;
   function draw(){
     const refs=q.bron.length?q.bron:[];
@@ -6709,6 +6711,7 @@ function exRun(list,i){
     if(ans) ans.oninput=()=>{st.ans=ans.value; exSave(q,st);};
     app.querySelectorAll(".exmco").forEach(b=>b.onclick=()=>{ st.ans=b.dataset.l; exSave(q,st); draw(); });
     const mcc=app.querySelector("#mccheck"); if(mcc) mcc.onclick=()=>{ shown=true; st.score=st.ans===q.cv.mc?q.cv.max:0; st.done=true; exSave(q,st); draw(); };
+    app.querySelectorAll("details.cvd").forEach(d=>d.addEventListener("toggle",()=>{ EXCV.open=d.open; }));
     const sh=app.querySelector("#show"); if(sh) sh.onclick=()=>{ shown=true; if(st.score===undefined) st.score=0; st.done=true; exSave(q,st); draw(); app.querySelector(".cv").scrollIntoView({behavior:"smooth",block:"start"}); };
     const au=app.querySelector("#auto"); if(au) au.onclick=async()=>{
       const box=app.querySelector("#autostatus"); const say=(m,cls="")=>{ box.innerHTML=`<p class="hintline ${cls}" role="status">${m}</p>`; };
@@ -6794,12 +6797,12 @@ function exHintBox(q,box){
   function render(){
     if(!hints||!hints.length){ box.innerHTML=doeHtml; return; }
     if(!lvl){ box.innerHTML=doeHtml+`<button class="btn ghost" id="hintgo">💡 Hint</button>`; box.querySelector("#hintgo").onclick=()=>{ lvl=hints.map(()=>0); if(hints.length===1) lvl[0]=1; save(); render(); }; return; }
-    const op=box.querySelector("details.exdoe")?.open;
-    box.innerHTML=doeHtml+`<div class="hints"><h3>Hints</h3>${hints.map((hs,k)=>{const l=lvl[k]||0;return `<div class="hintpart">
+    const op=box.querySelector("details.exdoe")?.open, hop=box.querySelector("details.exh")?.open;
+    box.innerHTML=doeHtml+`<details class="hints exh" ${hop===false?"":"open"}><summary><strong>Hints</strong></summary>${hints.map((hs,k)=>{const l=lvl[k]||0;return `<div class="hintpart">
       ${hints.length>1?`<p class="hintlbl">Onderdeel ${k+1}: ${esc(parts[k]&&parts[k].length>110?parts[k].slice(0,110)+"…":(parts[k]||""))}</p>`:""}
       ${hs.slice(0,l).map((h,j)=>`<p class="hintline"><strong>Hint ${j+1}:</strong> ${esc(h)}</p>`).join("")}
       ${l<hs.length?`<button class="linkbtn" data-hk="${k}">${l===0?(hints.length>1?`Geef een hint voor onderdeel ${k+1}`:"Geef een hint"):`Geef een concretere hint (${l+1} van ${hs.length})`}</button>`:`<p class="uitline">Dit was de laatste hint voor dit onderdeel.</p>`}
-    </div>`;}).join("")}</div>`;
+    </div>`;}).join("")}</details>`;
     if(op) box.querySelector("details.exdoe").open=true;
     box.querySelectorAll("[data-hk]").forEach(b=>b.onclick=()=>{const k=+b.dataset.hk; lvl[k]=(lvl[k]||0)+1; save(); render();});
   }
@@ -7808,7 +7811,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201122318"; let last=0, shown=false;
+  const BUILD="20261201130436"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
