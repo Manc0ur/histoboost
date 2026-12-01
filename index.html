@@ -2978,7 +2978,15 @@ function revLi(q){
   (String(q.review).match(/<strong>([\s\S]*?)<\/strong>/g)||[]).map(revPlain).forEach(st=>{ if(st.length>8&&t.startsWith(st)) t=t.slice(st.length).replace(/^[\s.:;,]+/,""); });
   return `<li>${q.review}${t?`<span class="revx">${esc(t)}</span>`:""}</li>`; }
 function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,lives}){
-  let i=0, score=0, cur=0, tmr=null, timedOut=false; const clearT=()=>{ if(tmr){ clearInterval(tmr); tmr=null; } }; const wrong=[]; const TM=teams?teams.map(()=>0):null, alive=teams?teams.map(()=>true):null, LV=teams&&lives?teams.map(()=>lives):null, lv=n=>n+" "+(n===1?"leven":"levens"), lostMsg=()=>LV?(alive[cur]?`Helaas. ${esc(teams[cur])} verliest een leven en heeft er nog ${LV[cur]}.`:`Helaas. ${esc(teams[cur])} heeft geen levens meer en is af.`):`Helaas. ${esc(teams[cur])} is af.`, outAt=teams?teams.map(()=>0):null, turn=()=>cur, aliveN=()=>alive.filter(Boolean).length, over=()=>i+1>=qs.length||(sd&&aliveN()<=1), nextTurn=()=>{ if(!teams) return; do{ cur=(cur+1)%teams.length; }while(sd&&!alive[cur]); };
+  let i=0, score=0, cur=0, tmr=null, timedOut=false, sdNote="", sdR={good:0,bad:[]}; const clearT=()=>{ if(tmr){ clearInterval(tmr); tmr=null; } }; const wrong=[]; const TM=teams?teams.map(()=>0):null, alive=teams?teams.map(()=>true):null, LV=teams&&lives?teams.map(()=>lives):null, lv=n=>n+" "+(n===1?"leven":"levens"), lostMsg=()=>LV?(alive[cur]?`Helaas. ${esc(teams[cur])} verliest een leven en heeft er nog ${LV[cur]}.`:`Helaas. ${esc(teams[cur])} heeft geen levens meer en is af.`):"Helaas. "+sdNote, outAt=teams?teams.map(()=>0):null, turn=()=>cur, aliveN=()=>alive.filter(Boolean).length, over=()=>i+1>=qs.length||(sd&&aliveN()<=1), nextTurn=()=>{ if(!teams) return; do{ cur=(cur+1)%teams.length; }while(sd&&!alive[cur]); };
+  /* Sudden Death: in elke ronde beantwoordt elk team één vraag. Een team met een fout antwoord valt pas af als een ander team in dezelfde ronde wel goed had. Hadden alle teams het fout, dan gaat niemand af. */
+  function sdMark(good){ const nm=k=>esc(teams[k]), lijst=a=>a.length>1?a.slice(0,-1).join(", ")+" en "+a[a.length-1]:a[0];
+    if(good) sdR.good++; else sdR.bad.push(cur);
+    const last=alive.lastIndexOf(true)===cur; sdNote="";
+    if(!last){ if(!good) sdNote=`${nm(cur)} valt af als een ander team in deze ronde wel goed antwoordt.`; }
+    else if(sdR.good>0){ if(sdR.bad.length){ sdR.bad.forEach(k=>{ alive[k]=false; outAt[k]=i+1; }); sdNote=`${lijst(sdR.bad.map(nm))} ${sdR.bad.length>1?"vallen":"valt"} af.`; } }
+    else sdNote="Alle teams hadden het fout in deze ronde. Niemand valt af en we gaan door.";
+    if(last){ sdR={good:0,bad:[]}; } }
   function draw(){
     const q=qs[i];
     app.innerHTML = `<button class="back" id="back">‹ Stoppen</button>
@@ -3009,10 +3017,10 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     const q=qs[i], rights=[].concat(q.right).map(String), good=sel.length===rights.length&&sel.every(a=>rights.includes(a));
     if(good) score++; else wrong.push(q);
     if(teams&&good) TM[turn()]++;
-    if(sd&&!good){ if(LV){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } else { alive[cur]=false; outAt[cur]=i+1; } }
+    if(sd&&LV&&!good){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } if(sd&&!LV) sdMark(good);
     if(key) record(key,q.id,good);
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; b.classList.remove("sel"); const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(sel.includes(v)) b.classList.add("wrong");});
-    const head=teams?(good?`Goed! Een punt voor ${esc(teams[turn()])}.`:(sd?`${lostMsg()} De goede antwoorden zijn groen gemaakt.`:"Helaas, geen punt. De goede antwoorden zijn groen gemaakt.")):good?"Goed!":"Helaas. De goede antwoorden zijn groen gemaakt.";
+    const head=teams?(good?`Goed! Een punt voor ${esc(teams[turn()])}.${sd&&!LV&&sdNote?" "+sdNote:""}`:(sd?`${lostMsg()} De goede antwoorden zijn groen gemaakt.`:"Helaas, geen punt. De goede antwoorden zijn groen gemaakt.")):good?"Goed!":"Helaas. De goede antwoorden zijn groen gemaakt.";
     app.querySelector("#fb").innerHTML=`<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p></div>
     <div class="row" style="margin-top:1rem"><button class="btn" id="next">${!over()?"Volgende vraag":(teams?"Bekijk de uitslag":"Bekijk je score")}</button></div>`;
     const nx=app.querySelector("#next"); nx.focus(); nx.onclick=()=>{ if(over()){ result(); return; } i++; nextTurn(); draw(); };
@@ -3029,10 +3037,10 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     const first=!q.tried;
     if(good&&first) score++; else wrong.push(q);
     if(teams&&good) TM[turn()]++;
-    if(sd&&!good){ if(LV){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } else { alive[cur]=false; outAt[cur]=i+1; } }
+    if(sd&&LV&&!good){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } if(sd&&!LV) sdMark(good);
     if(key) record(key,q.id,good&&first);
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(v===a) b.classList.add("wrong");});
-    const head = teams ? (good?`Goed! Een punt voor ${esc(teams[turn()])}.`:(sd?`${lostMsg()} Het goede antwoord is groen gemaakt.`:"Helaas, geen punt. Het goede antwoord is groen gemaakt.")) : good ? (first?"Goed!":"Goed, in de tweede poging.") : "Helaas. Het goede antwoord is groen gemaakt.";
+    const head = teams ? (good?`Goed! Een punt voor ${esc(teams[turn()])}.${sd&&!LV&&sdNote?" "+sdNote:""}`:(sd?`${lostMsg()} Het goede antwoord is groen gemaakt.`:"Helaas, geen punt. Het goede antwoord is groen gemaakt.")) : good ? (first?"Goed!":"Goed, in de tweede poging.") : "Helaas. Het goede antwoord is groen gemaakt.";
     app.querySelector("#fb").innerHTML = `<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p>${q.extra?`<p>${esc(q.extra)}</p>`:""}</div>
     <div class="row" style="margin-top:1rem"><button class="btn" id="next">${!over()?"Volgende vraag":(teams?"Bekijk de uitslag":"Bekijk je score")}</button></div>`;
     if(q.after) q.after();
@@ -3055,9 +3063,9 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
   function teamResult(){
     const lijst=a=>a.length>1?a.slice(0,-1).join(", ")+" en "+a[a.length-1]:a[0], pt=n=>n+" "+(n===1?"punt":"punten");
     let kop, uitleg, rk;
-    if(sd){ const live=teams.filter((_,k)=>alive[k]).map(esc);
+    if(sd){ if(sdR.good>0) sdR.bad.forEach(k=>{ alive[k]=false; outAt[k]=i+1; }); const live=teams.filter((_,k)=>alive[k]).map(esc);
       kop=live.length===1?`${live[0]} wint!`:`Gelijkspel tussen ${lijst(live)}.`;
-      uitleg=live.length===1?(LV?`${live[0]} is als laatste team overgebleven, na ${i+1} ${i===0?"vraag":"vragen"}.`:`${live[0]} is als enig team zonder fout gebleven, na ${i+1} ${i===0?"vraag":"vragen"}.`):(LV?`De vragen zijn op en ${lijst(live)} zijn nog in het spel.`:`De vragen zijn op en ${lijst(live)} hebben geen fout gemaakt.`);
+      uitleg=live.length===1?(LV?`${live[0]} is als laatste team overgebleven, na ${i+1} ${i===0?"vraag":"vragen"}.`:`${live[0]} is als enig team overgebleven, na ${i+1} ${i===0?"vraag":"vragen"}.`):(LV?`De vragen zijn op en ${lijst(live)} zijn nog in het spel.`:`De vragen zijn op en ${lijst(live)} zijn nog in het spel.`);
       rk=teams.map((n,k)=>({n,k,p:TM[k],al:alive[k],o:outAt[k]})).sort((a,b)=>(b.al-a.al)||(b.o-a.o)||b.p-a.p||a.k-b.k); }
     else { const per=Math.floor(qs.length/teams.length); rk=teams.map((n,k)=>({n,k,p:TM[k]})).sort((a,b)=>b.p-a.p||a.k-b.k); const top=rk[0].p, win=rk.filter(x=>x.p===top).map(x=>esc(x.n));
       kop=win.length===1?`${win[0]} wint met ${pt(top)}!`:`Gelijkspel tussen ${lijst(win)} met ${pt(top)}.`;
@@ -3094,7 +3102,7 @@ function teamRounds(pool,T,want){
 function quizTeams(gensFn,back,prev){
   let T=prev?prev.T:3, M=prev?prev.M:"snel";
   const MODES=[["snel","Best of 10","Elk team beantwoordt 10 vragen. Een goed antwoord levert één punt op. Het team met de meeste punten aan het einde wint."],
-    ["sd","Sudden Death","Wie een fout antwoord geeft, is af. De vragen gaan door tot er één team over is. Zijn de vragen op terwijl meerdere teams nog meedoen, dan is het een gelijkspel."],
+    ["sd","Sudden Death","In elke ronde beantwoordt elk team een vraag. Een team met een fout antwoord valt af, maar alleen als een ander team in die ronde wel goed had. Hadden alle teams het fout, dan gaat niemand af en volgt een nieuwe ronde. Zijn de vragen op terwijl meerdere teams nog meedoen, dan is het een gelijkspel."],
     ["br","Battle Royale","Elk team heeft 3 levens. Een fout antwoord kost één leven. Een team zonder levens is af. Het laatste team dat overblijft wint. Zijn de vragen op terwijl meerdere teams nog meedoen, dan is het een gelijkspel."]];
   function setup(){
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
@@ -8121,7 +8129,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201171131"; let last=0, shown=false;
+  const BUILD="20261201172126"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
