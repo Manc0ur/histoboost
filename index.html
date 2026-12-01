@@ -8164,7 +8164,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201192434"; let last=0, shown=false;
+  const BUILD="20261201201708"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -9573,6 +9573,12 @@ function vbpDefs(D,st){ const l=[...new Set(D.groups.flatMap(g=>g.w))].filter(w=
   return `<details class="suddefs" data-vd="1"${st.defOpen?" open":""}><summary>Uitleg bij de begrippen</summary>${l.map(w=>`<details class="suddef1" data-w="${esc(w)}"${st.dopen.has(w)?" open":""}><summary>${esc(w)}</summary><p>${esc(VBP_DEF[w]||SUD_DEF[w])}</p></details>`).join("")}</details>`; }
 function vbpDefBind(st){ const d=app.querySelector('.suddefs[data-vd]'); if(!d) return; d.addEventListener("toggle",e=>{ if(e.target===d) st.defOpen=d.open; });
   d.querySelectorAll(".suddef1").forEach(x=>x.addEventListener("toggle",()=>{ x.open?st.dopen.add(x.dataset.w):st.dopen.delete(x.dataset.w); })); }
+/* Mix-puzzels: groepen uit verschillende sets mogen niet over hetzelfde onderwerp gaan (bijvoorbeeld twee groepen over vrouwenemancipatie). Onderwerpen staan hier, zodat ze makkelijk aan te vullen zijn. */
+const VBP_FAM=[/vrouw|emancipat|dolle mina|anticonceptie|tweede golf/i,/jonge|jeugd|provo|nozem|kabouter|maagdenhuis|hippie/i,/overheid|bezuinig|verzorgingsstaat|zekerheid|welvaart|\baow\b|economie|poldermodel|lubbers|privatiser|dereguler/i,/europ|maastricht|\beuro\b|schengen/i,/multicult|migrat|gastarbeid|asiel|integratie|fortuyn|scheffer|individualis|samenleving|polarisatie|gezinshereniging/i];
+const vbpTok=t=>String(t).toLowerCase().split(/[^a-zà-ÿ]+/).filter(x=>x.length>=6);
+function vbpClash(a,b){ const ta=a.t+" "+a.w.join(" "), tb=b.t+" "+b.w.join(" ");
+  if(VBP_FAM.some(r=>r.test(ta)&&r.test(tb))) return true;
+  const A=vbpTok(a.t), B=vbpTok(b.t); return A.some(x=>B.some(y=>x.includes(y)||y.includes(x))); }
 function vbpuzStart(prev){
   vbpCss(); const L=vbpSets(); if(!L.length){ kaBackMenu(); return; }
   /* Meerdere tijdvakken/deelvragen aan: in de helft van de puzzels komen de 3 groepen uit verschillende sets (docent graag controleren) */
@@ -9587,7 +9593,7 @@ function vbpuzStart(prev){
       for(const k of sh){ if(pick.length<3&&!pick.includes(k)) pick.push(k); }
       if(pick.length<3) break;
       const gs=pick.map(k=>{ const d=VBP[k], g=d.groups[Math.floor(Math.random()*d.groups.length)]; return {t:g.t,w:g.w,c:cl(k)}; });
-      const all=gs.flatMap(g=>g.w); if(new Set(all).size!==12) continue;
+      const all=gs.flatMap(g=>g.w); if(new Set(all).size!==12) continue; if(gs.some((a,i)=>gs.slice(i+1).some(b=>vbpClash(a,b)))) continue;
       const first=VBP[pick[0]]; D={niveau:first.niveau,hc:first.hc,tv:first.tv,dv:first.dv,thema:"mix uit meerdere "+(first.tv?"tijdvakken":"onderdelen"),groups:gs,cross:true}; key="x"+Math.random();
     } }
   if(!D){ const pool=L.length>1?L.filter(k=>k!==prev):L; key=pool[Math.floor(Math.random()*pool.length)]; D=VBP[key]; }
