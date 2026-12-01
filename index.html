@@ -2978,17 +2978,17 @@ function revLi(q){
   (String(q.review).match(/<strong>([\s\S]*?)<\/strong>/g)||[]).map(revPlain).forEach(st=>{ if(st.length>8&&t.startsWith(st)) t=t.slice(st.length).replace(/^[\s.:;,]+/,""); });
   return `<li>${q.review}${t?`<span class="revx">${esc(t)}</span>`:""}</li>`; }
 function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,lives}){
-  let i=0, score=0, cur=0; const wrong=[]; const TM=teams?teams.map(()=>0):null, alive=teams?teams.map(()=>true):null, LV=teams&&lives?teams.map(()=>lives):null, lv=n=>n+" "+(n===1?"leven":"levens"), lostMsg=()=>LV?(alive[cur]?`Helaas. ${esc(teams[cur])} verliest een leven en heeft er nog ${LV[cur]}.`:`Helaas. ${esc(teams[cur])} heeft geen levens meer en is af.`):`Helaas. ${esc(teams[cur])} is af.`, outAt=teams?teams.map(()=>0):null, turn=()=>cur, aliveN=()=>alive.filter(Boolean).length, over=()=>i+1>=qs.length||(sd&&aliveN()<=1), nextTurn=()=>{ if(!teams) return; do{ cur=(cur+1)%teams.length; }while(sd&&!alive[cur]); };
+  let i=0, score=0, cur=0, tmr=null, timedOut=false; const clearT=()=>{ if(tmr){ clearInterval(tmr); tmr=null; } }; const wrong=[]; const TM=teams?teams.map(()=>0):null, alive=teams?teams.map(()=>true):null, LV=teams&&lives?teams.map(()=>lives):null, lv=n=>n+" "+(n===1?"leven":"levens"), lostMsg=()=>LV?(alive[cur]?`Helaas. ${esc(teams[cur])} verliest een leven en heeft er nog ${LV[cur]}.`:`Helaas. ${esc(teams[cur])} heeft geen levens meer en is af.`):`Helaas. ${esc(teams[cur])} is af.`, outAt=teams?teams.map(()=>0):null, turn=()=>cur, aliveN=()=>alive.filter(Boolean).length, over=()=>i+1>=qs.length||(sd&&aliveN()<=1), nextTurn=()=>{ if(!teams) return; do{ cur=(cur+1)%teams.length; }while(sd&&!alive[cur]); };
   function draw(){
     const q=qs[i];
     app.innerHTML = `<button class="back" id="back">‹ Stoppen</button>
       <div class="meta"><span>${esc(title)}</span><span>Vraag ${i+1}${sd?"":" van "+qs.length}</span></div>
       ${sd?"":`<div class="progress"><i style="width:${i/qs.length*100}%"></i></div>`}
-      ${teams?`<p class="tmturn" style="--tc:${TMCOL[turn()%TMCOL.length]}">Aan de beurt: <strong>${esc(teams[turn()])}</strong>${LV?` <span class="tmlv" aria-label="${lv(LV[turn()])}">${"♥".repeat(LV[turn()])} ${lv(LV[turn()])}</span>`:""}${sd?`<br><span class="tmleft">Nog in het spel: ${teams.map((t,k)=>alive[k]?esc(t)+(LV?" ("+LV[k]+")":""):"").filter(Boolean).join(", ")}</span>`:""}</p>`:""}
+      ${teams?`<p class="tmturn" style="--tc:${TMCOL[turn()%TMCOL.length]}"><span class="tmtime" id="tmtime">${TMSEC} s</span>Aan de beurt: <strong>${esc(teams[turn()])}</strong>${LV?` <span class="tmlv" aria-label="${lv(LV[turn()])}">${"♥".repeat(LV[turn()])} ${lv(LV[turn()])}</span>`:""}${sd?`<br><span class="tmleft">Nog in het spel: ${teams.map((t,k)=>alive[k]?esc(t)+(LV?" ("+LV[k]+")":""):"").filter(Boolean).join(", ")}</span>`:""}</p><div class="tmbarw" aria-hidden="true"><i id="tmbar"></i></div>`:""}
       <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""}>${q.ctx?`<p class="qctx">${q.ctx}</p>`:""}<p class="ask">${q.ask}</p>${q.qhtml?`<div class="kbron">${q.qhtml}</div>`:`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p>`}
       <div class="opts ${tvGrid?"tv":""} ${optGrid?(optGrid===3?"g3":"g2"):""}">${q.opts.map(o=>`<button class="opt ${o.c?"tvopt":""}" ${o.c?`style="--c:${col(o.c)}"`:""} data-a="${o.id}">${o.html||esc(o.label)}</button>`).join("")}</div></div>
       <div id="fb"></div>`;
-    app.querySelector("#back").onclick=back;
+    app.querySelector("#back").onclick=()=>{ clearT(); back(); };
     app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>answer(b.dataset.a));
     if(q.multi){ const sel=new Set(), n=[].concat(q.right).length, fb=app.querySelector("#fb");
       fb.innerHTML=`<div class="row" style="margin-top:1rem"><button class="btn" id="chk" disabled>Controleer</button></div>`;
@@ -2997,8 +2997,15 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
         else if(sel.size<n){ sel.add(a); b.classList.add("sel"); b.setAttribute("aria-pressed","true"); }
         fb.querySelector("#chk").disabled=sel.size!==n; });
       fb.querySelector("#chk").onclick=()=>answerMulti([...sel]); }
+    if(teams) startT();
   }
+  /* Quiz Teams: TMSEC seconden per vraag; is de tijd om, dan telt de vraag als fout */
+  function startT(){ clearT(); timedOut=false; const end=Date.now()+TMSEC*1000, el=app.querySelector("#tmtime"), bar=app.querySelector("#tmbar");
+    tmr=setInterval(()=>{ if(!el||!el.isConnected){ clearT(); return; } const left=Math.max(0,end-Date.now());
+      el.textContent=Math.ceil(left/1000)+" s"; if(bar) bar.style.width=(left/(TMSEC*1000)*100)+"%"; el.classList.toggle("low",left<=10000);
+      if(left<=0){ clearT(); timedOut=true; if(qs[i].multi) answerMulti([]); else answer("__tijd"); } },200); }
   function answerMulti(sel){
+    clearT();
     const q=qs[i], rights=[].concat(q.right).map(String), good=sel.length===rights.length&&sel.every(a=>rights.includes(a));
     if(good) score++; else wrong.push(q);
     if(teams&&good) TM[turn()]++;
@@ -3006,11 +3013,12 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     if(key) record(key,q.id,good);
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; b.classList.remove("sel"); const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(sel.includes(v)) b.classList.add("wrong");});
     const head=teams?(good?`Goed! Een punt voor ${esc(teams[turn()])}.`:(sd?`${lostMsg()} De goede antwoorden zijn groen gemaakt.`:"Helaas, geen punt. De goede antwoorden zijn groen gemaakt.")):good?"Goed!":"Helaas. De goede antwoorden zijn groen gemaakt.";
-    app.querySelector("#fb").innerHTML=`<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${head}</strong> ${q.uitleg}</p></div>
+    app.querySelector("#fb").innerHTML=`<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p></div>
     <div class="row" style="margin-top:1rem"><button class="btn" id="next">${!over()?"Volgende vraag":(teams?"Bekijk de uitslag":"Bekijk je score")}</button></div>`;
     const nx=app.querySelector("#next"); nx.focus(); nx.onclick=()=>{ if(over()){ result(); return; } i++; nextTurn(); draw(); };
   }
   function answer(a){
+    clearT();
     const q=qs[i], rights=[].concat(q.right).map(String), good = rights.includes(a);
     const btn=app.querySelector(`[data-a="${CSS.escape(a)}"]`);
     if(!good && !q.tried && q.opts.length>2 && !teams){
@@ -3025,12 +3033,13 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     if(key) record(key,q.id,good&&first);
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(v===a) b.classList.add("wrong");});
     const head = teams ? (good?`Goed! Een punt voor ${esc(teams[turn()])}.`:(sd?`${lostMsg()} Het goede antwoord is groen gemaakt.`:"Helaas, geen punt. Het goede antwoord is groen gemaakt.")) : good ? (first?"Goed!":"Goed, in de tweede poging.") : "Helaas. Het goede antwoord is groen gemaakt.";
-    app.querySelector("#fb").innerHTML = `<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${head}</strong> ${q.uitleg}</p>${q.extra?`<p>${esc(q.extra)}</p>`:""}</div>
+    app.querySelector("#fb").innerHTML = `<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p>${q.extra?`<p>${esc(q.extra)}</p>`:""}</div>
     <div class="row" style="margin-top:1rem"><button class="btn" id="next">${!over()?"Volgende vraag":(teams?"Bekijk de uitslag":"Bekijk je score")}</button></div>`;
     if(q.after) q.after();
     const nx=app.querySelector("#next"); nx.focus(); nx.onclick=()=>{ if(over()){ result(); return; } i++; nextTurn(); draw(); };
   }
   function result(){
+    clearT();
     if(teams) return teamResult();
     app.innerHTML = `<button class="back" id="back">‹ Terug naar oefeningen</button>
     <p class="score">${score}/${qs.length}</p>
@@ -3066,9 +3075,10 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
 }
 
 /* ---------- Quiz Teams: teams spelen om de beurt op één scherm ---------- */
+const TMSEC=30; /* seconden per vraag bij Quiz Teams */
 const SHOW_QTEAMS=true; /*live: aan sinds 2026-12-01*/
 const TMCOL=["#c0392b","#2874a6","#1e8449","#b9770e","#7d3c98","#117a8b"];
-(function(){ const st=document.createElement("style"); st.textContent=`.tmturn{border-left:8px solid var(--tc);background:var(--surface);padding:.5rem .9rem;margin:.8rem 0;border-radius:6px}.tmturn strong{font-size:1.15rem}.tmset fieldset{border:0;padding:0;margin:1.2rem 0}.tmset legend{font-weight:700;margin-bottom:.5rem}.tmch{display:flex;flex-wrap:wrap;gap:.5rem}.tmch button{min-width:3rem;padding:.55rem .9rem;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;font-weight:700;cursor:pointer}.tmch button[aria-pressed="true"]{border-color:var(--focus);background:var(--focus);color:#fff}.tmlv{color:#c0392b;font-weight:700;margin-left:.4rem;white-space:nowrap}.tmleft{font-weight:400;font-size:.9rem;color:var(--muted)}.tmmodes{display:grid;gap:.6rem}.tmmode{display:block;text-align:left;padding:.8rem 1rem;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}.tmmode strong{display:block;font-size:1.05rem;margin-bottom:.2rem}.tmmode span{display:block;font-size:.93rem}.tmmode[aria-pressed="true"]{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}.tmrank{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}.tmrank li{display:flex;justify-content:space-between;gap:1rem;border-left:8px solid var(--tc);background:var(--surface);padding:.6rem .9rem;border-radius:6px}`; document.head.appendChild(st); })();
+(function(){ const st=document.createElement("style"); st.textContent=`.tmturn{border-left:8px solid var(--tc);background:var(--surface);padding:.5rem .9rem;margin:.8rem 0;border-radius:6px}.tmturn strong{font-size:1.15rem}.tmset fieldset{border:0;padding:0;margin:1.2rem 0}.tmset legend{font-weight:700;margin-bottom:.5rem}.tmch{display:flex;flex-wrap:wrap;gap:.5rem}.tmch button{min-width:3rem;padding:.55rem .9rem;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;font-weight:700;cursor:pointer}.tmch button[aria-pressed="true"]{border-color:var(--focus);background:var(--focus);color:#fff}.tmlv{color:#c0392b;font-weight:700;margin-left:.4rem;white-space:nowrap}.tmtime{float:right;font-weight:700;font-variant-numeric:tabular-nums}.tmtime.low{color:#c0392b}.tmbarw{height:6px;background:var(--line);border-radius:3px;margin:-.4rem 0 .8rem;overflow:hidden}.tmbarw i{display:block;height:100%;width:100%;background:var(--focus)}.tmleft{font-weight:400;font-size:.9rem;color:var(--muted)}.tmmodes{display:grid;gap:.6rem}.tmmode{display:block;text-align:left;padding:.8rem 1rem;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}.tmmode strong{display:block;font-size:1.05rem;margin-bottom:.2rem}.tmmode span{display:block;font-size:.93rem}.tmmode[aria-pressed="true"]{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}.tmrank{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}.tmrank li{display:flex;justify-content:space-between;gap:1rem;border-left:8px solid var(--tc);background:var(--surface);padding:.6rem .9rem;border-radius:6px}`; document.head.appendChild(st); })();
 function quizTeams(gensFn,back,prev){
   let T=prev?prev.T:3, M=prev?prev.M:"snel";
   const MODES=[["snel","Best of 10","Elk team beantwoordt 10 vragen. Een goed antwoord levert één punt op. Het team met de meeste punten aan het einde wint."],
@@ -3077,7 +3087,7 @@ function quizTeams(gensFn,back,prev){
   function setup(){
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <div class="tmset"><h2 style="margin-top:.5rem">Quiz Teams</h2>
-    <p class="lead">De teams spelen om de beurt op één scherm. Het team dat aan de beurt is, geeft antwoord. Elk team heeft één poging per vraag.</p>
+    <p class="lead">De teams spelen om de beurt op één scherm. Het team dat aan de beurt is, geeft antwoord. Elk team heeft één poging en 30 seconden per vraag. Is de tijd om, dan telt de vraag als een fout antwoord.</p>
     <fieldset><legend>Aantal teams</legend><div class="tmch" id="tmt">${[2,3,4,5,6].map(n=>`<button type="button" data-t="${n}" aria-pressed="${n===T}">${n}</button>`).join("")}</div></fieldset>
     <fieldset><legend>Spelvorm</legend><div class="tmmodes">${MODES.map(([id,t,u])=>`<button type="button" class="tmmode" data-mo="${id}" aria-pressed="${id===M}"><strong>${t}</strong><span>${u}</span></button>`).join("")}</div></fieldset>
     <div class="row"><button class="btn" id="go">Start de quiz</button></div></div>`;
@@ -7889,7 +7899,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201150130"; let last=0, shown=false;
+  const BUILD="20261201150956"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
