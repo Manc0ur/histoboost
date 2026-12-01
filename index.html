@@ -3817,8 +3817,9 @@ async function wSave(name,body,imgs){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
 const wFile=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"HistoBoost";
 /* knop + melding; fn is een async functie die het bestand maakt */
-function wBind(btn,msg,fn){ if(!btn) return; btn.onclick=async()=>{
+function wBind(btn,msg,fn,pre){ if(!btn) return; btn.onclick=async()=>{
   if(!WORD_OK){ if(msg) msg.textContent="Downloaden werkt op histoboost.nl. In deze testomgeving is het uitgeschakeld."; return; }
+  if(pre){ const er=pre(); if(er){ if(msg) msg.textContent=er; return; } }
   const t=btn.textContent; btn.disabled=true; btn.textContent="Bezig met maken…"; if(msg) msg.textContent="";
   try{ await fn(); if(msg) msg.textContent="Klaar. Het Word-bestand staat in je downloads."; }catch(e){ if(msg) msg.textContent="Het downloaden is niet gelukt. Controleer je internetverbinding en probeer het nog eens."; }
   btn.disabled=false; btn.textContent=t; }; }
@@ -3869,10 +3870,10 @@ async function sudWord(D,n,slots,ids){
     b+=`<w:p><w:pPr><w:tabs><w:tab w:val="right" w:leader="underscore" w:pos="9300"/></w:tabs><w:spacing w:before="160" w:after="0" w:line="360" w:lineRule="auto"/></w:pPr>${wRun("omdat  ")}${tab}</w:p>`+wLine()+wLine(); });
   await wSave("Sudoku-"+wFile(D.thema)+"-"+n+"-vakjes.docx",b,[]); }
 /* Proefexamen als Word-bestand: vragen, bronnen, antwoordlijnen en daarna het correctievoorschrift */
-async function peWord(scope,list,n){
+async function peWord(scope,list,n,opt){
   list=peRenumber(list); const B=exData().bron, imgs=[], isTL=exNiv()==="tl", fail=[];
   const titel=scope==="hc"?(S.hc&&S.hc.titel)||"Proefexamen":scope==="ka"?"Kenmerkende aspecten":"Examenvragen";
-  let b=wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"})+wP("Maak de vragen op volgorde en schrijf je antwoorden op een apart vel. Achteraan staan eerst de hints per vraag en daarna het correctievoorschrift.",{c:"666666"});
+  let b=(opt?wH(opt.kop,1)+wP("HistoBoost · "+list.length+(list.length===1?" vraag":" vragen")+" · "+n+(n===1?" punt":" punten")+(opt.sub?" · "+opt.sub:""),{c:"666666"}):wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"}))+wP("Maak de vragen op volgorde en schrijf je antwoorden op een apart vel. Achteraan staan eerst de hints per vraag en daarna het correctievoorschrift.",{c:"666666"});
   let sec=null;
   const para=t=>/^(•|–\s)/.test(t)?wP(t,{ind:360,after:60}):wP(t);
   for(let i=0;i<list.length;i++){ const q=list[i];
@@ -3899,7 +3900,10 @@ async function peWord(scope,list,n){
   list.forEach((q,i)=>{ b+=wP(wRun("Vraag "+(i+1),{b:1})+wRun("   ("+q.cv.max+" "+(q.cv.max===1?"punt":"punten")+" · "+(q.own?"zelf gemaakte vraag":exLabel(q.ex)+", vraag "+q.nr)+")",{c:"666666"}),{keep:1,before:180,after:60});
     if(q.cv.mc) b+=wP("Goed antwoord: "+q.cv.mc);
     else (q.cv.items||[]).forEach(it=>{ b+=wP(wRun(it.t)+(it.s?wRun("  ["+it.s+" "+(it.s===1?"punt":"punten")+"]",{b:1}):""),{ind:240,after:60}); }); });
-  await wSave("Proefexamen-"+wFile(titel)+"-"+n+"-punten.docx",b,imgs); }
+  await wSave(opt?wFile(opt.fn||opt.kop)+".docx":"Proefexamen-"+wFile(titel)+"-"+n+"-punten.docx",b,imgs); }
+const EXDL_MAX=60;
+const exDlPre=list=>list.length>EXDL_MAX?"Je hebt "+list.length+" vragen gekozen. Een Word-bestand kan maximaal "+EXDL_MAX+" vragen bevatten. Maak je keuze kleiner (bijvoorbeeld met een deelcontext, soort vraag of examen).":"";
+const exDlWord=(list,opt)=>peWord("ex",list,list.reduce((a,q)=>a+q.cv.max,0),opt);
 let KAVID=false;
 function kaVideos(tvs){
   return tvs.map(t=>{ const ks=KA.filter(k=>k.tv===t.n&&kaOk(k));
@@ -6338,12 +6342,13 @@ function exSubMenu(list,title,back,again){
     </div>
     <p style="color:var(--muted)">${sel.length} ${sel.length===1?"vraag":"vragen"} · je hebt er ${done} nagekeken.</p>
     ${nOut?`<div class="exwarn" role="note"><strong>Let op bij chronologievragen</strong><p>${nOut===1?"Bij 1 chronologievraag staan":"Bij "+nOut+" chronologievragen staan"} ook gebeurtenissen uit andere tijdvakken dan je hebt gekozen. Dat is normaal bij dit soort examenvraag. Je ziet daar een waarschuwing bij. Wil je ze overslaan, kies dan bij “Soort vraag” een ander soort.</p></div>`:""}
-    <div class="row" style="margin-top:1rem"><button class="btn" id="go" ${sel.length?"":"disabled"}>Start</button></div>
+    <div class="row" style="margin-top:1rem"><button class="btn" id="go" ${sel.length?"":"disabled"}>Start</button>${wBtn("exw",`Download als Word`)}</div><p class="note" id="wmsg" role="status"></p>
     ${SHOW_EXJUMP?exJumpHtml(list):""}`;
   app.querySelector("#back").onclick=back;
   app.querySelector("#vt").onchange=e=>{ EXSUBVT=e.target.value; again(); };
   if(SHOW_EXJUMP) exJumpBind(list,again,again);
   app.querySelector("#go").onclick=()=>{ EXRUN=new Set(); EXBACK=again; exRun(shuffle(sel),0); };
+  wBind(app.querySelector("#exw"),app.querySelector("#wmsg"),()=>exDlWord(sel,{kop:"Examenvragen",sub:title,fn:"Examenvragen-"+title.slice(0,40)}),()=>exDlPre(sel));
 }
 function kaExam(){ SYL=null; EXSCOPE=new Set(S.sel); const l=kaExamList(); if(!l.length) return; exSubMenu(l,`Echte vragen uit de centrale examens ${exNiv()} over de gekozen tijdvakken.`,kaMenu,kaExam); }
 function hcExamList(all){
@@ -6455,7 +6460,7 @@ function exJumpHtml(mine){
       <label>Tijdvak <select id="exj-t" class="sel" ${EXJ.y?"":"disabled"}>${opt("","Kies tijdvak",!EXJ.t)}${tvs.map(t=>opt(t,"Tijdvak "+String(t).replace(/(\d)b$/,"$1 (bezem)").replace(/(\d)p$/,"$1 (pilot)"),EXJ.t===t)).join("")}</select></label>
       <label>Vraagnummer <select id="exj-n" class="sel" ${qs.length?"":"disabled"}>${opt("","Kies vraag",EXJ.n==="")}${qs.map((q,i)=>opt(i,"Vraag "+exNr(q)+" · "+q.p+(q.p===1?" punt":" punten"),EXJ.n===String(i))).join("")}</select></label>
     </div>
-    <div class="row" style="margin-top:1.3rem"><button class="btn" id="exj-go" ${EXJ.n!==""&&qs[+EXJ.n]?"":"disabled"}>Open vraag</button></div>
+    <div class="row" style="margin-top:1.3rem"><button class="btn" id="exj-go" ${EXJ.n!==""&&qs[+EXJ.n]?"":"disabled"}>Open vraag</button><button class="btn ghost" id="exj-w" ${EXJ.n!==""&&qs[+EXJ.n]?"":"disabled"}>Download als Word</button></div><p class="note" id="exj-msg" role="status"></p>
     <p style="color:var(--muted);font-size:.9rem;margin-top:.4rem">Het tijdvak is het tijdvak van de afname van het examen (1, 2 of 3), niet een tijdvak uit de geschiedenis.</p></section>`;
 }
 function exJumpBind(mine,rr,back){ rr=rr||exMenu; back=back||exMenu;
@@ -6463,6 +6468,8 @@ function exJumpBind(mine,rr,back){ rr=rr||exMenu; back=back||exMenu;
   y.onchange=e=>{ EXJ={y:e.target.value,t:"",n:""}; const ts=[...new Set(mine.map(q=>q.ex).filter(id=>id.replace(/^[ht]/,"").split("-")[0]===EXJ.y).map(id=>id.split("-")[1]))]; if(ts.length===1) EXJ.t=ts[0]; rr(); app.querySelector("#exjump")?.scrollIntoView({block:"nearest"}); };
   app.querySelector("#exj-t").onchange=e=>{ EXJ.t=e.target.value; EXJ.n=""; rr(); };
   app.querySelector("#exj-n").onchange=e=>{ EXJ.n=e.target.value; rr(); };
+  { const jq=()=>{ const qs=mine.filter(q=>{ const [yy,tt]=q.ex.replace(/^[ht]/,"").split("-"); return yy===EXJ.y&&tt===EXJ.t; }).sort((a,b)=>a.nr-b.nr||String(a.deel||"").localeCompare(String(b.deel||""))); return qs[+EXJ.n]; };
+    wBind(app.querySelector("#exj-w"),app.querySelector("#exj-msg"),async()=>{ const q=jq(); if(!q) return; await exDlWord([q],{kop:"Examenvraag "+exLabel(q.ex)+", vraag "+exNr(q),fn:"Examenvraag-"+exLabel(q.ex)+"-vraag-"+exNr(q)}); }); }
   app.querySelector("#exj-go").onclick=()=>{ const qs=mine.filter(q=>{ const [yy,tt]=q.ex.replace(/^[ht]/,"").split("-"); return yy===EXJ.y&&tt===EXJ.t; }).sort((a,b)=>a.nr-b.nr||String(a.deel||"").localeCompare(String(b.deel||""))); const i=+EXJ.n; if(!qs[i]) return; EXRUN=new Set(); EXBACK=back; exRun(qs,i); };
 }
 function exMenu(){ SYL=null; EXSCOPE=EXF.tv.size?new Set(EXF.tv):null;
@@ -6504,7 +6511,7 @@ function exMenu(){ SYL=null; EXSCOPE=EXF.tv.size?new Set(EXF.tv):null;
     </div></section>
   <section class="section">
     <p><strong>${list.length} ${list.length===1?"vraag":"vragen"}</strong> passen bij je keuze.</p>
-    <div class="row"><button class="btn" id="rand" ${list.length?"":"disabled"}>Start in willekeurige volgorde</button><button class="btn ghost" id="seq" ${list.length?"":"disabled"}>Start in examenvolgorde</button></div>
+    <div class="row"><button class="btn" id="rand" ${list.length?"":"disabled"}>Start in willekeurige volgorde</button><button class="btn ghost" id="seq" ${list.length?"":"disabled"}>Start in examenvolgorde</button>${wBtn("exw",`Download als Word`)}</div><p class="note" id="wmsg" role="status"></p>
     <div class="row" style="margin-top:.8rem"><button class="btn ghost" id="pex" ${pePool("ex").length?"":"disabled"}>Maak een proefexamen met deze selectie</button></div>
     <p style="color:var(--muted);font-size:.9rem;margin-top:.4rem">Een proefexamen met een timer: vragen uit je selectie, op volgorde van tijd, zoals op het examen. Je kijkt pas na het inleveren na.${peCls("ex")?" Kies je historische contexten én tijdvakken of perioden, dan bestaat het proefexamen voor ongeveer twee derde uit vragen over je contexten en voor een derde uit vragen over je tijdvakken of perioden, zoals op het echte examen.":""}</p>
     <p style="color:var(--muted);font-size:.85rem;margin-top:1.2rem">De indeling naar ${isTL?"onderwerp":"historische context"} is automatisch gemaakt en kan af en toe niet kloppen. Vragen en bronnen: centrale examens ${isTL?"gl/tl geschiedenis en staatsinrichting":exNiv()+" geschiedenis"}, College voor Toetsen en Examens.</p>
@@ -6512,6 +6519,7 @@ function exMenu(){ SYL=null; EXSCOPE=EXF.tv.size?new Set(EXF.tv):null;
   ${SHOW_EXJUMP?exJumpHtml(mine):""}`;
   app.querySelector("#back").onclick=home;
   if(SHOW_EXJUMP) exJumpBind(mine);
+  wBind(app.querySelector("#exw"),app.querySelector("#wmsg"),()=>exDlWord(list,{kop:"Examenvragen",sub:"selectie uit de centrale examens "+(isTL?"gl/tl":exNiv()),fn:"Examenvragen-"+(isTL?"tl":exNiv())+"-selectie"}),()=>exDlPre(list));
   app.querySelectorAll("[data-hc]").forEach(b=>b.onclick=()=>{const k=b.dataset.hc; if(!k){EXF.hc.clear();EXF.dv.clear();} else if(EXF.hc.has(k)){EXF.hc.delete(k);EXF.dv.delete(k);} else EXF.hc.add(k); exMenu();});
   app.querySelectorAll("[data-edv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.edv,h=b.dataset.edvh; if(!EXF.dv.has(h)) EXF.dv.set(h,new Set()); const t=EXF.dv.get(h); t.has(n)?t.delete(n):t.add(n); exMenu();});
   app.querySelectorAll("[data-etv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.etv;EXF.tv.has(n)?EXF.tv.delete(n):EXF.tv.add(n);exMenu();});
@@ -6660,8 +6668,10 @@ function exRun(list,i){
     <div class="row" style="margin-top:1.4rem">
       <button class="btn ghost" id="prev" ${i===0?"disabled":""}>Vorige vraag</button>
       <button class="btn ${shown?"":"ghost"}" id="next">${i+1<list.length?"Volgende vraag":"Klaar"}</button>
-    </div>`;
+      ${wBtn("exdl","Download als Word")}
+    </div><p class="note" id="wmsg" role="status"></p>`;
     app.querySelector("#back").onclick=EXBACK;
+    wBind(app.querySelector("#exdl"),app.querySelector("#wmsg"),()=>exDlWord([q],{kop:"Examenvraag "+(q.own?"(zelf gemaakt)":exLabel(q.ex)+", vraag "+exNr(q)),fn:"Examenvraag-"+(q.own?"zelf-gemaakt":exLabel(q.ex)+"-vraag-"+exNr(q))}));
     const fx=()=>{ const b=app.querySelector("#leerx"); if(b) b.innerHTML=(shown&&(st.score??0)<q.cv.max)?leerExtra(q):""; }; fx();
     exHintBox(q,app.querySelector("#hintbox"));
     const ans=app.querySelector("#ans");
@@ -7767,7 +7777,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261130163241"; let last=0, shown=false;
+  const BUILD="20261201094350"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
