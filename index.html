@@ -3801,8 +3801,8 @@ const wP=(runs,o)=>{ o=o||{}; if(typeof runs==="string"&&!runs.startsWith("<w:")
 const wLine=()=>wP('<w:r><w:tab/></w:r>',{line:1,before:240,after:0});
 const wBreak=()=>'<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 const wH=(t,l)=>wP(t,{style:"Heading"+l,keep:1});
-function wCell(inner,w,o){ o=o||{}; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.box?'<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:left w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:right w:val="single" w:sz="8" w:space="0" w:color="333333"/></w:tcBorders>':""}<w:vAlign w:val="center"/></w:tcPr>${inner}</w:tc>`; }
-function wTable(rows,widths,h){ return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map(x=>`<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${rows.map(r=>`<w:tr><w:trPr><w:cantSplit/>${h?`<w:trHeight w:val="${h}" w:hRule="atLeast"/>`:""}</w:trPr>${r.join("")}</w:tr>`).join("")}</w:tbl>`+wP("",{after:60}); }
+function wCell(inner,w,o){ o=o||{}; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.box?'<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:left w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:right w:val="single" w:sz="8" w:space="0" w:color="333333"/></w:tcBorders>':""}<w:vAlign w:val="${o.top?"top":"center"}"/></w:tcPr>${inner}</w:tc>`; }
+function wTable(rows,widths,h){ return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map(x=>`<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${rows.map((r,ri)=>{ const hh=typeof h==="function"?h(ri):h; return `<w:tr><w:trPr><w:cantSplit/>${hh?`<w:trHeight w:val="${hh}" w:hRule="atLeast"/>`:""}</w:trPr>${r.join("")}</w:tr>`; }).join("")}</w:tbl>`+wP("",{after:60}); }
 async function wImg(url){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext("2d").drawImage(im,0,0); c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,w:im.naturalWidth,h:im.naturalHeight})):ok(null),"image/png"); }catch(e){ ok(null); } }; im.onerror=()=>ok(null); im.src=url; }); }
 async function wSave(name,body,imgs){
   const Z=await wZip(), z=new Z(); const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -3851,14 +3851,14 @@ async function sudWord(D,n,slots,ids){
   b+=wH("Begrippen",3);
   const terms=ids.map(i=>D.terms[i]).sort(nl), col=3, rows=Math.ceil(terms.length/col);
   b+=wTable(Array.from({length:rows},(_,r)=>Array.from({length:col},(_,c)=>{ const t=terms[c*rows+r]; return wCell(wP(t?"• "+t:"",{after:40}),3100); })),[3100,3100,3100]);
-  b+=wH("Schema",3);
+  b+=(n===9?wBreak():"")+wH("Schema",3);
   const W=[2300,800,2300,800,2300], tr=[];
   for(let r=0;r<V.rows*2-1;r++){ const row=[]; for(let c=0;c<5;c++){
     if(r%2===0&&c%2===0){ const v=slots[(r/2)*3+c/2]; row.push(wCell(wP(v!=null?D.terms[v]:"",{jc:"center",after:0,b:1}),W[c],{box:1})); }
     else if(r%2===0) row.push(wCell(wP("↔ "+V.hn[r/2][(c-1)/2],{jc:"center",after:0,c:"666666"}),W[c]));
     else if(c%2===0) row.push(wCell(wP("↕ "+V.vn[(r-1)/2][c/2],{jc:"center",after:0,c:"666666"}),W[c]));
     else row.push(wCell(wP("",{after:0}),W[c])); } tr.push(row); }
-  b+=wTable(tr,W,640);
+  b+=wTable(tr,W,ri=>ri%2===0?(n===9?1500:1200):500);
   b+=wH("Verbanden",3)+wP("Het nummer bij een pijl in het schema is het nummer hieronder.",{c:"666666"});
   /* bij een leeg vakje een lange streep om in te vullen, anders het begrip uit het schema */
   const TB=(x,y)=>`<w:p><w:pPr><w:keepNext/><w:tabs><w:tab w:val="right" w:leader="underscore" w:pos="${x}"/>${y?`<w:tab w:val="right" w:leader="underscore" w:pos="${y}"/>`:""}</w:tabs><w:spacing w:before="200" w:after="0" w:line="360" w:lineRule="auto"/></w:pPr>`;
@@ -3870,7 +3870,7 @@ async function sudWord(D,n,slots,ids){
     b+=`<w:p><w:pPr><w:tabs><w:tab w:val="right" w:leader="underscore" w:pos="9300"/></w:tabs><w:spacing w:before="160" w:after="0" w:line="360" w:lineRule="auto"/></w:pPr>${wRun("omdat  ")}${tab}</w:p>`+wLine()+wLine(); });
   await wSave("Sudoku-"+wFile(D.thema)+"-"+n+"-vakjes.docx",b,[]); }
 /* Proefexamen als Word-bestand: vragen, bronnen, antwoordlijnen en daarna het correctievoorschrift */
-async function peWord(scope,list,n,opt){
+async function peWord(scope,list,n,opt,easy){
   list=peRenumber(list); const B=exData().bron, imgs=[], isTL=exNiv()==="tl", fail=[];
   const titel=scope==="hc"?(S.hc&&S.hc.titel)||"Proefexamen":scope==="ka"?"Kenmerkende aspecten":"Examenvragen";
   let b=(opt?wH(opt.kop,1)+wP("HistoBoost · "+list.length+(list.length===1?" vraag":" vragen")+" · "+n+(n===1?" punt":" punten")+(opt.sub?" · "+opt.sub:""),{c:"666666"}):wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"}))+wP("Maak de vragen op volgorde en schrijf je antwoorden op een apart vel. Achteraan staan eerst de hints per vraag en daarna het correctievoorschrift.",{c:"666666"});
@@ -3884,7 +3884,10 @@ async function peWord(scope,list,n,opt){
     for(const bn of (q.bron||[])){ const s=B[q.ex]&&B[q.ex][q.pbo[bn]]; if(!s) continue;
       if(q.pbdup.includes(bn)){ b+=wP(wRun("Bron "+bn,{b:1})+wRun(" staat bij vraag "+q.pbfirst[bn]+".",{i:1,c:"666666"}),{after:80}); continue; }
       b+=wP("Bron "+bn,{keep:1,after:60,b:1});
-      if(s.t) s.t.forEach(t=>{ t=peRw(t,q.pbm); b+=wP(wRun(t,{i:/^noot\s/i.test(t)}),{ind:240,after:60}); });
+      const ez=easy&&s.t&&hertaal()[q.ex+"|"+q.pbo[bn]];
+      if(ez){ const L=s.t.map(t=>{ t=peRw(t,q.pbm); return wP(wRun(t,{i:/^noot\s/i.test(t)}),{after:60}); }).join(""), R=ez.map(t=>wP(wRun(t),{after:60})).join("");
+        b+=wTable([[wCell(wP("Origineel",{b:1,c:"666666",after:60})+L,4650,{box:1,top:1}),wCell(wP("Makkelijker lezen",{b:1,c:"666666",after:40})+wP(wRun("Hertaald in eenvoudiger Nederlands. Gebruik voor je antwoord en voor citaten altijd de originele bron.",{i:1,c:"666666"}),{after:60})+R,4650,{box:1,top:1})]],[4650,4650]); }
+      else if(s.t) s.t.forEach(t=>{ t=peRw(t,q.pbm); b+=wP(wRun(t,{i:/^noot\s/i.test(t)}),{ind:240,after:60}); });
       else if(s.img){ const m=await wImg(s.img); if(m){ imgs.push(m); const k=imgs.length-1, cx=Math.min(5400000,m.w*9525), cy=Math.round(cx*m.h/m.w), id=k+1;
         b+=`<w:p><w:pPr><w:keepNext/><w:spacing w:after="100"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Bron ${bn}" descr="Bron ${bn}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="i${k}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdI${k}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`; } else { fail.push(bn); b+=wP("(Bron "+bn+" kon niet worden geladen.)",{c:"999999"}); } } }
     (q.q||[]).forEach((t,j)=>{ b+=para(t); });
@@ -4432,16 +4435,17 @@ const BRONKOPPEL = [
 /* ---------- Tekstbronnen in eenvoudiger Nederlands ---------- */
 let HTX=null; const hertaal=()=>HTX||(HTX=(()=>{ try{ return JSON.parse(document.getElementById("hertaal").textContent||"{}"); }catch(e){ return {}; } })());
 function hbMode(){ try{ const m=localStorage.getItem("bronVersie"); return m==="s"||m==="b"?m:"o"; }catch(e){ return "o"; } }
-function bronTekst(key,t,cls){
+function bronTekst(key,t,cls,pe){
   const o=`<div class="${cls}">${t.map(p=>/^noot\s/i.test(p)?`<p class="noot">${esc(p)}</p>`:`<p>${esc(p)}</p>`).join("")}</div>`;
+  if(pe==="off") return o;
   const h=hertaal()[key]; if(!h) return o;
-  const m=hbMode(), tab=(v,l)=>`<button type="button" data-hv="${v}" aria-pressed="${m===v}">${l}</button>`;
-  return `<div class="hb" data-hb="${m}"><div class="hbtabs" role="group" aria-label="Versie van de bron">${tab("o","Originele bron")}${tab("s","Makkelijker lezen")}${tab("b","Naast elkaar")}</div>
+  const m=pe==="on"?"b":hbMode(), tab=(v,l)=>`<button type="button" data-hv="${v}" aria-pressed="${m===v}">${l}</button>`;
+  return `<div class="hb" data-hb="${m}"${pe?' data-pe="1"':""}><div class="hbtabs" role="group" aria-label="Versie van de bron">${tab("o","Originele bron")}${tab("s","Makkelijker lezen")}${tab("b","Naast elkaar")}</div>
     <div class="hbbody"><div class="hbo"><p class="hblbl">Origineel</p>${o}</div>
     <div class="hbs"><p class="hblbl">Makkelijker lezen</p><p class="hbnote">Deze bron is hertaald in eenvoudiger Nederlands. Gebruik voor je antwoord en voor citaten altijd de originele bron.</p><div class="${cls} hbsimpel">${h.map(p=>`<p>${esc(p)}</p>`).join("")}</div></div></div></div>`;
 }
 document.addEventListener("click",e=>{ const b=e.target.closest(".hbtabs [data-hv]"); if(!b) return;
-  const m=b.dataset.hv; try{ localStorage.setItem("bronVersie",m); }catch(err){}
+  const m=b.dataset.hv; if(!b.closest("[data-pe]")) try{ localStorage.setItem("bronVersie",m); }catch(err){}
   document.querySelectorAll(".hb").forEach(x=>{ x.dataset.hb=m; x.querySelectorAll(".hbtabs [data-hv]").forEach(y=>y.setAttribute("aria-pressed",y.dataset.hv===m)); }); });
 
 function bronHtml(x){
@@ -6163,6 +6167,7 @@ function proefMenu(scope){
     <label class="pmode"><input type="radio" name="pmode" value="lock"><span><strong>Strikt: maximale tijd per vraag</strong><small>Elke vraag heeft een maximumtijd (${isTL_?"2 punten = ruim 3,5 minuten":"1 punt = 2,5 minuut"}). Is de tijd om, dan ga je automatisch door naar de volgende vraag. Je kunt niet terug en tijd die je overhoudt telt niet mee. Pauzeren kan alleen tussen twee vragen door.</small></span></label>
    </fieldset>
    <label class="pmode" style="margin-top:.8rem"><input type="checkbox" id="phints"><span><strong>Met hints en ‘Doe het zo’</strong><small>Bij elke vraag zie je hoe je het antwoord kunt opschrijven, en kun je hints vragen die steeds meer uitleggen. Op het echte examen is er geen hulp.</small></span></label>
+   <label class="pmode" style="margin-top:.8rem"><input type="checkbox" id="peasy"><span><strong>Bronnen makkelijker lezen</strong><small>Bij tekstbronnen staat de hertaalde versie in eenvoudiger Nederlands naast de originele bron. Gebruik voor je antwoord en voor citaten altijd de originele bron. In het Word-bestand staan de twee versies ook naast elkaar.</small></span></label>
    <div class="row" style="margin-top:1.2rem"><button class="btn" id="go">Start het proefexamen</button>${wBtn("pword","Download als Word")}</div>
    <p class="note" id="wmsg" role="status">Offline maken? Kies hierboven de lengte en download het proefexamen als Word-bestand, met de hints en het correctievoorschrift achteraan.</p>
   </section>`;
@@ -6170,16 +6175,16 @@ function proefMenu(scope){
   const pnShow=()=>{ const n=pnVal(); app.querySelector("#pn").innerHTML=`<strong>${n} punten</strong> · ${peFmtMin(peMin(n))}${n===MAXP?" (examenlengte)":n===tot&&tot<MAXP?" (alle vragen)":""}`; };
   app.querySelector("#pi").oninput=pnShow; pnShow();
   app.querySelector("#back").onclick=back;
-  app.querySelector("#go").onclick=()=>{ const list=peSelect(pool,pnVal(),peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; const m=(app.querySelector('input[name="pmode"]:checked')||{}).value||"timer"; peStart(scope,list,m,+app.querySelector("#prem").value,!!app.querySelector("#phints").checked); };
+  app.querySelector("#go").onclick=()=>{ const list=peSelect(pool,pnVal(),peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; const m=(app.querySelector('input[name="pmode"]:checked')||{}).value||"timer"; peStart(scope,list,m,+app.querySelector("#prem").value,!!app.querySelector("#phints").checked,!!app.querySelector("#peasy").checked); };
   app.querySelector("#prem").onchange=()=>{ app.querySelector('input[name="pmode"][value="remind"]').checked=true; };
-  wBind(app.querySelector("#pword"),app.querySelector("#wmsg"),async()=>{ const n=pnVal(), list=peSelect(pool,n,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; await peWord(scope,list,n); });
+  wBind(app.querySelector("#pword"),app.querySelector("#wmsg"),async()=>{ const n=pnVal(), list=peSelect(pool,n,peCls(scope),peDvKey(scope,pool),peCustomChrono(scope,pool),peMust(scope,pool)); if(!list.length) return; await peWord(scope,list,n,null,!!app.querySelector("#peasy").checked); });
   window.scrollTo(0,0);
 }
-function peStart(scope,list,mode,rem,hints){
+function peStart(scope,list,mode,rem,hints,easy){
   KLAD={}; list=peRenumber(list); EXRUN=new Set(); list.forEach(q=>exFresh(q)); peToastOff();
   mode=mode===true?"timer":mode===false?"none":(mode||"timer");
   const timed=mode!=="none", total=list.reduce((a,q)=>a+q.cv.max,0), now=Date.now();
-  PE={scope,list,i:0,timed,mode,lock:mode==="lock",rem:mode==="remind"?(rem||10):0,nextRem:mode==="remind"?(rem||10):0,total,start:now,end:now+total*peMpp()*60000,submitted:false,paused:false,pauseMs:0,qt:{},qa:{},hints:!!hints};
+  PE={scope,list,i:0,timed,mode,lock:mode==="lock",rem:mode==="remind"?(rem||10):0,nextRem:mode==="remind"?(rem||10):0,total,start:now,end:now+total*peMpp()*60000,submitted:false,paused:false,pauseMs:0,qt:{},qa:{},hints:!!hints,easy:!!easy};
   if(PE.lock) peQStart();
   EXBACK=()=>proefMenu(scope);
   if(timed) PE.iv=setInterval(peTick,1000);
@@ -6550,7 +6555,7 @@ function exBron(q,n){
   const o=(q.pbo&&q.pbo[n])||n, b=exData().bron[q.ex][o];
   if(!b) return "";
   const dup=!!(q.pbdup&&q.pbdup.includes(n)), tx=q.pbm&&b.t?b.t.map(x=>peRw(x,q.pbm)):b.t;
-  return `<details class="bron"${dup?"":" open"}><summary>Bron ${n}${dup?` (staat bij vraag ${q.pbfirst[n]}, tik om te tonen)`:""}</summary>${b.img?`<img src="${b.img}" alt="Bron ${n} uit het examen ${exLabel(q.ex)}" loading="lazy">`:bronTekst(q.ex+"|"+o,tx,"brontxt")}</details>`;
+  return `<details class="bron"${dup?"":" open"}><summary>Bron ${n}${dup?` (staat bij vraag ${q.pbfirst[n]}, tik om te tonen)`:""}</summary>${b.img?`<img src="${b.img}" alt="Bron ${n} uit het examen ${exLabel(q.ex)}" loading="lazy">`:bronTekst(q.ex+"|"+o,tx,"brontxt",PE&&PE.list&&PE.list.includes(q)?(PE.easy?"on":"off"):undefined)}</details>`;
 }
 /* ---------- Laten nakijken door Claude ---------- */
 let SAMPLE=null, SAMPLEIMG=false, SAMPLEOFF=false;
@@ -7777,7 +7782,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201094350"; let last=0, shown=false;
+  const BUILD="20261201100554"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
