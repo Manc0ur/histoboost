@@ -4358,7 +4358,7 @@ function hcFabel(){
   // 3. uitspraak over een persoon
   pers.forEach(p=>{ const t=Math.random()<.5, rest=p.u.slice(p.n.length);
     if(t) gens.push(()=>mk("p"+p.n,p.u,true,`Dat klopt: ${esc(p.u)}${p.x?XN:""}`,"","Persoon"));
-    else { const o=pers.filter(x=>x!==p&&!p.u.includes(x.n)); if(o.length) gens.push(()=>{ const gen=x=>/(^|\. )(Ze|Zij) |\b(haar|zij)\b/.test(x.u)?"v":"m", o2=o.filter(x=>gen(x)===gen(p)); const sim=simPersons(p,o2.length?o2:o,2,H.id); const w=sim.length?sim[Math.floor(Math.random()*sim.length)]:pickN(o,1)[0]; return mk("p"+p.n+w.n,w.n+rest,false,"",`Dat klopt niet. Dit gaat over <strong>${esc(p.n)}</strong>, niet over ${esc(w.n)}: ${esc(p.u)}${p.x?XN:""}`,"Persoon"); }); } });
+    else if(!new RegExp("\\b"+p.n.split(" ")[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(p.u.split(p.n).join(" "))) { const sw=u=>new Set((u.toLowerCase().match(/[a-zà-ÿ’'-]{6,}/g)||[])), pw=sw(p.u.split(p.n).join(" ")), o=pers.filter(x=>x!==p&&!p.u.includes(x.n)&&[...sw(x.u.split(x.n).join(" "))].filter(k=>pw.has(k)).length<2); if(o.length) gens.push(()=>{ const gen=x=>/\b(ze|zij|haar|landvoogdes|dochter|koningin|vrouw|gravin|hertogin|erfgename|prinses)\b/i.test(x.u)?"v":"m", o2=o.filter(x=>gen(x)===gen(p)); if(!o2.length) return null; const sim=simPersons(p,o2,2,H.id); const w=sim.length?sim[Math.floor(Math.random()*sim.length)]:pickN(o2,1)[0]; return mk("p"+p.n+w.n,p.u.split(p.n).join(w.n),false,"",`Dat klopt niet. Dit gaat over <strong>${esc(p.n)}</strong>, niet over ${esc(w.n)}: ${esc(p.u)}${p.x?XN:""}`,"Persoon"); }); } });
   const qs=[], seen=new Set(); let guard=0;
   const byGroup=[]; // gelijkmatig verdelen over de soorten
   while(qs.length<10 && guard++<400 && gens.length){
@@ -7791,7 +7791,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201104118"; let last=0, shown=false;
+  const BUILD="20261201105042"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
