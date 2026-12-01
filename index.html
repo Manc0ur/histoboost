@@ -4354,7 +4354,7 @@ function hcFabel(){
   const XRE=/\s*Wel handig om te weten, geen verplichte stof\.?$/, XN=`<br><em></em>`;
   const pers=WBI.filter(w=>w.hc&&w.hc[H.id]&&w.u&&w.u.startsWith(w.n)).map(w=>XRE.test(w.u)?{...w,u:w.u.replace(XRE,""),x:1}:w);
   const keten=(H.ketens||[]).filter(k=>ktVerloop(k)&&(!selDv.length||!k.dv||selDv.includes(k.dv)));
-  const gens=[];
+  const gens=[], sgens=[];
   const mk=(id,stmt,truth,uitTrue,uitFalse,tag,cx)=>({ctx:ctxFor(cx),id,ask:QTAG(tag||"Feit of fictie")+"Klopt deze uitspraak?",q:stmt,right:truth?"goed":"fout",
     opts:[{id:"goed",label:"Goed"},{id:"fout",label:"Fout"}],uitleg:truth?uitTrue:uitFalse,review:`${esc(stmt)} — ${truth?"goed":"fout"}`});
   // 1. jaartal bij gebeurtenis
@@ -4372,11 +4372,14 @@ function hcFabel(){
     else if(!new RegExp("\\b"+p.n.split(" ")[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(p.u.split(p.n).join(" "))) { const sw=u=>new Set((u.toLowerCase().match(/[a-zà-ÿ’'-]{6,}/g)||[])), pw=sw(p.u.split(p.n).join(" ")), o=pers.filter(x=>x!==p&&!p.u.includes(x.n)&&[...sw(x.u.split(x.n).join(" "))].filter(k=>pw.has(k)).length<2); if(o.length) gens.push(()=>{ const gen=x=>/\b(ze|zij|haar|landvoogdes|dochter|koningin|vrouw|gravin|hertogin|erfgename|prinses)\b/i.test(x.u)?"v":"m", o2=o.filter(x=>gen(x)===gen(p)); if(!o2.length) return null; const sim=simPersons(p,o2,2,H.id); const w=sim.length?sim[Math.floor(Math.random()*sim.length)]:pickN(o2,1)[0]; return mk("p"+p.n+w.n,p.u.split(p.n).join(w.n),false,"",`Dat klopt niet. Dit gaat over <strong>${esc(p.n)}</strong>, niet over ${esc(w.n)}: ${esc(p.u)}${p.x?XN:""}`,"Persoon"); }); } });
   // 4. stellingen uit de aangeleverde bestanden (alleen bij Britse Rijk, Nederland en Duitsland)
   (H.dv||[]).filter(d=>!selDv.length||selDv.includes(d.nr)).forEach(d=>{ const src=(d.src||H.id).replace(/-h$/,""), sn=String(d.srcNr||d.nr), L=((STELL.hc[src]||{})[sn])||[];
-    L.forEach(([st,ok,u],j)=>gens.push(()=>stelQ("s"+src+sn+"_"+j,st,ok,u,{dv:d.nr}))); });
+    L.forEach(([st,ok,u],j)=>sgens.push(()=>stelQ("s"+src+sn+"_"+j,st,ok,u,{dv:d.nr}))); });
   const qs=[], seen=new Set(); let guard=0;
   const byGroup=[]; // gelijkmatig verdelen over de soorten
-  while(qs.length<10 && guard++<400 && gens.length){
-    const g=gens.splice(Math.floor(Math.random()*gens.length),1)[0], q=g(); if(!q||seen.has(q.id)) continue; seen.add(q.id); qs.push(q);
+  /* zoveel mogelijk 50/50: om en om een stelling uit de aangeleverde bestanden en een andere vraag; is een kant op, dan vult de andere aan */
+  let turn=Math.random()<.5?1:0;
+  while(qs.length<10 && guard++<600 && (gens.length||sgens.length)){
+    const first=turn++%2?sgens:gens, other=first===gens?sgens:gens, src=first.length?first:other;
+    const g=src.splice(Math.floor(Math.random()*src.length),1)[0], q=g(); if(!q||seen.has(q.id)) continue; seen.add(q.id); qs.push(q);
   }
   if(qs.length<3){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="note">Kies minimaal één onderdeel met genoeg stof voor deze oefening.</p>`; app.querySelector("#back").onclick=hcMenu; return; }
   mcEx({title:"Feit of fictie",qs,back:hcMenu,again:hcFabel,optGrid:true});
@@ -7805,7 +7808,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201111116"; let last=0, shown=false;
+  const BUILD="20261201112745"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
