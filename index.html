@@ -3873,7 +3873,7 @@ async function sudWord(D,n,slots,ids){
 async function peWord(scope,list,n,opt,easy){
   list=peRenumber(list); const B=exData().bron, imgs=[], isTL=exNiv()==="tl", fail=[];
   const titel=scope==="hc"?(S.hc&&S.hc.titel)||"Proefexamen":scope==="ka"?"Kenmerkende aspecten":"Examenvragen";
-  let b=(opt?wH(opt.kop,1)+wP("HistoBoost · "+list.length+(list.length===1?" vraag":" vragen")+" · "+n+(n===1?" punt":" punten")+(opt.sub?" · "+opt.sub:""),{c:"666666"}):wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"}))+wP("Maak de vragen op volgorde en schrijf je antwoorden op een apart vel. Achteraan staan eerst de hints per vraag en daarna het correctievoorschrift.",{c:"666666"});
+  let b=(opt?wH(opt.kop,1)+wP("HistoBoost · "+list.length+(list.length===1?" vraag":" vragen")+" · "+n+(n===1?" punt":" punten")+(opt.sub?" · "+opt.sub:""),{c:"666666"}):wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"}))+wP("Maak de vragen op volgorde en schrijf je antwoorden op een apart vel. Achteraan staan "+(!opt||opt.hints?"eerst de hints per vraag en daarna ":"")+"het correctievoorschrift.",{c:"666666"});
   let sec=null;
   const para=t=>/^(•|–\s)/.test(t)?wP(t,{ind:360,after:60}):wP(t);
   for(let i=0;i<list.length;i++){ const q=list[i];
@@ -3894,7 +3894,7 @@ async function peWord(scope,list,n,opt,easy){
     if(q.mc) q.mc.forEach(o=>{ b+=wP(wRun(o.l+".  ",{b:1})+wRun(o.t),{ind:360,after:60}); }); }
   /* hints per vraag, per onderdeel (alleen bij vragen waarvoor hints bestaan) */
   const hl=list.map((q,i)=>({q,i}));
-  if(hl.length){ b+=wBreak()+wH("Doe het zo en hints per vraag",1)+wP("‘Doe het zo’ laat zien hoe je het antwoord kunt opschrijven. Gebruik een hint alleen als je er niet uitkomt: elke hint legt meer uit dan de vorige. Op het echte examen is er geen hulp.",{c:"666666"});
+  if(hl.length&&(!opt||opt.hints)){ b+=wBreak()+wH("Doe het zo en hints per vraag",1)+wP("‘Doe het zo’ laat zien hoe je het antwoord kunt opschrijven. Gebruik een hint alleen als je er niet uitkomt: elke hint legt meer uit dan de vorige. Op het echte examen is er geen hulp.",{c:"666666"});
     hl.forEach(({q,i})=>{ const parts=exParts(q), doe=exDoe(q); b+=wP(wRun("Vraag "+(i+1),{b:1}),{keep:1,before:180,after:60});
       doe.forEach((d,k)=>{ b+=wP(wRun("Doe het zo"+(doe.length>1?" (onderdeel "+(k+1)+")":"")+": ",{b:1})+wRun(d.split("\n")[0]),{ind:240,after:40}); d.split("\n").slice(1).forEach(l=>{ b+=wP(wRun(l),{ind:480,after:20}); }); });
       (q.hints||[]).forEach((hs,k)=>{ if(q.hints.length>1) b+=wP(wRun("Onderdeel "+(k+1)+": ",{b:1})+wRun(parts[k]&&parts[k].length>110?parts[k].slice(0,110)+"…":(parts[k]||"")),{keep:1,ind:240,after:40});
@@ -3906,7 +3906,7 @@ async function peWord(scope,list,n,opt,easy){
   await wSave(opt?wFile(opt.fn||opt.kop)+".docx":"Proefexamen-"+wFile(titel)+"-"+n+"-punten.docx",b,imgs); }
 const EXDL_MAX=60;
 const exDlPre=list=>list.length>EXDL_MAX?"Je hebt "+list.length+" vragen gekozen. Een Word-bestand kan maximaal "+EXDL_MAX+" vragen bevatten. Maak je keuze kleiner (bijvoorbeeld met een deelcontext, soort vraag of examen).":"";
-const exDlWord=(list,opt)=>peWord("ex",list,list.reduce((a,q)=>a+q.cv.max,0),opt);
+const exDlWord=(list,opt)=>peWord("ex",list,list.reduce((a,q)=>a+q.cv.max,0),Object.assign({hints:EXOPT.hints},opt),EXOPT.easy);
 let KAVID=false;
 function kaVideos(tvs){
   return tvs.map(t=>{ const ks=KA.filter(k=>k.tv===t.n&&kaOk(k));
@@ -6335,6 +6335,11 @@ function exWarnHtml(q){ if(q.own) return `<div class="exwarn" role="note"><stron
   const mine=[...EXSCOPE].sort((a,b)=>a-b);
   return dn+`<div class="exwarn" role="note"><strong>Let op: deze chronologievraag gaat ook over andere tijdvakken dan je hebt gekozen</strong>
     <p>Je hebt ${tvTxt(mine)} gekozen als stof. In deze vraag komen ook gebeurtenissen uit ${tvTxt(o)} voor. Dat hoort bij dit soort examenvraag: je moet álle gebeurtenissen in de goede volgorde zetten.</p></div>`; }
+let EXOPT={hints:false,easy:false};
+function exOptHtml(){ return `<div class="exopt" style="margin-top:.8rem">
+   <label class="pmode"><input type="checkbox" data-eo="hints" ${EXOPT.hints?"checked":""}><span><strong>Met hints en ‘Doe het zo’</strong><small>Bij elke vraag zie je hoe je het antwoord kunt opschrijven, en kun je hints vragen die steeds meer uitleggen. Op het echte examen is er geen hulp. In het Word-bestand staan ze achteraan.</small></span></label>
+   <label class="pmode" style="margin-top:.8rem"><input type="checkbox" data-eo="easy" ${EXOPT.easy?"checked":""}><span><strong>Bronnen makkelijker lezen</strong><small>Bij tekstbronnen staat de hertaalde versie in eenvoudiger Nederlands naast de originele bron. Gebruik voor je antwoord en voor citaten altijd de originele bron. In het Word-bestand staan de twee versies ook naast elkaar.</small></span></label></div>`; }
+function exOptBind(){ app.querySelectorAll("[data-eo]").forEach(c=>{ c.onchange=()=>{ EXOPT[c.dataset.eo]=c.checked; app.querySelectorAll('[data-eo="'+c.dataset.eo+'"]').forEach(o=>{ o.checked=c.checked; }); }; }); }
 function exSubMenu(list,title,back,again){
   const vts=["Meerkeuze","Zonder bron","Met tekstbron","Met beeldbron","Chronologie"].filter(v=>list.some(q=>exType(q)===v));
   if(EXSUBVT&&!vts.includes(EXSUBVT)) EXSUBVT="";
@@ -6347,9 +6352,11 @@ function exSubMenu(list,title,back,again){
     </div>
     <p style="color:var(--muted)">${sel.length} ${sel.length===1?"vraag":"vragen"} · je hebt er ${done} nagekeken.</p>
     ${nOut?`<div class="exwarn" role="note"><strong>Let op bij chronologievragen</strong><p>${nOut===1?"Bij 1 chronologievraag staan":"Bij "+nOut+" chronologievragen staan"} ook gebeurtenissen uit andere tijdvakken dan je hebt gekozen. Dat is normaal bij dit soort examenvraag. Je ziet daar een waarschuwing bij. Wil je ze overslaan, kies dan bij “Soort vraag” een ander soort.</p></div>`:""}
+    ${exOptHtml()}
     <div class="row" style="margin-top:1rem"><button class="btn" id="go" ${sel.length?"":"disabled"}>Start</button>${wBtn("exw",`Download als Word`)}</div><p class="note" id="wmsg" role="status"></p>
     ${SHOW_EXJUMP?exJumpHtml(list):""}`;
   app.querySelector("#back").onclick=back;
+  exOptBind();
   app.querySelector("#vt").onchange=e=>{ EXSUBVT=e.target.value; again(); };
   if(SHOW_EXJUMP) exJumpBind(list,again,again);
   app.querySelector("#go").onclick=()=>{ EXRUN=new Set(); EXBACK=again; exRun(shuffle(sel),0); };
@@ -6465,10 +6472,11 @@ function exJumpHtml(mine){
       <label>Tijdvak <select id="exj-t" class="sel" ${EXJ.y?"":"disabled"}>${opt("","Kies tijdvak",!EXJ.t)}${tvs.map(t=>opt(t,"Tijdvak "+String(t).replace(/(\d)b$/,"$1 (bezem)").replace(/(\d)p$/,"$1 (pilot)"),EXJ.t===t)).join("")}</select></label>
       <label>Vraagnummer <select id="exj-n" class="sel" ${qs.length?"":"disabled"}>${opt("","Kies vraag",EXJ.n==="")}${qs.map((q,i)=>opt(i,"Vraag "+exNr(q)+" · "+q.p+(q.p===1?" punt":" punten"),EXJ.n===String(i))).join("")}</select></label>
     </div>
+    ${exOptHtml()}
     <div class="row" style="margin-top:1.3rem"><button class="btn" id="exj-go" ${EXJ.n!==""&&qs[+EXJ.n]?"":"disabled"}>Open vraag</button><button class="btn ghost" id="exj-w" ${EXJ.n!==""&&qs[+EXJ.n]?"":"disabled"}>Download als Word</button></div><p class="note" id="exj-msg" role="status"></p>
     <p style="color:var(--muted);font-size:.9rem;margin-top:.4rem">Het tijdvak is het tijdvak van de afname van het examen (1, 2 of 3), niet een tijdvak uit de geschiedenis.</p></section>`;
 }
-function exJumpBind(mine,rr,back){ rr=rr||exMenu; back=back||exMenu;
+function exJumpBind(mine,rr,back){ rr=rr||exMenu; back=back||exMenu; exOptBind();
   const y=app.querySelector("#exj-y"); if(!y) return;
   y.onchange=e=>{ EXJ={y:e.target.value,t:"",n:""}; const ts=[...new Set(mine.map(q=>q.ex).filter(id=>id.replace(/^[ht]/,"").split("-")[0]===EXJ.y).map(id=>id.split("-")[1]))]; if(ts.length===1) EXJ.t=ts[0]; rr(); app.querySelector("#exjump")?.scrollIntoView({block:"nearest"}); };
   app.querySelector("#exj-t").onchange=e=>{ EXJ.t=e.target.value; EXJ.n=""; rr(); };
@@ -6516,7 +6524,8 @@ function exMenu(){ SYL=null; EXSCOPE=EXF.tv.size?new Set(EXF.tv):null;
     </div></section>
   <section class="section">
     <p><strong>${list.length} ${list.length===1?"vraag":"vragen"}</strong> passen bij je keuze.</p>
-    <div class="row"><button class="btn" id="rand" ${list.length?"":"disabled"}>Start in willekeurige volgorde</button><button class="btn ghost" id="seq" ${list.length?"":"disabled"}>Start in examenvolgorde</button>${wBtn("exw",`Download als Word`)}</div><p class="note" id="wmsg" role="status"></p>
+    ${exOptHtml()}
+    <div class="row" style="margin-top:1rem"><button class="btn" id="rand" ${list.length?"":"disabled"}>Start in willekeurige volgorde</button><button class="btn ghost" id="seq" ${list.length?"":"disabled"}>Start in examenvolgorde</button>${wBtn("exw",`Download als Word`)}</div><p class="note" id="wmsg" role="status"></p>
     <div class="row" style="margin-top:.8rem"><button class="btn ghost" id="pex" ${pePool("ex").length?"":"disabled"}>Maak een proefexamen met deze selectie</button></div>
     <p style="color:var(--muted);font-size:.9rem;margin-top:.4rem">Een proefexamen met een timer: vragen uit je selectie, op volgorde van tijd, zoals op het examen. Je kijkt pas na het inleveren na.${peCls("ex")?" Kies je historische contexten én tijdvakken of perioden, dan bestaat het proefexamen voor ongeveer twee derde uit vragen over je contexten en voor een derde uit vragen over je tijdvakken of perioden, zoals op het echte examen.":""}</p>
     <p style="color:var(--muted);font-size:.85rem;margin-top:1.2rem">De indeling naar ${isTL?"onderwerp":"historische context"} is automatisch gemaakt en kan af en toe niet kloppen. Vragen en bronnen: centrale examens ${isTL?"gl/tl geschiedenis en staatsinrichting":exNiv()+" geschiedenis"}, College voor Toetsen en Examens.</p>
@@ -6551,11 +6560,11 @@ function exCtxHtml(q){
   return q.ctx.map(t=>{ const m=/^(\d+)\s+([\s\S]*)$/.exec(t); if(!m) return exParas([t]); n++; return `<p class="exev"><span class="exevt">${esc(t)}</span>${kladBox(key,m[1])}</p>`; }).join("")+`<p class="note" style="margin:.2rem 0 0">Het vakje naast elke gebeurtenis is voor je kladwerk (een jaartal of volgnummer). Je antwoord typ je hieronder.</p>`;
 }
 function exParas(arr){ return arr.map(t=>t.startsWith("•")||t.startsWith("– ")?`<p class="exli">${esc(t)}</p>`:`<p>${esc(t)}</p>`).join(""); }
-function exBron(q,n){
+function exBron(q,n,mm){
   const o=(q.pbo&&q.pbo[n])||n, b=exData().bron[q.ex][o];
   if(!b) return "";
   const dup=!!(q.pbdup&&q.pbdup.includes(n)), tx=q.pbm&&b.t?b.t.map(x=>peRw(x,q.pbm)):b.t;
-  return `<details class="bron"${dup?"":" open"}><summary>Bron ${n}${dup?` (staat bij vraag ${q.pbfirst[n]}, tik om te tonen)`:""}</summary>${b.img?`<img src="${b.img}" alt="Bron ${n} uit het examen ${exLabel(q.ex)}" loading="lazy">`:bronTekst(q.ex+"|"+o,tx,"brontxt",PE&&PE.list&&PE.list.includes(q)?(PE.easy?"on":"off"):undefined)}</details>`;
+  return `<details class="bron"${dup?"":" open"}><summary>Bron ${n}${dup?` (staat bij vraag ${q.pbfirst[n]}, tik om te tonen)`:""}</summary>${b.img?`<img src="${b.img}" alt="Bron ${n} uit het examen ${exLabel(q.ex)}" loading="lazy">`:bronTekst(q.ex+"|"+o,tx,"brontxt",PE&&PE.list&&PE.list.includes(q)?(PE.easy?"on":"off"):mm)}</details>`;
 }
 /* ---------- Laten nakijken door Claude ---------- */
 let SAMPLE=null, SAMPLEIMG=false, SAMPLEOFF=false;
@@ -6662,10 +6671,10 @@ function exRun(list,i){
     <div class="progress"><i style="width:${(i+1)/list.length*100}%"></i></div>
     <div class="row" style="gap:.4rem;margin-bottom:.8rem"><span class="tag">${esc(q.sec)}</span><span class="tag">${exType(q)}</span>${q.tv.length?`<span class="tag">tijdvak ${q.tv.join(", ")}</span>`:""}${(q.ex[0]==="t"?[]:q.hc).map(h=>`<span class="tag">${esc(HCNAMES[h])}</span>`).join("")}<span class="tag">${q.p} ${q.p===1?"punt":"punten"}</span></div>
     ${exWarnHtml(q)}
-    ${refs.map(n=>exBron(q,n)).join("")}
+    ${refs.map(n=>exBron(q,n,EXOPT.easy?"on":"off")).join("")}
     <div class="qcard" style="--c:var(--ink)">${q.ctx.length?`<div class="exctx">${exCtxHtml(q)}</div>`:""}
       <div class="exq"><span class="exnr">${q.p}p ${q.pbnr||exNr(q)}${q.pbnr&&q.deel?" ("+q.deel+")":""}</span><div>${exParas(q.q)}</div></div></div>
-    <div id="hintbox" style="margin-top:.9rem"></div>
+    ${EXOPT.hints?`<div id="hintbox" style="margin-top:.9rem"></div>`:""}
     ${q.mc?exMcHtml(q,st,shown):`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord</label>
     <textarea id="ans" class="ans" rows="6" placeholder="Schrijf hier je antwoord, zoals je het op het examen zou doen.">${esc(st.ans||"")}</textarea>
     ${shown?exCv(q,st):`<div class="row" style="margin-top:.8rem"><button class="btn ghost" id="show">Zelf nakijken</button></div>`}`}
@@ -6678,7 +6687,7 @@ function exRun(list,i){
     app.querySelector("#back").onclick=EXBACK;
     wBind(app.querySelector("#exdl"),app.querySelector("#wmsg"),()=>exDlWord([q],{kop:"Examenvraag "+(q.own?"(zelf gemaakt)":exLabel(q.ex)+", vraag "+exNr(q)),fn:"Examenvraag-"+(q.own?"zelf-gemaakt":exLabel(q.ex)+"-vraag-"+exNr(q))}));
     const fx=()=>{ const b=app.querySelector("#leerx"); if(b) b.innerHTML=(shown&&(st.score??0)<q.cv.max)?leerExtra(q):""; }; fx();
-    exHintBox(q,app.querySelector("#hintbox"));
+    if(EXOPT.hints) exHintBox(q,app.querySelector("#hintbox"));
     const ans=app.querySelector("#ans");
     if(ans) ans.oninput=()=>{st.ans=ans.value; exSave(q,st);};
     app.querySelectorAll(".exmco").forEach(b=>b.onclick=()=>{ st.ans=b.dataset.l; exSave(q,st); draw(); });
@@ -7782,7 +7791,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261201100554"; let last=0, shown=false;
+  const BUILD="20261201104118"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
