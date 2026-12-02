@@ -666,6 +666,27 @@ body:has(.wrap .list>.item[data-m]) .minihead,body:has(.wrap .list>.item[data-v]
 .sudpool{gap:.75rem .65rem}
 .sudscore{gap:.65rem;margin-top:.6rem}.sudscore .sudsc{padding:.5rem .85rem;min-height:2.6rem}
 </style>
+<script>
+/* Anonieme gebruikstelling (GoatCounter, geen cookies): alleen op histoboost.nl */
+(function(){
+  var ok=/(^|\.)histoboost\.nl$/.test(location.hostname), q=[];
+  function send(a){ try{ window.goatcounter.count({path:a[0],title:a[1]||a[0],event:true}); }catch(e){} }
+  window.hbCount=function(path,title){ if(!ok) return; if(window.goatcounter&&window.goatcounter.count) send([path,title]); else q.push([path,title]); };
+  if(!ok) return;
+  var sc=document.createElement("script"); sc.async=true; sc.src="//gc.zgo.at/count.js";
+  sc.setAttribute("data-goatcounter","https://histoboost.goatcounter.com/count");
+  sc.onload=function(){ q.splice(0).forEach(send); };
+  document.head.appendChild(sc);
+  document.addEventListener("click",function(e){
+    var t=e.target&&e.target.closest?e.target.closest("button,[data-niv]"):null; if(!t) return;
+    var app=document.getElementById("app"); if(!app||!app.contains(t)) return;
+    var niv=(typeof S!=="undefined"&&S.niveau)||"";
+    if(t.dataset.niv){ hbCount("niveau/"+t.dataset.niv,"Niveau "+t.dataset.niv); return; }
+    if(t.classList.contains("item")){ var k=t.dataset.m||t.dataset.go||t.dataset.hc||t.dataset.v; var st=t.querySelector("strong"); if(k) hbCount("oefening/"+niv+"/"+k,(st?st.textContent:k)+" ("+niv+")"); return; }
+    if(t.id==="hintgo"||t.hasAttribute("data-hk")) hbCount("hint/"+niv,"Examenhint ("+niv+")");
+  },true);
+})();
+</script>
 </head>
 <body>
 <div class="minihead" id="minihead" hidden><button type="button" class="logobtn" aria-label="HistoBoost, naar het beginscherm" data-logohome><svg class="lgic" viewBox="0 0 70 70" aria-hidden="true"><rect x="4" y="4" width="62" height="62" rx="12" fill="#ff5a5f"/><rect x="16" y="14" width="9" height="42" rx="2" fill="#fff"/><rect x="45" y="14" width="9" height="42" rx="2" fill="#fff"/><rect x="25" y="33.5" width="20" height="9" fill="#fff"/><path d="M35 9l-12 14h8v9h8v-9h8z" fill="#ffc93c"/></svg><span class="lgt">HISTO<svg class="lgar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V5M5 11l7-7 7 7" fill="none" stroke="#ffc93c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>BOOST</span></button></div>
@@ -2718,7 +2739,7 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
   upd();
   menuScroll("home");
 }
-function startPractice(ids,tvs){ const hc=HCLIST[S.niveau]||[];
+function startPractice(ids,tvs){ const hc=HCLIST[S.niveau]||[]; try{ tvs.forEach(t=>hbCount("onderwerp/"+S.niveau+"/tijdvak-"+t,"Tijdvak "+t+" ("+S.niveau+")")); ids.forEach(i=>hbCount("onderwerp/"+S.niveau+"/"+i,"Onderwerp "+i+" ("+S.niveau+")")); }catch(e){}
     if(!ids.length){ S.sel=new Set(tvs); S.kaOff=new Set(); kaMenu(); return; }
     if(tvs.length){ S.kaOff=new Set(); S.hcTvs=tvs; S.hcIds=ids; S.dvkaOpen=new Set(); S.hc=mkMix([kaPart(tvs),...ids]); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); S.dvOpen=false; }
     else if(ids.length===1){ S.hc=HCDATA[ids[0]]; S.dvSel=new Set(S.hc.niveau==="tl"?S.hc.dv.map(d=>d.nr):[1,2,3]); } else { S.hc=mkMix(ids); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); }
@@ -8169,7 +8190,7 @@ function hcMemory(){ memory({scope:"hc",key:hk("memory"),back:hcMenu,again:hcMem
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261202203519"; let last=0, shown=false;
+  const BUILD="20261202204432"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
