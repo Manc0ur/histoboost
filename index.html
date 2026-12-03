@@ -6573,7 +6573,7 @@ function peStop(scope){ if(PE&&PE.iv) clearInterval(PE.iv); peToastOff(); PE=nul
 const peMpp=()=>exNiv()==="tl"?120/65:2.5;
 const peMin=n=>exNiv()==="tl"?Math.round(n*peMpp()):n*2.5;
 /* ---------- Toetsbouwer: voor docenten. Kies examenvragen, zie live de toetsmatrijs en download een toets als Word ---------- */
-const TBF0=()=>({tv:new Set(),chr:"",type:"",ex:"",pt:"",q:"",hide:false,hc:new Set(),dv:new Set(),per:new Set()});
+const TBF0=()=>({sort:"jaar",tv:new Set(),chr:"",type:"",ex:"",pt:"",q:"",hide:false,hc:new Set(),dv:new Set(),per:new Set()});
 const TB={f:TBF0(),sel:[],lim:25,niv:null,all:null,by:null,title:"Toets geschiedenis",clr:false,back:null};
 const TB_OPT0=()=>({doe:"none",hints:false,instr:"",naam:false}), TB_FMT0=()=>({font:"Calibri",sz:22,line:240,jc:"left"});
 const TB_FONTS=["Calibri","Arial","Verdana","Tahoma","Georgia","Cambria","Times New Roman"], TB_SIZES=[[22,"11"],[24,"12"],[26,"13"]], TB_LINES=[[240,"Enkel"],[276,"1,15"],[360,"1,5"],[480,"2,0"]];
@@ -6613,7 +6613,7 @@ function tbChrIn(q){ const tvs=tbScopeTvs().filter(t=>!TB.f.tv.has(t)), qt=tbTvs
   const cs=TB.stof.ctx.filter(c=>!TB.f.hc.has(c.key)); if(cs.length&&(q.hc||[]).length) return cs.some(c=>tbCtxHit(q,c));
   return true; }
 function tbFiltered(){ const f=TB.f, w=f.q.trim().toLowerCase(), S_=new Set(TB.sel);
-  return TB.all.filter(q=>{
+  const R=TB.all.filter(q=>{
     if(f.tv.size&&!tbDtth(q)){ const t=tbTvs(q); if(t.length&&t.every(x=>f.tv.has(x))) return false; }
     if(f.type&&exType(q)!==f.type) return false;
     if(f.type==="Chronologie"&&f.chr&&(f.chr==="in")!==tbChrIn(q)) return false;
@@ -6624,7 +6624,16 @@ function tbFiltered(){ const f=TB.f, w=f.q.trim().toLowerCase(), S_=new Set(TB.s
     if(f.pt&&(f.pt==="4"?q.cv.max<4:q.cv.max!==+f.pt)) return false;
     if(f.hide&&S_.has(exKey(q))) return false;
     if(w&&!(q.ctx||[]).concat(q.q||[]).join(" ").toLowerCase().includes(w)) return false;
-    return true; }).sort(tbSort); }
+    return true; }); return tbOrder(R,f.sort); }
+const TB_SORTS=[["jaar","Examenjaar: nieuwste eerst"],["jaaro","Examenjaar: oudste eerst"],["tijd","Volgorde van tijd, van vroeger naar later"],["tijdr","Volgorde van tijd, van later naar vroeger"],["ptsh","Aantal punten: meeste eerst"],["ptsl","Aantal punten: minste eerst"],["type","Soort vraag"]];
+function tbOrder(L,m){ const base=L.slice().sort(tbSort), idx=new Map(base.map((q,i)=>[q,i])), st=(a,b)=>idx.get(a)-idx.get(b);
+  if(m==="jaaro") return base.reverse().sort((a,b)=>{ const [ya,ta]=tbExNum(a.ex),[yb,tb]=tbExNum(b.ex); return ya-yb||ta-tb||a.nr-b.nr; });
+  if(m==="tijd"){ const o=peOrder(L,null), r=new Map(o.map((q,i)=>[q,i])); return L.slice().sort((a,b)=>r.get(a)-r.get(b)); }
+  if(m==="tijdr"){ const o=peOrder(L,null).reverse(), r=new Map(o.map((q,i)=>[q,i])); return L.slice().sort((a,b)=>r.get(a)-r.get(b)); }
+  if(m==="ptsh") return L.slice().sort((a,b)=>b.cv.max-a.cv.max||st(a,b));
+  if(m==="ptsl") return L.slice().sort((a,b)=>a.cv.max-b.cv.max||st(a,b));
+  if(m==="type"){ const T=tbTypes(), k=q=>{ const i=T.indexOf(exType(q)); return i<0?99:i; }; return L.slice().sort((a,b)=>k(a)-k(b)||st(a,b)); }
+  return base; }
 /* de toetsmatrijs: per onderdeel het aantal vragen en punten */
 function tbSections(L){
   const tot=tbPts(L), pc=p=>tot?Math.round(100*p/tot)+"%":"–", out=[];
@@ -6671,7 +6680,7 @@ async function tbMatrixWord(){ const L=tbList(); let b=wH("Toetsmatrijs",1)+wP("
   b+=tbWordXml(L,false,true);
   await wSave("Toetsmatrijs-"+(exNiv()==="tl"?"tl":exNiv())+"-"+L.length+"-vragen.docx",b,[]); }
 function tbCss(){ if(document.getElementById("tbcss")) return; const s=document.createElement("style"); s.id="tbcss"; s.textContent=`
-.tbbar{font-size:.9rem;position:sticky;top:0;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.35rem .8rem;margin:.6rem 0;display:flex;justify-content:space-between;gap:.2rem 1rem;flex-wrap:wrap;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.tbbar .linkbtn{color:var(--or)}.tbbar{font-size:.9rem;position:sticky;top:0;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.35rem .8rem;margin:.6rem 0;display:flex;justify-content:space-between;gap:.2rem 1rem;flex-wrap:wrap;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .tbq{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:.7rem .9rem;margin:.6rem 0}
 .tbq.on{border-color:var(--ok);background:var(--ok-bg)}
 .tbtag{display:inline-block;font-size:.78rem;border:1px solid var(--line);border-radius:999px;padding:.05rem .5rem;margin:.1rem .15rem .1rem 0;color:var(--muted)}
@@ -6720,6 +6729,7 @@ function toetsbouwer(back,scope){
     <label>Soort vraag <select id="tbtype" class="sel"><option value="">Alle</option>${tbTypes().map(v=>`<option ${TB.f.type===v?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Examen <select id="tbex" class="sel"><option value="">Alle</option>${exams.map(e=>`<option value="${e}" ${TB.f.ex===e?"selected":""}>${esc(exLabel(e))}</option>`).join("")}</select></label>
     <label>Punten <select id="tbpt" class="sel"><option value="">Alle</option>${["1","2","3","4"].map(v=>`<option value="${v}" ${TB.f.pt===v?"selected":""}>${v==="4"?"4 of meer":v}</option>`).join("")}</select></label>
+    <label>Sorteer op <select id="tbsort" class="sel">${TB_SORTS.map(([v,l])=>`<option value="${v}" ${TB.f.sort===v?"selected":""}>${l}</option>`).join("")}</select></label>
     <label>Zoek in de tekst <input type="search" id="tbq" value="${esc(TB.f.q)}" placeholder="bijvoorbeeld: Hanze"></label>
     <label class="row" style="gap:.5rem;flex-wrap:nowrap"><input type="checkbox" id="tbhide" ${TB.f.hide?"checked":""}> Verberg vragen die al in mijn toets zitten</label>
     <label id="tbchrl" style="flex:0 0 100%;${TB.f.type==="Chronologie"?"":"display:none"}">Chronologievragen <select id="tbchr" class="sel" style="align-self:flex-start"><option value="">Alle</option><option value="in" ${TB.f.chr==="in"?"selected":""}>Alleen binnen selectie</option><option value="out" ${TB.f.chr==="out"?"selected":""}>Buiten selectie</option></select><span class="muted" style="font-size:.85rem">Chronologievragen kunnen ook gebeurtenissen bevatten die buiten de geselecteerde stof vallen.</span></label>
@@ -6732,7 +6742,7 @@ function toetsbouwer(back,scope){
     box.querySelectorAll("[data-tbdv]").forEach(b=>b.onclick=()=>tg(TB.f.dv,b.dataset.tbdv));
     box.querySelectorAll("[data-tbper]").forEach(b=>b.onclick=()=>tg(TB.f.per,b.dataset.tbper)); }; bindStof();
   const sel=(id,key)=>{ app.querySelector(id).onchange=e=>{ TB.f[key]=e.target.value; TB.lim=25; tbRenderList(); }; };
-  sel("#tbtype","type"); sel("#tbex","ex"); sel("#tbpt","pt"); sel("#tbchr","chr");
+  sel("#tbtype","type"); sel("#tbex","ex"); sel("#tbpt","pt"); sel("#tbchr","chr"); sel("#tbsort","sort");
   app.querySelector("#tbtype").addEventListener("change",e=>{ const on=e.target.value==="Chronologie"; app.querySelector("#tbchrl").style.display=on?"":"none"; if(!on){ TB.f.chr=""; app.querySelector("#tbchr").value=""; tbRenderList(); } });
   app.querySelector("#tbq").oninput=e=>{ TB.f.q=e.target.value; TB.lim=25; tbRenderList(); };
   app.querySelector("#tbhide").onchange=e=>{ TB.f.hide=e.target.checked; TB.lim=25; tbRenderList(); };
@@ -8533,7 +8543,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203200309"; let last=0, shown=false;
+  const BUILD="20261203201007"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
