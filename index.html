@@ -8264,7 +8264,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203085853"; let last=0, shown=false;
+  const BUILD="20261203091309"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10245,22 +10245,36 @@ if(SHOW_RECHTEN){ const _hr=hcMenu;
 /* Alle uitspraken komen uit de stofomschrijving en de bestaande teksten bij deel 3 (begrippen Staatsgezinden en Oranjegezinden, personen, hints). */
 const SHOW_ORANJE=true;
 const OS_ITEMS=[
- ["Regenten die de macht van de stadhouder wilden beperken.","s","De staatsgezinden waren regenten die de macht van de stadhouder wilden beperken. In hun steden en gewesten waren zij zelf de bestuurders, en een machtige stadhouder paste daar niet bij."],
- ["Regenten die vonden dat de Republiek zonder stadhouder kon regeren.","s","De staatsgezinden vonden dat de Republiek zonder stadhouder kon regeren. Na de dood van Willem II in 1650 begon een tijd zonder stadhouder, het eerste stadhouderloze tijdperk (1650–1672)."],
- ["Johan de Witt, regent en raadpensionaris van Holland.","s","Johan de Witt was regent, raadpensionaris van Holland en leider van de staatsgezinden. Onder zijn leiding werd de Republiek in de stadhouderloze jaren feitelijk bestuurd door regenten."],
+ ["De macht van de stadhouder moet beperkt worden.","s","De staatsgezinden waren regenten die de macht van de stadhouder wilden beperken. In hun steden en gewesten waren zij zelf de bestuurders, en een machtige stadhouder paste daar niet bij."],
+ ["De Republiek kan zonder stadhouder regeren.","s","De staatsgezinden vonden dat de Republiek zonder stadhouder kon regeren. Na de dood van Willem II in 1650 begon een tijd zonder stadhouder, het eerste stadhouderloze tijdperk (1650–1672)."],
+ ["Johan de Witt, raadpensionaris van Holland.","s","Johan de Witt was regent, raadpensionaris van Holland en leider van de staatsgezinden. Onder zijn leiding werd de Republiek in de stadhouderloze jaren feitelijk bestuurd door regenten."],
  ["Johan de Witt, die in het Rampjaar 1672 de schuld kreeg en werd vermoord.","s","Johan de Witt was de leider van de staatsgezinden. In het Rampjaar 1672 werd de Republiek aangevallen en gaf het Oranjegezinde volk hem de schuld. Hij werd vermoord en het staatsgezinde bewind eindigde."],
  ["Het besluit na de dood van Willem II om geen nieuwe stadhouder aan te stellen.","s","Na de dood van Willem II besloten de staatsgezinden geen nieuwe stadhouder aan te stellen. De macht bleef zo bij de regenten van steden en gewesten en kwam niet bij een stadhouder met een leger."],
- ["Regenten die zich na 1648 steeds meer uit de handel terugtrokken en geld uitleenden aan het buitenland.","s","Veel regenten, de staatsgezinden, trokken zich na 1648 terug uit de handel en leenden geld uit aan het buitenland. Zij leefden steeds meer van hun kapitaal, terwijl het gewone volk bleef werken."],
+ ["Zich na 1648 steeds meer uit de handel terugtrekken en geld uitlenen aan het buitenland.","s","Veel regenten, de staatsgezinden, trokken zich na 1648 terug uit de handel en leenden geld uit aan het buitenland. Zij leefden steeds meer van hun kapitaal, terwijl het gewone volk bleef werken."],
  ["Het particularisme van steden en gewesten en de gewetensvrijheid zien als voorwaarden voor welvaart.","s","Regenten, de staatsgezinden, zagen het particularisme van steden en gewesten en de gewetensvrijheid als voorwaarden voor welvaart. Eigen bestuur en vrijheid trokken handel en geld aan, en een sterk centraal gezag zagen zij als bedreiging."],
- ["Rijke burgers die de macht in steden en gewesten onderling verdeelden.","s","In de oligarchie verdeelden regenten, de staatsgezinden, de macht in steden en gewesten onderling. De bestuursfuncties bleven in eigen kring en een stadhouder kon die macht beperken."],
+ ["Rijke burgers die de macht in steden en gewesten onderling verdelen.","s","In de oligarchie verdeelden regenten, de staatsgezinden, de macht in steden en gewesten onderling. De bestuursfuncties bleven in eigen kring en een stadhouder kon die macht beperken."],
  ["Aanhangers van de stadhouder.","o","De Oranjegezinden waren aanhangers van de stadhouder. Zij vonden vooral steun bij het gewone volk, het gemeen."],
  ["Vrede met Spanje zien als een slechte zaak.","o","De Oranjegezinden vonden vrede met Spanje een slechte zaak. Bij vrede verloren het leger en de stadhouder hun macht en belang."],
  ["De angst dat het leger en de stadhouder bij vrede macht zouden verliezen.","o","De Oranjegezinden vonden vrede met Spanje een slechte zaak, omdat het leger en de stadhouder dan macht verloren. In oorlogstijd waren leger en stadhouder juist onmisbaar."],
  ["Onvrede over het kleinere leger en de kleinere macht van de stadhouder na de vrede van 1648.","o","Na de vrede van 1648 kreeg de Republiek een kleiner leger en de stadhouder minder macht, tot onvrede van de Oranjegezinden. Zij wilden een sterke stadhouder aan het hoofd van het leger."],
- ["Het gemeen, dat minder had geprofiteerd van de welvaart van de Gouden Eeuw.","o","Het gemeen had minder geprofiteerd van de welvaart van de Gouden Eeuw en stelde zich steeds Oranjegezinder op. Rijke handelaren en regenten verdienden veel, het gewone volk merkte weinig van die rijkdom."],
- ["Onvrede bij het gemeen over regenten die zich uit de handel terugtrokken.","o","Het gemeen, steeds Oranjegezinder, was ontevreden over regenten die zich uit de handel terugtrokken. De onvrede versterkte de steun voor de stadhouder."],
+ ["Weinig geprofiteerd hebben van de welvaart van de Gouden Eeuw.","o","Het gemeen had minder geprofiteerd van de welvaart van de Gouden Eeuw en stelde zich steeds Oranjegezinder op. Rijke handelaren en regenten verdienden veel, het gewone volk merkte weinig van die rijkdom."],
+ ["Onvrede over bestuurders die zich uit de handel terugtrokken.","o","Het gemeen, steeds Oranjegezinder, was ontevreden over regenten die zich uit de handel terugtrokken. De onvrede versterkte de steun voor de stadhouder."],
  ["De stadhouder zien als beschermer tegen hebzuchtige handelaren.","o","Het gemeen was vaak Oranjegezind en zag de stadhouder als beschermer tegen hebzuchtige handelaren. Een stadhouder stond voor het volk boven de belangen van rijke kooplieden."],
- ["Willem III, prins van Oranje, in het Rampjaar 1672 stadhouder geworden.","o","Willem III was een prins van Oranje en werd in het Rampjaar 1672 stadhouder. Met zijn komst keerde de macht van het huis Oranje terug en de Oranjegezinden steunden hem."]
+ ["Willem III, prins van Oranje, in het Rampjaar 1672 stadhouder geworden.","o","Willem III was een prins van Oranje en werd in het Rampjaar 1672 stadhouder. Met zijn komst keerde de macht van het huis Oranje terug en de Oranjegezinden steunden hem."],
+ ["Het bestuur hoort bij de steden en gewesten, niet bij één man aan het hoofd.","s","De staatsgezinden wilden dat steden en gewesten het bestuur in handen hielden. Een stadhouder aan het hoofd van de Republiek zagen zij als bedreiging van die zelfstandigheid."],
+ ["Johan de Witt, raadpensionaris die de Republiek van 1653 tot 1672 feitelijk leidde.","s","Johan de Witt was leider van de staatsgezinden. In de jaren zonder stadhouder bepaalde hij als raadpensionaris van Holland grotendeels het beleid."],
+ ["Handel en geld zijn belangrijker dan een groot leger.","s","De staatsgezinden zagen de handel als bron van welvaart. Een groot en duur leger kostte geld en gaf een stadhouder macht."],
+ ["Het leger moet niet te groot en te machtig worden.","s","De staatsgezinden vreesden dat een groot leger de macht van de stadhouder zou vergroten. Zij wilden het leger daarom klein houden."],
+ ["Na 1648 de legerkosten verlagen, zodat er meer geld overblijft voor de handel.","s","Na de vrede van 1648 vonden de staatsgezinden een groot leger niet meer nodig. Door te bezuinigen bleef er meer geld over voor handel en steden."],
+ ["De zorg dat een sterk leger met een stadhouder de macht van de steden kan inperken.","s","De staatsgezinden zagen een sterk leger onder een stadhouder als gevaar voor de macht van steden en gewesten. Daarom wilden zij het leger en de stadhouder klein houden."],
+ ["Het bestuur liever zelf in handen houden dan overlaten aan één machtig man.","s","De staatsgezinden wilden zelf besturen. Eén machtig man, de stadhouder, zou de macht van hun steden en gewesten verkleinen."],
+ ["Een leider van het leger die het land beschermt.","o","Voor de Oranjegezinden was de stadhouder de legeraanvoerder die het land verdedigde. Daarom steunden zij hem."],
+ ["Wantrouwen tegen de rijke bestuurders in de steden en vertrouwen in één sterke leider.","o","De Oranjegezinden vertrouwden de rijke bestuurders van de steden niet. Zij zagen de stadhouder als sterke leider die het land kon besturen."],
+ ["Onvrede over rijke bestuurders die de macht onderling verdelen.","o","Het gewone volk, steeds Oranjegezinder, zag dat een kleine rijke groep de macht onderling verdeelde. De onvrede versterkte de steun voor de stadhouder."],
+ ["Steun voor Willem III toen Frankrijk en Engeland de Republiek in 1672 aanvielen.","o","In het Rampjaar 1672 werd de Republiek aangevallen. De Oranjegezinden steunden Willem III en hij werd stadhouder."],
+ ["Het verlangen naar een sterke leider in het Rampjaar 1672.","o","In het Rampjaar 1672 verkeerde de Republiek in groot gevaar. Veel mensen, de Oranjegezinden, wilden een sterke leider en kozen voor de stadhouder."],
+ ["Het gewone volk moet beschermd worden tegen de macht van rijke bestuurders.","o","De Oranjegezinden zagen de stadhouder als beschermer van het gewone volk. Hij moest de macht van rijke bestuurders in toom houden."],
+ ["Vrede met Spanje afwijzen, omdat een sterke legerleider tijdens oorlog belangrijk is.","o","De Oranjegezinden vonden vrede met Spanje een slechte zaak. In oorlogstijd waren het leger en de stadhouder juist belangrijk."]
 ];
 ICONS["m:oranje"]='<rect x="2.5" y="4.5" width="6" height="15" rx="1.5"/><rect x="15.5" y="4.5" width="6" height="15" rx="1.5"/><rect x="9.8" y="9" width="4.4" height="6" rx="1"/>';
 let OS_SEEN=null;
