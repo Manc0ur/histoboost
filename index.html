@@ -6573,7 +6573,7 @@ function peStop(scope){ if(PE&&PE.iv) clearInterval(PE.iv); peToastOff(); PE=nul
 const peMpp=()=>exNiv()==="tl"?120/65:2.5;
 const peMin=n=>exNiv()==="tl"?Math.round(n*peMpp()):n*2.5;
 /* ---------- Toetsbouwer: voor docenten. Kies examenvragen, zie live de toetsmatrijs en download een toets als Word ---------- */
-const TBF0=()=>({tv:new Set(),type:"",ex:"",pt:"",q:"",hide:false,hc:new Set(),dv:new Set(),per:new Set()});
+const TBF0=()=>({tv:new Set(),chr:"",type:"",ex:"",pt:"",q:"",hide:false,hc:new Set(),dv:new Set(),per:new Set()});
 const TB={f:TBF0(),sel:[],lim:25,niv:null,all:null,by:null,title:"Toets geschiedenis",clr:false,back:null};
 const TB_OPT0=()=>({doe:"none",hints:false,instr:"",naam:false}), TB_FMT0=()=>({font:"Calibri",sz:22,line:240,jc:"left"});
 const TB_FONTS=["Calibri","Arial","Verdana","Tahoma","Georgia","Cambria","Times New Roman"], TB_SIZES=[[22,"11"],[24,"12"],[26,"13"]], TB_LINES=[[240,"Enkel"],[276,"1,15"],[360,"1,5"],[480,"2,0"]];
@@ -6607,10 +6607,16 @@ const tbTvs=q=>q.tv&&q.tv.length?q.tv:[...new Set((q.ka||[]).map(n=>KA[n-1]&&KA[
 const tbExNum=id=>{ const [y,t]=id.replace(/^[ht]/,"").split("-"); return [+y,parseInt(t)+(/b$/.test(t)?.5:/p$/.test(t)?.25:0)]; };
 const tbSort=(a,b)=>{ const [ya,ta]=tbExNum(a.ex),[yb,tb]=tbExNum(b.ex); return yb-ya||ta-tb||a.nr-b.nr; };
 const tbPts=L=>L.reduce((a,q)=>a+q.cv.max,0);
+/* chronologievraag binnen of buiten de gekozen stof: binnen = alle tijdvakken (of contexten) van de vraag horen bij je keuze */
+function tbChrIn(q){ const tvs=tbScopeTvs().filter(t=>!TB.f.tv.has(t)), qt=tbTvs(q);
+  if(tvs.length&&qt.length) return qt.every(t=>tvs.includes(t));
+  const cs=TB.stof.ctx.filter(c=>!TB.f.hc.has(c.key)); if(cs.length&&(q.hc||[]).length) return cs.some(c=>tbCtxHit(q,c));
+  return true; }
 function tbFiltered(){ const f=TB.f, w=f.q.trim().toLowerCase(), S_=new Set(TB.sel);
   return TB.all.filter(q=>{
     if(f.tv.size&&!tbDtth(q)){ const t=tbTvs(q); if(t.length&&t.every(x=>f.tv.has(x))) return false; }
     if(f.type&&exType(q)!==f.type) return false;
+    if(f.type==="Chronologie"&&f.chr&&(f.chr==="in")!==tbChrIn(q)) return false;
     if(f.ex&&q.ex!==f.ex) return false;
     if(f.hc.size){ const cs=TB.stof.ctx.filter(c=>tbCtxHit(q,c)); if(cs.length&&cs.every(c=>f.hc.has(c.key))) return false; }
     if(f.dv.size){ let any=false, ok=false; TB.stof.ctx.forEach(c=>{ if(!c.dvs.length||!tbCtxHit(q,c)) return; const ds=c.dvs.filter(d=>c.ids.some(id=>exDvOf(q,id).has(d.nr))); if(!ds.length) return; any=true; if(ds.some(d=>!f.dv.has(c.key+"|"+d.nr))) ok=true; }); if(any&&!ok) return false; }
@@ -6630,13 +6636,13 @@ function tbSections(L){
   if(!isTL&&tbScopeTvs().length){ const stv=tbScopeTvs(), m=agg(q=>{ if(tbDtth(q)) return ["D"]; const t=tbTvs(q).filter(x=>stv.includes(x)); return t.length?t:[0]; }), ord=[...stv,"D"]; if(m.has(0)) ord.push(0);
     out.push({t:"Tijdvakken",note:"Alleen de tijdvakken uit je keuze. Een vraag over meer tijdvakken telt bij elk van die tijdvakken mee. Chronologievragen en vragen uit het examendeel Door de tijd heen tellen alleen mee onder Door de tijd heen.",rows:rows(m,ord,k=>k==="D"?"Door de tijd heen":k?"Tijdvak "+k+": "+TV[k-1].naam.replace(/^Tijd van /,""):"Ander tijdvak (niet in je keuze)")}); }
   if(St.ctx.length){ if(St.ctx.length>1){ const m=agg(q=>{ if(tbDtth(q)) return ["D"]; const k=St.ctx.filter(c=>tbCtxHit(q,c)).map(c=>c.key); return k.length?k:["_"]; }), ord=[...St.ctx.map(c=>c.key),"D"]; if(m.has("_")) ord.push("_");
-    out.push({t:isTL?"Onderwerp":"Historische context",note:"Alleen de "+(isTL?"onderwerpen":"historische contexten")+" uit je keuze.",rows:rows(m,ord,k=>k==="D"?"Door de tijd heen":k==="_"?(isTL?"Ander onderwerp":"Andere context (niet in je keuze)"):St.ctx.find(c=>c.key===k).label)}); }
+    out.push({t:isTL?"Thema's":"Historische context",note:"Alleen de "+(isTL?"thema's":"historische contexten")+" uit je keuze.",rows:rows(m,ord,k=>k==="D"?"Door de tijd heen":k==="_"?(isTL?"Ander thema":"Andere context (niet in je keuze)"):St.ctx.find(c=>c.key===k).label)}); }
     const dl=d=>d.nr+". "+(d.label.length>85?d.label.slice(0,82).replace(/\s+\S*$/,"")+"…":d.label)+" ("+d.periode+")";
     St.ctx.forEach(c=>{ const dv=c.dvs.length?c.dvs:tbDvsOf(c.ids,()=>true); if(!dv.length) return;
       const m2=agg(q=>{ if(tbDtth(q)||!tbCtxHit(q,c)) return []; const r=dv.filter(d=>c.ids.some(id=>exDvOf(q,id).has(d.nr))).map(d=>d.nr); return r.length?r:["_"]; }), ord2=dv.map(d=>d.nr); if(m2.has("_")) ord2.push("_");
       out.push({t:"Deelvragen: "+c.label,th:"Deelvraag",note:"Bij welke deelvragen van de historische context passen je vragen? Een vraag kan bij meer dan één deelvraag passen en telt dan bij elk daarvan mee.",rows:rows(m2,ord2,k=>k==="_"?"Past bij geen van deze deelvragen":dl(dv.find(x=>x.nr===k)))}); }); }
   else if(isTL){ const m=agg(q=>{ if(tbDtth(q)) return ["D"]; const h=(q.hc||[]).filter(x=>nm[x]); return h.length?h:["_"]; });
-    out.push({t:"Onderwerp",rows:nz(rows(m,[...Object.keys(nm),"D","_"],k=>k==="D"?"Door de tijd heen":k==="_"?"Geen onderwerp":nm[k]))}); }
+    out.push({t:"Thema's",note:"Verdeling van je vragen over de thema's van het examen.",rows:nz(rows(m,[...Object.keys(nm),"D","_"],k=>k==="D"?"Door de tijd heen":k==="_"?"Geen thema":nm[k]))}); }
   if(!isTL){ const m=agg(q=>q.ka&&q.ka.length?q.ka:[0]), ord=[...m.keys()].filter(Boolean).sort((a,b)=>a-b); if(m.has(0)) ord.push(0);
     out.push({t:"Kenmerkende aspecten",note:"Alleen de kenmerkende aspecten die in je toets voorkomen. Niet elke vraag is aan een kenmerkend aspect gekoppeld.",rows:rows(m,ord,k=>k?"KA "+k+": "+KAMAP.short[k-1]:"Geen kenmerkend aspect")}); }
   { const pl=L.map((q,i)=>[q.cv.max>=4?"4+":String(q.cv.max),i+1]), ex=[];
@@ -6672,7 +6678,7 @@ function tbCss(){ if(document.getElementById("tbcss")) return; const s=document.
 .tbtag.warn{border-color:var(--bad);color:var(--bad)}
 .tbs{margin:.35rem 0 .5rem;color:var(--ink)}
 .tbd{flex:1 1 100%;margin-top:.4rem}.tbd summary{cursor:pointer;color:var(--focus)}
-.tbr{display:flex;gap:.4rem;align-items:center;border-bottom:1px solid var(--line);padding:.3rem 0}
+.tbr{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;border-bottom:1px solid var(--line);padding:.3rem 0}
 .tbr .tbn{font-weight:700;min-width:1.6rem}.tbr .tbt1{flex:1}
 .tbr button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;min-width:2.2rem;min-height:2.2rem;cursor:pointer}
 .tbtw{overflow-x:auto}.tbt{border-collapse:collapse;width:100%;font-size:.92rem}.tbt th,.tbt td{border:1px solid var(--line);padding:.3rem .5rem;text-align:left}.tbt th:nth-child(n+2),.tbt td:nth-child(n+2){text-align:right;white-space:nowrap}.tbt tr.zero td{color:var(--muted)}
@@ -6695,7 +6701,7 @@ function tbStofHtml(){ const isTL=exNiv()==="tl", St=TB.stof||{ctx:[],per:[]}, t
   let h=`<p class="note" style="margin:.1rem 0 .9rem">Dit is de stof die je hebt gekozen. Een gevuld blokje staat aan: die vragen zie je in de lijst. Tik op een blokje om dat onderdeel uit te zetten, tik nog eens om het weer aan te zetten.</p>`;
   if(tvs.length) h+=`<div class="tbgrp"><span class="tbgl">Tijdvakken</span><span class="chips" role="group" aria-label="Tijdvak">${tvs.map(n=>TV[n-1]).map(t=>`<button class="chip" style="--c:${col(t.n)}" aria-pressed="${!f.tv.has(t.n)}" data-tbtv="${t.n}" title="${esc(t.naam)} (${t.jaren})">${t.n}</button>`).join("")}</span></div>`;
   if(St.per.length) h+=`<div class="tbgrp"><span class="tbgl">Perioden</span><span class="chips" role="group" aria-label="Periode">${St.per.map(x=>chip(`data-tbper="${esc(x)}"`,f.per.has(x),x)).join("")}</span></div>`;
-  if(St.ctx.length) h+=`<div class="tbgrp"><span class="tbgl">${isTL?"Onderwerpen":"Historische contexten"}</span><span class="chips" role="group" aria-label="${isTL?"Onderwerp":"Historische context"}">${St.ctx.length===1?`<span class="tbpill">${esc(St.ctx[0].label)}</span>`:St.ctx.map(c=>chip(`data-tbhc="${esc(c.key)}"`,f.hc.has(c.key),c.label)).join("")}</span></div>`;
+  if(St.ctx.length) h+=`<div class="tbgrp"><span class="tbgl">${isTL?"Thema's":"Historische contexten"}</span><span class="chips" role="group" aria-label="${isTL?"Thema":"Historische context"}">${St.ctx.length===1?`<span class="tbpill">${esc(St.ctx[0].label)}</span>`:St.ctx.map(c=>chip(`data-tbhc="${esc(c.key)}"`,f.hc.has(c.key),c.label)).join("")}</span></div>`;
   St.ctx.filter(c=>c.dvs.length).forEach(c=>{ h+=`<div class="tbgrp"><span class="tbgl">Deelvragen${St.ctx.length>1?" bij "+esc(c.label):""}</span><span class="chips" role="group" aria-label="Deelvragen ${esc(c.label)}">${c.dvs.map(d=>chip(`data-tbdv="${esc(c.key+"|"+d.nr)}"`,f.dv.has(c.key+"|"+d.nr),String(d.nr),d.nr+". "+d.label+" ("+d.periode+")")).join("")}</span></div>
     <details class="tbdvl"><summary>Welke deelvragen zijn dit?</summary><ol style="margin:.4rem 0 .6rem;padding-left:1.4rem">${c.dvs.map(d=>`<li value="${d.nr}" style="margin:.25rem 0">${esc(d.label)} <span class="muted">(${esc(d.periode)})</span></li>`).join("")}</ol></details>`; });
   if(!tvs.length&&!St.per.length&&!St.ctx.length) h+=`<p class="note">Je hebt geen aparte onderdelen gekozen: alle vragen van dit niveau zijn beschikbaar.</p>`;
@@ -6716,6 +6722,7 @@ function toetsbouwer(back,scope){
     <label>Punten <select id="tbpt" class="sel"><option value="">Alle</option>${["1","2","3","4"].map(v=>`<option value="${v}" ${TB.f.pt===v?"selected":""}>${v==="4"?"4 of meer":v}</option>`).join("")}</select></label>
     <label>Zoek in de tekst <input type="search" id="tbq" value="${esc(TB.f.q)}" placeholder="bijvoorbeeld: Hanze"></label>
     <label class="row" style="gap:.5rem;flex-wrap:nowrap"><input type="checkbox" id="tbhide" ${TB.f.hide?"checked":""}> Verberg vragen die al in mijn toets zitten</label>
+    <label id="tbchrl" style="flex:0 0 100%;${TB.f.type==="Chronologie"?"":"display:none"}">Chronologievragen <select id="tbchr" class="sel" style="align-self:flex-start"><option value="">Alle</option><option value="in" ${TB.f.chr==="in"?"selected":""}>Alleen binnen selectie</option><option value="out" ${TB.f.chr==="out"?"selected":""}>Buiten selectie</option></select><span class="muted" style="font-size:.85rem">Chronologievragen kunnen ook gebeurtenissen bevatten die buiten de geselecteerde stof vallen.</span></label>
    </div></section>
   <section id="tblist"></section>`;
   app.querySelector("#tbback").onclick=()=>{ if(TB.back) TB.back(); };
@@ -6725,7 +6732,8 @@ function toetsbouwer(back,scope){
     box.querySelectorAll("[data-tbdv]").forEach(b=>b.onclick=()=>tg(TB.f.dv,b.dataset.tbdv));
     box.querySelectorAll("[data-tbper]").forEach(b=>b.onclick=()=>tg(TB.f.per,b.dataset.tbper)); }; bindStof();
   const sel=(id,key)=>{ app.querySelector(id).onchange=e=>{ TB.f[key]=e.target.value; TB.lim=25; tbRenderList(); }; };
-  sel("#tbtype","type"); sel("#tbex","ex"); sel("#tbpt","pt");
+  sel("#tbtype","type"); sel("#tbex","ex"); sel("#tbpt","pt"); sel("#tbchr","chr");
+  app.querySelector("#tbtype").addEventListener("change",e=>{ const on=e.target.value==="Chronologie"; app.querySelector("#tbchrl").style.display=on?"":"none"; if(!on){ TB.f.chr=""; app.querySelector("#tbchr").value=""; tbRenderList(); } });
   app.querySelector("#tbq").oninput=e=>{ TB.f.q=e.target.value; TB.lim=25; tbRenderList(); };
   app.querySelector("#tbhide").onchange=e=>{ TB.f.hide=e.target.checked; TB.lim=25; tbRenderList(); };
   const mine=app.querySelector("#tbmine"), list=app.querySelector("#tblist");
@@ -6734,7 +6742,7 @@ function toetsbouwer(back,scope){
     else if(b.dataset.rm){ TB.sel=TB.sel.filter(k=>k!==b.dataset.rm); tbSave(); tbRenderMine(); tbRenderList(true); }
     else if(b.id==="tbtime"){ TB.sel=peOrder(tbList(),null).map(exKey); tbSave(); tbRenderMine(); }
     else if(b.id==="tbclear"){ if(!TB.clr){ TB.clr=true; tbRenderMine(); } else { TB.sel=[]; TB.clr=false; tbSave(); tbRenderMine(); tbRenderList(true); } } };
-  mine.addEventListener("pointerdown",e=>{ const li=e.target.closest(".tbr"); if(!li||e.target.closest("button,input")||e.button>0) return;
+  mine.addEventListener("pointerdown",e=>{ const li=e.target.closest(".tbr"); if(!li||e.target.closest("button,input,summary,.tbx")||e.button>0) return;
     if(e.pointerType!=="mouse"&&!e.target.closest(".tbh")) return;
     const rows=[...mine.querySelectorAll(".tbr")], from=+li.dataset.i, y0=e.clientY; let to=from, moved=false;
     e.preventDefault(); try{ li.setPointerCapture(e.pointerId); }catch(_){}
@@ -6749,9 +6757,10 @@ function toetsbouwer(back,scope){
   list.onclick=e=>{ const b=e.target.closest("button"); if(!b) return;
     if(b.dataset.add){ const k=b.dataset.add; if(TB.sel.includes(k)) TB.sel=TB.sel.filter(x=>x!==k); else TB.sel.push(k); TB.clr=false; tbSave(); tbRenderMine(); if(TB.f.hide) tbRenderList(true); else { const on=TB.sel.includes(k); b.textContent=on?"✓ In toets (verwijder)":"+ Voeg toe"; b.classList.toggle("ghost",on); b.closest(".tbq").classList.toggle("on",on); } }
     else if(b.id==="tbmore"){ TB.lim+=25; tbRenderList(true); } };
-  list.addEventListener("toggle",e=>{ const d=e.target; if(!d.classList||!d.classList.contains("tbd")||!d.open) return; const x=d.querySelector(".tbx"); if(x.dataset.done) return; const q=TB.by.get(d.dataset.k); if(!q) return; x.dataset.done=1;
-    x.innerHTML=exCtxHtml(q,true)+exParas(q.q||[])+(q.mc?q.mc.map(o=>`<p class="exli">${esc(o.l)}. ${esc(o.t)}</p>`).join(""):"")+(q.bron||[]).map(n=>exBron(q,n)).join("")+tbCvHtml(q); },true);
+  list.addEventListener("toggle",e=>{ const d=e.target; if(!d.classList||!d.classList.contains("tbd")||!d.open) return; tbFillX(d,d.dataset.k); },true);
   tbRenderMine(); tbRenderList(); window.scrollTo(0,0); }
+function tbFillX(d,key){ const x=d.querySelector(".tbx"); if(!x||x.dataset.done) return; const q=TB.by.get(key); if(!q) return; x.dataset.done=1;
+  x.innerHTML=exCtxHtml(q,true)+exParas(q.q||[])+(q.mc?q.mc.map(o=>`<p class="exli">${esc(o.l)}. ${esc(o.t)}</p>`).join(""):"")+(q.bron||[]).map(n=>exBron(q,n)).join("")+tbCvHtml(q); }
 function tbCvHtml(q){ const ok=q.mc&&q.mc.find(o=>o.l===q.cv.mc);
   const rows=q.cv.mc?`<p>Goed antwoord: <strong>${esc(q.cv.mc)}</strong>${ok?`: ${esc(ok.t)}`:""}</p>`:(q.cv.items||[]).map(i=>`<p class="${/^Opmerking/.test(i.t)?"cvnote":/^(–|•)/.test(i.t)?"exli":""}" style="margin:.25rem 0">${esc(i.t).replace(/^Opmerking\s*/,"<strong>Opmerking</strong> ")}${i.s?` <strong class="tbsc">[${i.s} ${i.s===1?"punt":"punten"}]</strong>`:""}</p>`).join("");
   return `<div class="tbcv"><h4 style="margin:.9rem 0 .3rem">Correctiemodel (${q.cv.max} ${q.cv.max===1?"punt":"punten"})</h4>${rows||"<p class=\"note\">Geen correctiemodel beschikbaar.</p>"}</div>`; }
@@ -6759,7 +6768,7 @@ function tbRenderMine(){ const L=tbList(), el=document.getElementById("tbmine"),
   bar.innerHTML=`<span><strong>Mijn toets:</strong> ${esc(tbSum(L))}</span><a href="#tbmine" class="linkbtn" id="tbgo">Bekijk toetsselectie</a>`;
   bar.querySelector("#tbgo").onclick=e=>{ e.preventDefault(); el.scrollIntoView({block:"start"}); };
   el.innerHTML=`<h3>Mijn toets</h3>
-  ${L.length?`<ol style="list-style:none;padding:0;margin:.4rem 0">${L.map((q,i)=>`<li class="tbr" data-i="${i}"><span class="tbh" title="Sleep om de vraag te verplaatsen" aria-hidden="true">⠿</span><span class="tbn">${i+1}</span><span class="tbt1">${esc(exLabel(q.ex))}, vraag ${esc(exNr(q))} · ${q.cv.max} p · ${esc(exType(q))}${tbTvs(q).length?" · tijdvak "+tbTvs(q).join(", "):""}${TB.pset.has(exKey(q))?"":" · buiten je gekozen stof"}</span><button data-up="${i}" aria-label="Zet vraag ${i+1} hoger" ${i?"":"disabled"}>▲</button><button data-dn="${i}" aria-label="Zet vraag ${i+1} lager" ${i<L.length-1?"":"disabled"}>▼</button><button data-rm="${esc(exKey(q))}" aria-label="Verwijder vraag ${i+1}">✕</button></li>`).join("")}</ol>
+  ${L.length?`<ol style="list-style:none;padding:0;margin:.4rem 0">${L.map((q,i)=>`<li class="tbr" data-i="${i}"><span class="tbh" title="Sleep om de vraag te verplaatsen" aria-hidden="true">⠿</span><span class="tbn">${i+1}</span><span class="tbt1">${esc(exLabel(q.ex))}, vraag ${esc(exNr(q))} · ${q.cv.max} p · ${esc(exType(q))}${tbTvs(q).length?" · tijdvak "+tbTvs(q).join(", "):""}${TB.pset.has(exKey(q))?"":" · buiten je gekozen stof"}</span><button data-up="${i}" aria-label="Zet vraag ${i+1} hoger" ${i?"":"disabled"}>▲</button><button data-dn="${i}" aria-label="Zet vraag ${i+1} lager" ${i<L.length-1?"":"disabled"}>▼</button><button data-rm="${esc(exKey(q))}" aria-label="Verwijder vraag ${i+1}">✕</button><details class="tbd" data-k="m:${esc(exKey(q))}" data-q="${esc(exKey(q))}" ${tbOpenGet("m:"+exKey(q),false)?"open":""}><summary>Bekijk vraag, bronnen en correctiemodel</summary><div class="tbx"></div></details></li>`).join("")}</ol>
   <p class="note" style="margin:.3rem 0">Sleep een vraag aan het blokje ⠿ om de volgorde te veranderen, of gebruik de pijltjes.</p>
   <div class="row" style="gap:.6rem;margin:.6rem 0"><button class="btn ghost" id="tbtime">Zet in tijdsvolgorde</button><button class="btn ghost" id="tbclear">${TB.clr?"Zeker weten? Tik nog eens":"Alles verwijderen"}</button></div>
   <label>Titel van de toets <input type="text" id="tbtitle" class="sel" style="min-width:14rem" value="${esc(TB.title)}"></label>
@@ -6789,7 +6798,8 @@ function tbRenderMine(){ const L=tbList(), el=document.getElementById("tbmine"),
   if(!L.length) return;
   const ti=el.querySelector("#tbtitle"); ti.oninput=()=>{ TB.title=ti.value; };
   const msg=el.querySelector("#tbmsg"), isTL=exNiv()==="tl";
-  if(!el.dataset.tg){ el.dataset.tg="1"; el.addEventListener("toggle",e=>{ const d=e.target; if(d.dataset&&d.dataset.k){ (TB.openS=TB.openS||{})[d.dataset.k]=d.open; } },true); }
+  if(!el.dataset.tg){ el.dataset.tg="1"; el.addEventListener("toggle",e=>{ const d=e.target; if(d.dataset&&d.dataset.k){ (TB.openS=TB.openS||{})[d.dataset.k]=d.open; if(d.dataset.q&&d.open) tbFillX(d,d.dataset.q); } },true); }
+  el.querySelectorAll("details.tbd[open]").forEach(d=>tbFillX(d,d.dataset.q));
   const O=TB.opt, F=TB.fmt, on=(id,fn)=>{ const x=el.querySelector(id); x.onchange=()=>{ fn(x); tbOptSave(); }; };
   const ta=el.querySelector("#tbinstr"); ta.oninput=()=>{ O.instr=ta.value; tbOptSave(); };
   el.querySelector("#tbinstrx").onclick=()=>{ ta.value=TB_INSTR; O.instr=TB_INSTR; tbOptSave(); };
@@ -8521,7 +8531,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203194559"; let last=0, shown=false;
+  const BUILD="20261203195623"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
