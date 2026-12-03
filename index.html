@@ -6579,7 +6579,7 @@ const TB_OPT0=()=>({doe:"none",hints:false,instr:"",naam:false}), TB_FMT0=()=>({
 const TB_FONTS=["Calibri","Arial","Verdana","Tahoma","Georgia","Cambria","Times New Roman"], TB_SIZES=[[22,"11"],[24,"12"],[26,"13"]], TB_LINES=[[240,"Enkel"],[276,"1,15"],[360,"1,5"],[480,"2,0"]];
 const TB_INSTR="Lees elke vraag goed. Schrijf je antwoorden op een apart antwoordblad en zet het nummer van de vraag erbij. Bij een vraag met een bron gebruik je de bron die bij de vraag hoort. Je mag geen hulpmiddelen gebruiken, tenzij je docent anders zegt. Heb je tijd over? Lees je antwoorden dan nog een keer door.";
 const tbOptSave=()=>{ try{ localStorage.setItem("hb_tb_opts",JSON.stringify({opt:TB.opt,fmt:TB.fmt})); }catch(e){} };
-const TB_TYPES=["Meerkeuze","Chronologie","Zonder bron","Met tekstbron","Met beeldbron"];
+const TB_TYPES0=["Meerkeuze","Chronologie","Zonder bron","Met tekstbron","Met beeldbron"], tbTypes=()=>exNiv()==="tl"?TB_TYPES0:TB_TYPES0.slice(1); /* meerkeuze alleen bij gl/tl */
 const tbStoreKey=()=>"hb_tb_"+exNiv();
 function tbInit(scope){ TB.scope=scope;
   /* dezelfde stof als bij Proefexamen: alleen de gekozen tijdvakken of contexten */
@@ -6631,7 +6631,7 @@ function tbSections(L){
   const agg=f=>{ const m=new Map(); L.forEach(q=>f(q).forEach(k=>{ const o=m.get(k)||{n:0,p:0}; o.n++; o.p+=q.cv.max; m.set(k,o); })); return m; };
   const rows=(m,order,lab)=>order.map(k=>{ const o=m.get(k)||{n:0,p:0}; return [lab(k),o.n,o.p,pc(o.p)]; });
   const isTL=exNiv()==="tl", nm=exNames();
-  out.push({t:"Soort vraag",rows:rows(agg(q=>[exType(q)]),TB_TYPES,k=>k)});
+  out.push({t:"Soort vraag",rows:rows(agg(q=>[exType(q)]),tbTypes(),k=>k)});
   const nz=r=>r.filter(x=>x[1]>0), St=TB.stof||{ctx:[],per:[]};
   if(!isTL&&tbScopeTvs().length){ const stv=tbScopeTvs(), m=agg(q=>{ if(tbDtth(q)) return ["D"]; const t=tbTvs(q).filter(x=>stv.includes(x)); return t.length?t:[0]; }), ord=[...stv,"D"]; if(m.has(0)) ord.push(0);
     out.push({t:"Tijdvakken",note:"Alleen de tijdvakken uit je keuze. Een vraag over meer tijdvakken telt bij elk van die tijdvakken mee. Chronologievragen en vragen uit het examendeel Door de tijd heen tellen alleen mee onder Door de tijd heen.",rows:rows(m,ord,k=>k==="D"?"Door de tijd heen":k?"Tijdvak "+k+": "+TV[k-1].naam.replace(/^Tijd van /,""):"Ander tijdvak (niet in je keuze)")}); }
@@ -6717,7 +6717,7 @@ function toetsbouwer(back,scope){
   <section class="section"><h3>Zoek vragen</h3>
    <div id="tbstof">${tbStofHtml()}</div>
    <div class="tbf">
-    <label>Soort vraag <select id="tbtype" class="sel"><option value="">Alle</option>${TB_TYPES.map(v=>`<option ${TB.f.type===v?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>Soort vraag <select id="tbtype" class="sel"><option value="">Alle</option>${tbTypes().map(v=>`<option ${TB.f.type===v?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Examen <select id="tbex" class="sel"><option value="">Alle</option>${exams.map(e=>`<option value="${e}" ${TB.f.ex===e?"selected":""}>${esc(exLabel(e))}</option>`).join("")}</select></label>
     <label>Punten <select id="tbpt" class="sel"><option value="">Alle</option>${["1","2","3","4"].map(v=>`<option value="${v}" ${TB.f.pt===v?"selected":""}>${v==="4"?"4 of meer":v}</option>`).join("")}</select></label>
     <label>Zoek in de tekst <input type="search" id="tbq" value="${esc(TB.f.q)}" placeholder="bijvoorbeeld: Hanze"></label>
@@ -8533,7 +8533,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203200119"; let last=0, shown=false;
+  const BUILD="20261203200309"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
