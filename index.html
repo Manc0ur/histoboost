@@ -8272,7 +8272,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203161742"; let last=0, shown=false;
+  const BUILD="20261203165245"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10355,6 +10355,172 @@ if(SHOW_ORANJE){ const _ho=hcMenu;
     b.innerHTML='<span class="txt"><strong>Oranje of de Staat?</strong><span class="sub">Sleep elke omschrijving naar de Oranjegezinden of de Staatsgezinden</span></span>';
     ref.insertAdjacentElement("afterend",b); b.onclick=()=>oranjeStaat(hcMenu); if(typeof decorate==="function") decorate(); }; }
 
+/* ---------- Waarom bloeide de Republiek? (vwo, Steden en burgers deel 3): oorzaken van de economische bloei typen ---------- */
+/* Oorzaken en uitleg volgens het werkblad van de docent en de stoftekst van deel 3. */
+const BL=[
+ {id:1,n:"De val van Antwerpen (1585)",u:"Spaanse troepen namen Antwerpen in 1585 in en de Schelde werd afgesloten. Veel kapitaalkrachtige kooplieden en ambachtslieden trokken naar Holland, en Amsterdam werd het nieuwe handelscentrum.",
+  h:["Een grote handelsstad in het zuiden van de Nederlanden verloor haar positie.","Spaanse troepen namen in 1585 een grote handelsstad aan de Schelde in, en de Schelde werd afgesloten.","Rijke kooplieden trokken van de Scheldestad naar Holland. De naam van de stad begint met A."],
+  s:["antwerpen","1585","schelde","vlamingen","zuidnederlanders","zuid nederlanders"],
+  c:[[["vluchtelingen","vluchteling","migranten","immigranten","kooplieden","koopman","mensen","kapitaal","rijke","ambachtslieden","inwoners","migratie","trokken"],["zuiden","zuidelijke","zuid","vlaanderen","brabant","vlaamse","brabantse"]]]},
+ {id:2,n:"De VOC en de WIC (handelscompagnieën)",u:"Met de VOC (1602) en de WIC (1621) ontstond een wereldwijd handelsnetwerk. De VOC regelde de handel met Azië, de WIC die met West-Afrika en Amerika. Hierdoor kon de Republiek specerijen voor hoge bedragen in Europa verkopen.",
+  h:["Grote handelsbedrijven kregen het alleenrecht op de handel met verre werelddelen.","Het ene bedrijf (1602) handelde op Azië, het andere (1621) op West-Afrika en Amerika.","Het gaat om twee handelscompagnieën met de afkortingen VOC en WIC."],
+  s:["voc","wic","handelscompagnie","handelscompagnieen","oostindische","oost indische compagnie","west indische compagnie","westindische","1602","1621","specerijen","specerij","specerijenhandel","aandelen","aandeelhouders"],
+  c:[[["handel","handelen","schepen","tochten","reizen","handelsbedrijf","monopolie","alleenrecht"],["azie","indie","indonesie","oost","oostindie","molukken","java","batavia","amerika","afrika","antillen","suriname","brazilie"]]]},
+ {id:3,n:"Gewetensvrijheid",u:"Gewetensvrijheid betekende dat niemand om zijn geloof werd vervolgd. Volledige godsdienstvrijheid was er niet: alleen de gereformeerde kerk mocht openlijk kerkdiensten houden. Door oorlogsgeweld en economische achteruitgang elders trokken veel andersdenkenden naar de Republiek.",
+  h:["Mensen die elders om hun geloof werden vervolgd, kwamen naar de Republiek.","Je mocht geloven wat je wilde, maar alleen de gereformeerde kerk mocht openlijk kerkdiensten houden. Katholieken kwamen samen in schuilkerken. Volledige godsdienstvrijheid was er dus niet.","Het gaat om de vrijheid van je geweten. Het begrip begint met geweten…"],
+  s:["gewetensvrijheid","gewetensvrij","=geweten"],c:[]},
+ {id:4,n:"Openbaar vervoer tussen de steden",u:"Tussen de steden in Holland en Utrecht werden kanalen gegraven met jaagpaden ernaast. Trekschuiten, getrokken door paarden, vervoerden mensen en goederen.",
+  h:["Steden in Holland en Utrecht waren goed met elkaar verbonden.","Er werden kanalen gegraven met een pad ernaast voor paarden.","Een boot die door een paard over een kanaal wordt getrokken, heet een trek…"],
+  s:["trekschuit","trekschuiten","trekvaart","trekvaarten","jaagpad","jaagpaden","openbaar vervoer","infrastructuur","kanalen","kanaal"],
+  c:[[["verbinding","verbindingen","vervoer","verbonden","transport"],["steden","stad","water","boot","boten","paarden","paard"]]]},
+ {id:5,n:"Particularisme",u:"Steden en gewesten bestuurden zichzelf. Regenten en kooplieden konden zo de handelsbelangen voorop stellen. Kooplieden kregen steun van de overheid, terwijl vorsten in het buitenland de handel opofferden voor hun eigen macht.",
+  h:["Steden en gewesten bepaalden veel zelf, er was geen sterke vorst.","De bestuurders waren vaak zelf kooplieden en stelden de handel voorop.","Het begrip voor de zelfstandigheid van steden en gewesten begint met part…"],
+  s:["particularisme","particularistisch","zelfstandigheid","zelfstandig","eigen bestuur","zelfbestuur","decentraal","geen centraal gezag","geen sterke vorst","geen vorst","geen koning","handelsbelang","handelsbelangen"],
+  c:[[["overheid","bestuur","regenten","bestuurders","staat","regering"],["steunde","steun","steunden","kooplieden","voorop","handelsbelang"]]],
+  x:["samen","samenwerking","samenwerkten","familie","familiebanden","huwelijk","huwelijken"]},
+ {id:6,n:"Amsterdam als stapelmarkt",u:"Amsterdam werd de stapelmarkt van Europa. Goederen uit de hele wereld werden daar opgeslagen en verder verhandeld; zo werd de stad de spil in de tussenhandel.",
+  h:["Eén Hollandse stad werd de spil van de handel in Europa.","Goederen uit de Oostzee, Azië en Zuid-Europa werden in een Hollandse stad opgeslagen en daarna aan andere landen verkocht.","Een markt waar goederen worden opgeslagen heet een sta…, het doorverkopen heet tussen…"],
+  s:["stapelmarkt","stapelmarkten","tussenhandel","doorvoerhandel","stapelhuis","opslag"],
+  c:[[["amsterdam","amsterdamse"],["spil","centrum","centrale","centraal","knooppunt","middelpunt","hart","rol","handelscentrum","wereldhandel","opgeslagen","opslaan","doorverkocht","doorverkopen","doorgevoerd","markt","wereldmarkt"]],[["opslaan","opgeslagen"],["doorverkopen","doorverkocht","verkocht","verhandeld"]]],
+  x:["antwerpen","ligging","gelegen","lag","ligt"]},
+ {id:7,n:"Samenwerking tussen regenten, steden en gewesten",u:"Regenten hadden economische banden en familiebanden. Ze werkten voortdurend samen in compagnieën.",
+  h:["Bestuurders van verschillende steden kenden elkaar goed.","Regenten trouwden met elkaars families en deden samen zaken.","Regenten bundelden hun geld in compagnieën. Het woord begint met samen…"],
+  s:["samenwerking","samenwerken","samenwerkten","samengewerkt","familiebanden","familieband","huwelijken","=voorcompagnieen","=voorcompagnie","=compagnieen","economische banden"],
+  c:[[["regenten","kooplieden","steden","gewesten","families","familie","bestuurders","regent"],["samen","banden","netwerk","netwerken","trouwden","getrouwd","huwelijk","band"]]],
+  x:["kanalen","kanaal","trekschuit","trekschuiten","vervoer"]},
+ {id:8,n:"Innovaties door kooplieden",u:"Rijke kooplieden financierden grote nieuwe projecten, zoals betere molens, droogmakerijen en de teelt van nieuwe gewassen.",
+  h:["Rijke kooplieden staken geld in grote nieuwe projecten.","Meren werden met molens leeggepompt om er land van te maken.","Denk aan droogmakerijen, betere molens en nieuwe gewassen. Het woord begint met in…"],
+  s:["innovatie","innovaties","innovatief","uitvinding","uitvindingen","droogmakerij","droogmakerijen","drooglegging","droogleggen","drooggelegd","inpoldering","inpolderen","polder","polders","beemster","molen","molens","gewassen","fluitschip","fluitschepen","technieken","techniek","vernieuwing","vernieuwingen"],
+  c:[[["investeren","investeerden","investering","investeringen","financierden","geld"],["projecten","project","molens","landbouw","land"]]]},
+ {id:9,n:"De Dertigjarige Oorlog",u:"In het Heilige Roomse Rijk belemmerde de Dertigjarige Oorlog (1618–1648) de economische groei. Daardoor kon de Republiek een tijdlang de Europese handel beheersen.",
+  h:["Bij de oosterburen van de Republiek ging de economie juist achteruit.","In het Heilige Roomse Rijk werd van 1618 tot 1648 oorlog gevoerd.","De oorlog in het Heilige Roomse Rijk is genoemd naar het aantal jaren dat de strijd duurde."],
+  s:["dertigjarige","dertigjarig","30jarige","30 jarige","1618","heilige roomse rijk","hrr"],
+  c:[[["duitsland","duitse","duits"],["oorlog","strijd","verzwakt","zwak","verwoest","achteruit","crisis","problemen","conflict"]]]},
+ {id:10,n:"Conflicten in Engeland en Frankrijk",u:"In Engeland en Frankrijk remden godsdienstoorlogen en de strijd tussen vorsten en adel de economie. Grote concurrenten van de Republiek waren daardoor verzwakt.",
+  h:["Twee grote concurrenten van de Republiek hadden binnenlandse problemen.","Koningen botsten met de adel en er waren godsdienstoorlogen.","Het gaat om het land aan de overkant van de Noordzee en het grote land ten zuiden van de Nederlanden."],
+  s:["hugenotenoorlogen","fronde"],
+  c:[[["engeland","frankrijk","engelse","franse"],["strijd","oorlog","burgeroorlog","godsdienstoorlog","conflict","conflicten","ruzie","onrust","zwak","verzwakt","problemen","koning","koningen","vorst","vorsten","adel"]]]},
+ {id:11,n:"Graanhandel met het Oostzeegebied",u:"Graan uit het Oostzeegebied werd via de Republiek verhandeld naar de rest van Europa.",
+  h:["Een belangrijke handel ging over een basisvoedsel.","Het basisvoedsel kwam uit de landen rond de Oostzee.","Van het basisvoedsel werd brood gebakken. Het woord begint met gr…"],
+  s:["graan","graanhandel","oostzee","oostzeehandel","oostzeegebied","baltisch","baltische","moedernegotie","danzig","gdansk","=polen","rogge","tarwe","sont"],c:[]},
+ {id:12,n:"Gunstige geografische ligging",u:"De Republiek lag gunstig: schepen hadden snel toegang tot de zee, grote rivieren als de Rijn en de Maas gaven toegang tot het achterland, en de Republiek lag tussen grotere landen in, wat handel met buurlanden makkelijk maakte.",
+  h:["Kijk op de kaart waar de Republiek lag.","Schepen waren snel op zee, en via de Rijn en de Maas kwamen goederen diep in het achterland.","De Republiek lag tussen grotere landen in. Het gaat om de gunstige lig…"],
+  s:["ligging","geografisch","geografische","geografie","delta","rivieren","rivier","rijn","maas","achterland","noordzee","toegang tot zee","toegang tot de zee","aan zee","kust","tussen grote landen","tussen grotere landen"],
+  c:[[["gelegen","lag","ligt","lagen"],["gunstig","goed","centraal","handig","strategisch","zee","rivieren"]],[["dicht","dichtbij","vlakbij","snel"],["zee"]]],
+  x:["schelde","antwerpen","polder","polders"]},
+ {id:13,n:"Geen oorlog meer in Holland en Zeeland",u:"Na de jaren 1570 werd in Holland en Zeeland niet meer gevochten. De strijd verplaatste zich naar de grensgebieden, zodat handel en nijverheid in de zeegewesten konden doorgroeien terwijl de oorlog doorging.",
+  h:["Tijdens de Opstand werd niet overal in de Nederlanden gevochten.","Na de jaren 1570 vochten de legers vooral in de grensgebieden. In de zeegewesten konden kooplieden en ambachtslieden ongestoord doorwerken.","In Holland en Zeeland was er geen oor…"],
+  s:[],
+  c:[[["holland","zeeland","zeegewesten","noorden","noordelijke","republiek"],["geen oorlog","niet gevochten","niet meer gevochten","vrede","rust","rustig","veilig","veiligheid","geen strijd"]],[["oorlog","strijd","gevochten","front","legers","vechten"],["grenzen","grens","grensgebieden","elders","randen","verplaatst","buiten"]]]}
+];
+const BL_H2={
+ 1:["Na de Opstand tegen Spanje verloor een rijke handelsstad in het zuiden haar handel.","Door de Spaanse inname in 1585 en de afsluiting van de Schelde konden schepen de stad niet goed meer bereiken.","Veel kooplieden en ambachtslieden uit die stad vertrokken naar Amsterdam. De stad begint met A."],
+ 2:["Rond 1600 werden grote bedrijven opgericht waarin veel mensen geld konden steken.","Ze kregen het monopolie op de handel met Azië en later met West-Afrika en Amerika.","Het gaat om de Verenigde Oost-Indische Compagnie en de West-Indische Compagnie."],
+ 3:["In veel Europese landen werd je vervolgd als je een ander geloof had dan de vorst.","In de Republiek werd niemand om zijn geloof vervolgd, maar openbare kerkdiensten waren alleen toegestaan voor de gereformeerde kerk.","Het begrip heeft te maken met je geweten en begint met geweten…"],
+ 4:["Reizen tussen steden ging in de Republiek snel en regelmatig.","Boten werden langs de kanalen voortgetrokken door paarden die over een pad liepen.","Het gaat om vaste vaarten met trekschuiten: openbaar vervoer."],
+ 5:["In de Republiek was er geen koning die alles bepaalde.","Elke stad en elk gewest had veel eigen macht, en de bestuurders waren vaak zelf kooplieden.","Het begrip voor de zelfstandigheid van steden en gewesten begint met part…"],
+ 6:["Goederen uit heel Europa en de wereld kwamen in één stad samen.","In die stad werden goederen gekocht, bewaard en weer doorverkocht aan andere landen.","Dat heet een stapelmarkt en tussenhandel. Het gaat om Amsterdam."],
+ 7:["Regenten in verschillende steden hadden vaak dezelfde belangen.","Ze waren met elkaar verwant door huwelijken en deden samen zaken.","Het gaat om samenwerking tussen regenten via familiebanden en compagnieën."],
+ 8:["Het geld van rijke kooplieden ging niet alleen naar de handel.","Kooplieden betaalden voor het leegpompen van meren, betere molens en nieuwe landbouw.","Het gaat om innovatie en investeringen, zoals droogmakerijen."],
+ 9:["Een lange oorlog in het Heilige Roomse Rijk verwoestte veel gebied.","De oorlog begon in 1618 en eindigde in 1648.","De naam vertelt hoeveel jaar hij duurde: de Dertigjarige Oorlog."],
+ 10:["Twee grote Westeuropese landen hadden problemen binnen hun eigen grenzen.","Er waren spanningen tussen vorst en adel en er waren godsdienstoorlogen.","Het gaat om Engeland en Frankrijk."],
+ 11:["Schepen brachten een grondstof voor brood naar de Republiek.","Die kwam uit het noordoosten van Europa, van rond de Oostzee.","Het gaat om de graanhandel met het Oostzeegebied."],
+ 12:["Het maakt uit waar een land op de kaart ligt.","De Republiek had toegang tot de zee en tot grote rivieren naar het achterland.","De Republiek lag ook tussen grotere buurlanden: een gunstige ligging."],
+ 13:["De Opstand begon als strijd in alle Nederlanden.","Na een tijd werd in Holland en Zeeland niet meer gestreden, wel in andere gewesten.","De handel kon daar doorgaan: geen oorlog meer in Holland en Zeeland."]
+};
+const BL_ALMOST=[
+ {s:["twaalfjarig","twaalfjarige","12jarig","12 jarig","bestand","1609"],m:"Het Twaalfjarig Bestand gaf een tijdelijke pauze in de hele oorlog. Maar ook vóór en na het Bestand werd er in een deel van de Republiek niet meer gevochten. Welk deel?"},
+ {s:["godsdienstvrijheid","godsdienstvrij","geloofsvrijheid","religievrijheid","tolerantie","tolerant","verdraagzaamheid","verdraagzaam","andersdenkenden","andersdenkende","hugenoten","joden","joodse","vervolgd","vervolging"],
+  c:[[["vrijheid","vrij","vluchtelingen","vluchteling","migranten","mensen"],["geloof","godsdienst","religie","religieus","religieuze","geloven"]]],
+  m:"Bijna. In de Republiek werd niemand om zijn geloof vervolgd, en daarom kwamen andersdenkenden naar de Republiek. Maar alleen de gereformeerde kerk was de officiële kerk; andere gelovigen kwamen samen in schuilkerken. Volledige godsdienstvrijheid was er dus niet. Welk begrip past wel?"}
+];
+const BL_GEVOLG=[
+ {s:["grachtengordel","grachten","stadsuitbreiding","stadsuitbreidingen"],m:"Dat is een gevolg van de groei van Amsterdam. Welke rol had de stad in de handel?"},
+ {s:["rembrandt","kunst","kunstenaars","schilders","schilderijen","stadspaleizen","buitens","buitenplaatsen","adellijke titels","arbeidsmigranten"],m:"Dat is een gevolg van de bloei. Welke oorzaak zit erachter?"}
+];
+const BL_NIET=["slavenhandel","slaven","haring","haringvisserij","1648","munster","klimaat","vlak"];
+const BL_VAAG=[
+ {s:["amsterdam"],m:"Wees specifieker: wat was de rol van Amsterdam in de handel?"},
+ {s:["engeland","frankrijk","duitsland"],m:"Wees specifieker: wat was daar aan de hand?"},
+ {s:["vrede","rust","rustig","veilig","veiligheid","geen oorlog"],m:"Wees specifieker: waar was het rustig?"},
+ {s:["holland","zeeland"],m:"Wees specifieker: wat was er bijzonder aan Holland en Zeeland?"},
+ {s:["zee","water","haven","havens","wind"],m:"Wees specifieker: wat was er gunstig aan?"},
+ {s:["handel","geld","rijk","rijkdom","welvaart","economie","kooplieden","koopman","regenten","oorlog","oorlogen","europa","schepen","schip","vrijheid","kapitaal","migranten","immigranten","compagnie","bestuur","vluchtelingen"],m:"Wees specifieker: dit is te algemeen. Welke oorzaak bedoel je precies?"}
+];
+const blNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+function blLev(a,b){ if(Math.abs(a.length-b.length)>2) return 9; const d=[]; for(let i=0;i<=a.length;i++){ d[i]=[i]; } for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[a.length][b.length]; }
+function blWord(t,ws){ if(t[0]==="=") { const e=t.slice(1); return ws.includes(e); } return ws.some(w=>w===t||(t.length>=5&&w.includes(t))||(t.length>=6&&blLev(w,t)<=(t.length>=9?2:1))); }
+function blHas(term,ws){ if(term[0]==="=") return blWord("="+blNorm(term.slice(1)),ws); const tw=blNorm(term).split(" "); if(tw.length===1) return blWord(tw[0],ws)||ws.join("").includes(tw[0])&&tw[0].length>=8; return tw.every(t=>blWord(t,ws)); }
+const blAny=(list,ws)=>(list||[]).some(t=>blHas(t,ws));
+const blCombo=(c,ws)=>(c||[]).some(([a,b])=>blAny(a,ws)&&blAny(b,ws));
+function blClass(input,found){
+  const ws=blNorm(input).split(" ").filter(Boolean); if(!ws.length) return {type:"leeg"};
+  const hits=BL.map(o=>{ if(o.x&&blAny(o.x,ws)) return null; const q=blAny(o.s,ws)?2:(blCombo(o.c,ws)?1:0); return q?{o,q}:null; }).filter(Boolean);
+  if(hits.length){ const nw=hits.filter(h=>!found.has(h.o.id)); if(nw.length){ nw.sort((a,b)=>b.q-a.q); return {type:"goed",id:nw[0].o.id}; } return {type:"al",id:hits[0].o.id}; }
+  for(const a of BL_ALMOST) if(blAny(a.s,ws)||blCombo(a.c,ws)) return {type:"bijna",m:a.m};
+  for(const g of BL_GEVOLG) if(blAny(g.s,ws)) return {type:"gevolg",m:g.m};
+  if(blAny(BL_NIET,ws)) return {type:"niet",m:"Dat speelde misschien ook mee, maar het staat niet in deze lijst met oorzaken."};
+  for(const v of BL_VAAG) if(blAny(v.s,ws)) return {type:"vaag",m:v.m};
+  return {type:"onbekend",m:"Die oorzaak herken ik niet. Probeer het anders te verwoorden of vraag een hint."};
+}
+ICONS["m:bloei"]='<path d="M3 20.5h18"/><rect x="5" y="13" width="3.2" height="7.5" rx=".6"/><rect x="10.4" y="9" width="3.2" height="11.5" rx=".6"/><rect x="15.8" y="4.5" width="3.2" height="16" rx=".6"/>';
+function bloeiOef(back){
+  const found=new Map(), shown=new Set(), order=[]; let hintOrder=shuffle(BL.map(o=>o.id)), hintLvl={}, hintSer={}, hintsUsed=0, msg=null;
+  const naam=id=>BL.find(o=>o.id===id);
+  const done=()=>found.size+shown.size;
+  const curHint=()=>hintOrder.find(id=>!found.has(id)&&!shown.has(id));
+  const hints=id=>(hintSer[id]?BL_H2[id]:naam(id).h);
+  function end(){
+    const n=found.size, t=shown.size, m=BL.length-n-t;
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2 style="margin:.5rem 0">Waarom bloeide de Republiek?</h2>
+      <div class="feedback ${n===BL.length?"good":"badf"}" role="status"><p><strong>${n} van ${BL.length} oorzaken zelf gevonden.</strong>${t?` ${t} getoond na hints.`:""}${hintsUsed?` Je gebruikte ${hintsUsed} hint${hintsUsed>1?"s":""}.`:""}</p><p>Hieronder staan alle oorzaken. ✓ betekent zelf gevonden, 💡 getoond na hints en ✗ niet gevonden.</p></div>
+      <ul class="bllist">${BL.map(o=>{ const k=found.has(o.id)?"blok":shown.has(o.id)?"blshow":"blmis"; const ic=found.has(o.id)?"✓":shown.has(o.id)?"💡":"✗"; return `<li class="${k}"><strong>${ic} ${esc(o.n)}</strong><span>${esc(o.u)}</span></li>`; }).join("")}</ul>
+      <div class="row" style="margin-top:.8rem"><button class="btn" id="again">Opnieuw spelen</button><button class="btn ghost" id="menu">Andere oefening</button></div>`;
+    app.querySelector("#back").onclick=back; app.querySelector("#menu").onclick=back; app.querySelector("#again").onclick=()=>bloeiOef(back); window.scrollTo(0,0);
+  }
+  function submit(v){
+    const r=blClass(v,new Set([...found.keys(),...shown]));
+    if(r.type==="leeg") return;
+    if(r.type==="goed"){ found.set(r.id,v); order.push(r.id); msg={c:"good",t:`<strong>Goed!</strong> ${esc(naam(r.id).n)}`}; }
+    else if(r.type==="al") msg={c:"badf",t:`Die oorzaak is al in de lijst: ${esc(naam(r.id).n)}.`};
+    else msg={c:"badf",t:esc(r.m)};
+    if(done()===BL.length) return end();
+    draw(true);
+  }
+  function draw(focus){
+    const hid=curHint(), lv=hintLvl[hid]||0;
+    app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
+      <div class="meta"><span>Waarom bloeide de Republiek?</span><span>${found.size} van ${BL.length} gevonden${shown.size?` · ${shown.size} getoond`:""}</span></div>
+      <div class="progress"><i style="width:${done()/BL.length*100}%"></i></div>
+      <p class="lead" style="margin:.2rem 0 .6rem">Typ een oorzaak van de economische bloei van de Republiek in de Gouden Eeuw. Elke goede oorzaak komt in de lijst. Er zijn ${BL.length} oorzaken te vinden.</p>
+      <form class="blform" id="blform" autocomplete="off"><input id="blin" type="text" aria-label="Typ een oorzaak" placeholder="Typ een oorzaak…"><button class="btn" type="submit">Controleer</button></form>
+      ${msg?`<div class="feedback ${msg.c}" role="status" style="margin-top:.6rem"><p>${msg.t}</p></div>`:""}
+      ${lv?`<div class="note blhint" style="margin-top:.6rem"><p><strong>Hints${hintSer[hid]?" (andere reeks)":""}</strong></p><ol>${hints(hid).slice(0,lv).map(h=>`<li>${esc(h)}</li>`).join("")}</ol></div>`:""}
+      <div class="row" style="margin-top:.6rem">${lv<3?`<button class="btn ghost" id="blhint">${lv?"Volgende hint":"Hint"}</button>`:`<button class="btn ghost" id="blshow">Toon deze oorzaak</button>`}${lv?`<button class="btn ghost" id="blother">Andere hints</button>`:""}<button class="btn ghost" id="blklaar">Klaar, toon overzicht</button></div>
+      ${lv>=3?`<p class="note" style="margin:.4rem 0 0">Je hebt alle drie de hints gehad. Je kunt nog een andere reeks proberen, of deze oorzaak laten zien.</p>`:""}
+      <h3 style="margin:1rem 0 .4rem">Gevonden oorzaken</h3>
+      ${done()?`<ul class="bllist">${order.slice().reverse().map((id,i)=>{ const o=naam(id), nw=i===0?" blnew":""; return found.has(id)?`<li class="blok${nw}"><strong>✓ ${esc(o.n)}</strong><span>${esc(o.u)}</span></li>`:`<li class="blshow${nw}"><strong>💡 ${esc(o.n)} (getoond)</strong><span>${esc(o.u)}</span></li>`; }).join("")}</ul>`:`<p class="note">Nog geen oorzaken gevonden.</p>`}`;
+    app.querySelector("#back").onclick=back;
+    app.querySelector("#blklaar").onclick=end;
+    const bh=app.querySelector("#blhint"); if(bh) bh.onclick=()=>{ const h=curHint(); if(!h) return; hintLvl[h]=(hintLvl[h]||0)+1; hintsUsed++; msg=null; draw(false); };
+    const bo=app.querySelector("#blother"); if(bo) bo.onclick=()=>{ const h=curHint(); if(!h) return; hintSer[h]=hintSer[h]?0:1; hintLvl[h]=1; hintsUsed++; msg=null; draw(false); };
+    const bs=app.querySelector("#blshow"); if(bs) bs.onclick=()=>{ const h=curHint(); if(!h) return; shown.add(h); order.push(h); msg={c:"note",t:`Getoond: <strong>${esc(naam(h).n)}</strong>. Zie de uitleg in de lijst.`}; if(done()===BL.length) return end(); draw(false); };
+    const inp=app.querySelector("#blin");
+    app.querySelector("#blform").onsubmit=e=>{ e.preventDefault(); submit(inp.value); };
+    if(focus) inp.focus({preventScroll:true});
+  }
+  if(!document.getElementById("blcss")){ const st=document.createElement("style"); st.id="blcss"; document.head.appendChild(st); }
+  document.getElementById("blcss").textContent=".bllist{list-style:none;padding:0;margin:.4rem 0;display:grid;gap:.45rem}.bllist li{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:.55rem .75rem;display:flex;flex-direction:column;gap:.2rem;font-size:.92rem;line-height:1.35}.bllist li.blmis{border-left-color:#d33}.bllist li.blshow{border-left-color:#e8a21a}.bllist li.blnew{background:color-mix(in srgb,var(--ok) 18%,var(--surface));box-shadow:0 0 0 2px var(--ok);animation:blpop .5s ease-out}.bllist li.blshow.blnew{background:color-mix(in srgb,#e8a21a 18%,var(--surface));box-shadow:0 0 0 2px #e8a21a}@keyframes blpop{from{transform:scale(.97);opacity:.4}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.bllist li.blnew{animation:none}}.bllist li span{color:var(--muted)}.blhint ol{margin:.2rem 0 0;padding-left:1.2rem}.blform{display:flex;flex-wrap:wrap;gap:.5rem}.blform input{flex:1 1 14rem;min-width:0;font:inherit;font-size:1rem;padding:.65rem .8rem;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}.blform input:focus{outline:none;border-color:var(--focus)}";
+  draw(false); window.scrollTo(0,0);
+}
+if(SHOW_ORANJE){ const _hb=hcMenu;
+  hcMenu=function(){ _hb.apply(this,arguments); const H=S.hc; if(!H||!S.dvSel) return; const ok=H.id==="steden"?S.dvSel.has(3):!!(H.parts&&H.dv.some(d=>d.src==="steden"&&d.srcNr===3&&S.dvSel.has(d.nr))); if(!ok) return;
+    const ref=app.querySelector('.list > [data-m="oranje"]')||app.querySelector('.list > [data-m="keten"]')||app.querySelector(".list > [data-m]"); if(!ref) return;
+    const b=document.createElement("button"); b.className="item"; b.dataset.m="bloei";
+    b.innerHTML='<span class="txt"><strong>Waarom bloeide de Republiek?</strong><span class="sub">Typ zoveel mogelijk oorzaken van de economische bloei in de Gouden Eeuw</span></span>';
+    ref.insertAdjacentElement("afterend",b); b.onclick=()=>bloeiOef(hcMenu); if(typeof decorate==="function") decorate(); }; }
+
 /* ---------- Totalitaire Staten (tijdvak 9, KA 38; tl Interbellum): Duitsland, Italië, Sovjet-Unie of alle drie? ---------- */
 /* Kenmerken en uitleg zijn door Claude geschreven: docent graag controleren. */
 const SHOW_TOTAAL=true;
@@ -11960,7 +12126,7 @@ if(SHOW_KAGALGJE){
   const HUE={"Leren en bestuderen":215,"Kennis en feiten":32,"Tijd en plaats":150,"Verbanden":272,"Spellen en puzzels":345,"Toetsen en examen":190,"Toetsvragen":190,"Losse oefeningen":220};
   function groepeer(key){
     if(window.__nogrp) return; const first=app.querySelector(".list > [data-m]"); if(!first) return; const list=first.parentElement; if(list.dataset.grp) return;
-    const SPEC="kolonie rechten oranje provincie gewesten reis dekolonie imperium stadstaat totdu totaal stroming soort denker piramide".split(" "), all=[...list.children].filter(x=>x.dataset&&x.dataset.m), spec=all.filter(x=>SPEC.includes(x.dataset.m)).sort((p,q)=>{ const O="stadstaat imperium provincie reis gewesten rechten denker stroming kolonie totaal totdu dekolonie".split(" "), a=O.indexOf(p.dataset.m), b=O.indexOf(q.dataset.m); return (a<0?99:a)-(b<0?99:b); }), items=all.filter(x=>!SPEC.includes(x.dataset.m)), placed=new Set(), grp=[];
+    const SPEC="kolonie rechten oranje bloei provincie gewesten reis dekolonie imperium stadstaat totdu totaal stroming soort denker piramide".split(" "), all=[...list.children].filter(x=>x.dataset&&x.dataset.m), spec=all.filter(x=>SPEC.includes(x.dataset.m)).sort((p,q)=>{ const O="stadstaat imperium provincie reis gewesten rechten denker stroming kolonie totaal totdu dekolonie".split(" "), a=O.indexOf(p.dataset.m), b=O.indexOf(q.dataset.m); return (a<0?99:a)-(b<0?99:b); }), items=all.filter(x=>!SPEC.includes(x.dataset.m)), placed=new Set(), grp=[];
     G.forEach(([t,ms,ico])=>{ const ids=ms.split(" "), its=items.filter(x=>ids.includes(x.dataset.m)); if(t==="Spellen en puzzels") its.sort((p,q)=>ids.indexOf(p.dataset.m)-ids.indexOf(q.dataset.m)); if(its.length){ its.forEach(x=>placed.add(x)); grp.push({t:(t==="Toetsen en examen"&&key.startsWith("hc:")&&S.hc&&S.hc.ob)?"Toetsvragen":t,ico,its}); } });
     
     if(spec.length) grp.push({t:"Losse oefeningen",ico:'<path d="M12 3l2.4 5.6 6.1.5-4.6 4 1.4 6-5.3-3.2-5.3 3.2 1.4-6-4.6-4 6.1-.5z"/>',its:spec}); /* oefeningen voor één specifiek onderwerp */
@@ -11994,7 +12160,7 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
   set(0,"ov flash lees exam proef otoets klas quizteams bingoklas formsquiz dertig verboden");
   set(1,"pictionary");
   set(2,"memory eend kruis sudoku vbpuz wie galgje bingo");
-  set(3,"quiz gk koppelb fabel chrono tl tijd tijdlijn hitster tijdmachine keten ka2tv vb2ka koppel stadstaat imperium provincie reis gewesten stroming kolonie dekolonie totaal totdu rechten denker soort piramide oranje");
+  set(3,"quiz gk koppelb fabel chrono tl tijd tijdlijn hitster tijdmachine keten ka2tv vb2ka koppel stadstaat imperium provincie reis gewesten stroming kolonie dekolonie totaal totdu rechten denker soort piramide oranje bloei");
   /* Aantal andere oefeningen dat je moet afmaken om de oefening weer te openen (standaard 2); per oefening aan te passen: LOCK_U.id=aantal */
   /* Deze oefeningen tellen niet mee voor het ontgrendelen van andere oefeningen */
   const NOUNLOCK=new Set("dertig verboden pictionary quizteams bingoklas formsquiz".split(" "));
