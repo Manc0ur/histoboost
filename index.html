@@ -7029,10 +7029,12 @@ function exSubMenu(list,title,back,again){
   wBind(app.querySelector("#exw"),app.querySelector("#wmsg"),()=>exDlWord(sel,{kop:"Examenvragen",sub:title,fn:"Examenvragen-"+title.slice(0,40)}),()=>exDlPre(sel));
 }
 function kaExam(){ SYL=null; EXSCOPE=new Set(S.sel); const l=kaExamList(); if(!l.length) return; exSubMenu(l,`Echte vragen uit de centrale examens ${exNiv()} over de gekozen tijdvakken.`,kaMenu,kaExam); }
+/* chronologievragen met gebeurtenissen die niet (meer) in de stof van Steden en burgers staan: nooit koppelen aan die context */
+const EX_NOSTEDEN=new Set(["2018-2|14"]);
 function hcExamList(all){
   const H=S.hc; if(!H||!H.id) return [];
   const ids=H.parts||[H.id], hcIds=ids.filter(i=>HCDATA[i]).map(i=>HCDATA[i].examHc||i), kaTv=ids.filter(i=>KAPART[i]).flatMap(i=>KAPART[i].dv.map(d=>d.c));
-  const base=exData().qs.filter(q=>(hcIds.some(x=>q.hc.includes(x))&&(exLvl(q)===(H.niveau||"vwo")||q.hcLv===(H.niveau||"vwo")))||(kaTv.length&&exOfNiv(q)&&q.tv.some(t=>kaTv.includes(t)))); if(all) return base;
+  const base=exData().qs.filter(q=>!(hcIds.includes("steden")&&EX_NOSTEDEN.has(q.ex+"|"+q.nr))&&((hcIds.some(x=>q.hc.includes(x))&&(exLvl(q)===(H.niveau||"vwo")||q.hcLv===(H.niveau||"vwo")))||(kaTv.length&&exOfNiv(q)&&q.tv.some(t=>kaTv.includes(t))))); if(all) return base;
   const tvs=H.dv.filter(d=>S.dvSel.has(d.nr)).map(d=>d.c);
   const dvOk=q=>!q.dvx||!S.dvSel||!S.dvSel.size||!hcIds.some(x=>q.dvx[x])||hcIds.some(x=>(q.dvx[x]||[]).some(n=>S.dvSel.has(n)));
   const sub=base.filter(q=>(q.dvx&&hcIds.some(x=>q.dvx[x]))?dvOk(q):((!q.tv.length||q.tv.some(t=>tvs.includes(t)))&&dvOk(q)));
@@ -8531,7 +8533,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203195623"; let last=0, shown=false;
+  const BUILD="20261203200119"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
