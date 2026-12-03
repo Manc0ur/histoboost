@@ -8264,7 +8264,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203070821"; let last=0, shown=false;
+  const BUILD="20261203085853"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10235,11 +10235,102 @@ function tlRechtenGo(back){
 }
 ICONS["m:rechten"]='<path d="M12 3v18M5 21h14"/><path d="M4 7h16"/><path d="M6 7l-3 7a3 3 0 006 0L6 7zM18 7l-3 7a3 3 0 006 0l-3-7z"/>';
 if(SHOW_RECHTEN){ const _hr=hcMenu;
-  hcMenu=function(){ _hr.apply(this,arguments); const H=S.hc; if(!H||H.niveau!=="tl"||!(H.id==="staats"||(H.parts||[]).includes("staats"))) return;
+  hcMenu=function(){ _hr.apply(this,arguments); const H=S.hc; if(!H||H.niveau!=="tl"||!(H.parts?H.dv.some(d=>d.src==="staats"&&S.dvSel.has(d.nr)):(H.id==="staats"&&S.dvSel.size>0))) return;
     const ref=app.querySelector('.list > [data-m="keten"]'); if(!ref) return;
     const b=document.createElement("button"); b.className="item"; b.dataset.m="rechten";
     b.innerHTML='<span class="txt"><strong>Welk recht?</strong><span class="sub">Je leest een situatie en kiest welk recht van het parlement erbij past, en welke Kamer dat recht heeft</span></span>';
     ref.insertAdjacentElement("afterend",b); b.onclick=()=>tlRechten(hcMenu); if(typeof decorate==="function") decorate(); }; }
+
+/* ---------- Oranje of de Staat? (vwo, Steden en burgers in de Lage Landen, deel 3): omschrijving slepen naar Oranjegezinden of Staatsgezinden ---------- */
+/* Alle uitspraken komen uit de stofomschrijving en de bestaande teksten bij deel 3 (begrippen Staatsgezinden en Oranjegezinden, personen, hints). */
+const SHOW_ORANJE=true;
+const OS_ITEMS=[
+ ["Regenten die de macht van de stadhouder wilden beperken.","s","De staatsgezinden waren regenten die de macht van de stadhouder wilden beperken. In hun steden en gewesten waren zij zelf de bestuurders, en een machtige stadhouder paste daar niet bij."],
+ ["Regenten die vonden dat de Republiek zonder stadhouder kon regeren.","s","De staatsgezinden vonden dat de Republiek zonder stadhouder kon regeren. Na de dood van Willem II in 1650 begon een tijd zonder stadhouder, het eerste stadhouderloze tijdperk (1650–1672)."],
+ ["Johan de Witt, regent en raadpensionaris van Holland.","s","Johan de Witt was regent, raadpensionaris van Holland en leider van de staatsgezinden. Onder zijn leiding werd de Republiek in de stadhouderloze jaren feitelijk bestuurd door regenten."],
+ ["Johan de Witt, die in het Rampjaar 1672 de schuld kreeg en werd vermoord.","s","Johan de Witt was de leider van de staatsgezinden. In het Rampjaar 1672 werd de Republiek aangevallen en gaf het Oranjegezinde volk hem de schuld. Hij werd vermoord en het staatsgezinde bewind eindigde."],
+ ["Het besluit na de dood van Willem II om geen nieuwe stadhouder aan te stellen.","s","Na de dood van Willem II besloten de staatsgezinden geen nieuwe stadhouder aan te stellen. De macht bleef zo bij de regenten van steden en gewesten en kwam niet bij een stadhouder met een leger."],
+ ["Regenten die zich na 1648 steeds meer uit de handel terugtrokken en geld uitleenden aan het buitenland.","s","Veel regenten, de staatsgezinden, trokken zich na 1648 terug uit de handel en leenden geld uit aan het buitenland. Zij leefden steeds meer van hun kapitaal, terwijl het gewone volk bleef werken."],
+ ["Het particularisme van steden en gewesten en de gewetensvrijheid zien als voorwaarden voor welvaart.","s","Regenten, de staatsgezinden, zagen het particularisme van steden en gewesten en de gewetensvrijheid als voorwaarden voor welvaart. Eigen bestuur en vrijheid trokken handel en geld aan, en een sterk centraal gezag zagen zij als bedreiging."],
+ ["Rijke burgers die de macht in steden en gewesten onderling verdeelden.","s","In de oligarchie verdeelden regenten, de staatsgezinden, de macht in steden en gewesten onderling. De bestuursfuncties bleven in eigen kring en een stadhouder kon die macht beperken."],
+ ["Aanhangers van de stadhouder.","o","De Oranjegezinden waren aanhangers van de stadhouder. Zij vonden vooral steun bij het gewone volk, het gemeen."],
+ ["Vrede met Spanje zien als een slechte zaak.","o","De Oranjegezinden vonden vrede met Spanje een slechte zaak. Bij vrede verloren het leger en de stadhouder hun macht en belang."],
+ ["De angst dat het leger en de stadhouder bij vrede macht zouden verliezen.","o","De Oranjegezinden vonden vrede met Spanje een slechte zaak, omdat het leger en de stadhouder dan macht verloren. In oorlogstijd waren leger en stadhouder juist onmisbaar."],
+ ["Onvrede over het kleinere leger en de kleinere macht van de stadhouder na de vrede van 1648.","o","Na de vrede van 1648 kreeg de Republiek een kleiner leger en de stadhouder minder macht, tot onvrede van de Oranjegezinden. Zij wilden een sterke stadhouder aan het hoofd van het leger."],
+ ["Het gemeen, dat minder had geprofiteerd van de welvaart van de Gouden Eeuw.","o","Het gemeen had minder geprofiteerd van de welvaart van de Gouden Eeuw en stelde zich steeds Oranjegezinder op. Rijke handelaren en regenten verdienden veel, het gewone volk merkte weinig van die rijkdom."],
+ ["Onvrede bij het gemeen over regenten die zich uit de handel terugtrokken.","o","Het gemeen, steeds Oranjegezinder, was ontevreden over regenten die zich uit de handel terugtrokken. De onvrede versterkte de steun voor de stadhouder."],
+ ["De stadhouder zien als beschermer tegen hebzuchtige handelaren.","o","Het gemeen was vaak Oranjegezind en zag de stadhouder als beschermer tegen hebzuchtige handelaren. Een stadhouder stond voor het volk boven de belangen van rijke kooplieden."],
+ ["Willem III, prins van Oranje, in het Rampjaar 1672 stadhouder geworden.","o","Willem III was een prins van Oranje en werd in het Rampjaar 1672 stadhouder. Met zijn komst keerde de macht van het huis Oranje terug en de Oranjegezinden steunden hem."]
+];
+ICONS["m:oranje"]='<rect x="2.5" y="4.5" width="6" height="15" rx="1.5"/><rect x="15.5" y="4.5" width="6" height="15" rx="1.5"/><rect x="9.8" y="9" width="4.4" height="6" rx="1"/>';
+let OS_SEEN=null;
+function osPick(){
+  if(!OS_SEEN){ OS_SEEN=new Set(); try{ JSON.parse(localStorage.getItem("hb_os_seen")||"[]").forEach(t=>OS_SEEN.add(t)); }catch(e){} }
+  const take=g=>{ const all=OS_ITEMS.filter(x=>x[1]===g); let fresh=all.filter(x=>!OS_SEEN.has(x[0]));
+    if(fresh.length<5){ const rest=shuffle(all.filter(x=>OS_SEEN.has(x[0]))); fresh=shuffle(fresh).concat(rest); all.forEach(x=>OS_SEEN.delete(x[0])); fresh=fresh.slice(0,5); }
+    else fresh=shuffle(fresh).slice(0,5);
+    return fresh; };
+  const pick=take("o").concat(take("s")); pick.forEach(x=>OS_SEEN.add(x[0]));
+  try{ localStorage.setItem("hb_os_seen",JSON.stringify([...OS_SEEN])); }catch(e){}
+  return shuffle(pick);
+}
+function oranjeStaat(back){
+  const items=osPick(); let i=0, score=0, picked=null; const wrong=[];
+  if(!document.getElementById("oscss")){ const st=document.createElement("style"); st.id="oscss"; st.textContent=`
+.osboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1fr);gap:.5rem;align-items:stretch;margin:.4rem 0 .8rem}
+.osvak{border:2px solid var(--line);border-radius:14px;padding:.5rem .3rem;min-height:11rem;display:flex;align-items:center;justify-content:center;text-align:center;font:inherit;font-weight:700;font-size:.85rem;line-height:1.2;color:inherit;cursor:pointer;overflow-wrap:anywhere;hyphens:auto}
+.osvak.oso{border-color:#e8821a;background:color-mix(in srgb,#e8821a 16%,var(--surface))}
+.osvak.oss{border-color:#3d6fd1;background:color-mix(in srgb,#3d6fd1 16%,var(--surface))}
+.osvak.osover{box-shadow:0 0 0 3px var(--focus);transform:scale(1.03)}
+.osvak.osgood{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok)}
+.osvak.osbad{border-color:#d33;box-shadow:0 0 0 3px #d33}
+.oscard{border:2px solid var(--line);border-radius:14px;background:var(--surface);padding:.7rem .6rem;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.9rem;line-height:1.3;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;position:relative;overflow-wrap:anywhere;hyphens:auto}
+.oscard.osdrag{cursor:grabbing;z-index:5;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.oscard.osdone{cursor:default;touch-action:auto}
+.osover{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:.8rem 0}.osbox{border:2px solid var(--line);border-radius:14px;padding:.6rem .8rem}.osbox h3{margin:.1rem 0 .4rem;font-size:1rem}.osbox ul{margin:0;padding-left:0;list-style:none;font-size:.85rem;line-height:1.35}.osbox li{margin:.3rem 0}.osbox.oso{border-color:#e8821a}.osbox.oss{border-color:#3d6fd1}@media(max-width:620px){.osover{grid-template-columns:1fr}}@media(max-width:520px){.osvak{font-size:.74rem;min-height:9.5rem}.oscard{font-size:.8rem;padding:.5rem .4rem}.osboard{gap:.35rem}}`; document.head.appendChild(st); }
+  const NAME={o:"Oranjegezinden",s:"Staatsgezinden"};
+  const sideAt=(x,y,dx)=>{ for(const v of app.querySelectorAll(".osvak")){ const r=v.getBoundingClientRect(); if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom) return v.dataset.side; }
+    const bw=(app.querySelector(".osboard")||{getBoundingClientRect:()=>({width:300})}).getBoundingClientRect().width; if(Math.abs(dx)>bw*.3) return dx<0?"o":"s"; return null; };
+  function answer(s){ if(picked!==null) return; picked=s; if(s===items[i][1]) score++; else wrong.push(items[i]); draw(); }
+  function end(){
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2 style="margin:.5rem 0">Oranje of de Staat?</h2>
+      <div class="feedback ${wrong.length?"badf":"good"}" role="status"><p><strong>${wrong.length?`${score} van ${items.length} goed.`:`Helemaal goed! ${items.length} van ${items.length}.`}</strong></p><p>Hieronder staat het overzicht van beide groepen met de omschrijvingen van deze ronde. Een ✗ betekent dat je die omschrijving in deze ronde verkeerd had.</p></div>
+      <div class="osover"><div class="osbox oso"><h3>Oranjegezinden</h3><ul>${items.filter(x=>x[1]==="o").map(x=>`<li${wrong.includes(x)?' style="font-weight:700"':""}>${wrong.includes(x)?"✗ ":"✓ "}${esc(x[0])}</li>`).join("")}</ul></div><div class="osbox oss"><h3>Staatsgezinden</h3><ul>${items.filter(x=>x[1]==="s").map(x=>`<li${wrong.includes(x)?' style="font-weight:700"':""}>${wrong.includes(x)?"✗ ":"✓ "}${esc(x[0])}</li>`).join("")}</ul></div></div>
+      <div class="row" style="margin-top:.8rem"><button class="btn" id="again">Opnieuw spelen</button><button class="btn ghost" id="menu">Andere oefening</button></div>`;
+    app.querySelector("#back").onclick=back; app.querySelector("#menu").onclick=back; app.querySelector("#again").onclick=()=>oranjeStaat(back); window.scrollTo(0,0);
+  }
+  function draw(){
+    if(i>=items.length) return end();
+    const it=items[i], fb=picked!==null, good=fb&&picked===it[1];
+    const cls=side=>`osvak os${side}${fb&&it[1]===side?" osgood":""}${fb&&picked===side&&!good?" osbad":""}`;
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
+      <div class="meta"><span>Oranje of de Staat?</span><span>${i+1} van ${items.length} · ${score} goed</span></div>
+      <div class="progress"><i style="width:${i/items.length*100}%"></i></div>
+      <p class="lead" style="margin:.2rem 0 .6rem">Hoort de omschrijving bij de Oranjegezinden of bij de Staatsgezinden? Sleep de omschrijving naar het goede vak, of tik op het vak.</p>
+      <div class="osboard">
+        <button type="button" class="${cls("o")}" id="osL" data-side="o">Oranje&shy;gezinden</button>
+        <div class="oscard${fb?" osdone":""}" id="oscard">${esc(it[0])}</div>
+        <button type="button" class="${cls("s")}" id="osR" data-side="s">Staats&shy;gezinden</button>
+      </div>
+      ${fb?`<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${good?"Goed!":"Niet goed."}</strong> ${esc(it[2])}</p></div><div class="row" style="margin-top:.6rem"><button class="btn" id="osnext">${i+1<items.length?"Volgende":"Bekijk je score"}</button></div>`:""}`;
+    app.querySelector("#back").onclick=back;
+    app.querySelectorAll(".osvak").forEach(v=>v.onclick=()=>answer(v.dataset.side));
+    const nx=app.querySelector("#osnext"); if(nx){ nx.onclick=()=>{ i++; picked=null; draw(); }; nx.focus({preventScroll:true}); }
+    const card=app.querySelector("#oscard"); if(card&&!fb){ let sx=0,sy=0,drag=false;
+      const reset=()=>{ card.style.transform=""; card.classList.remove("osdrag"); app.querySelectorAll(".osvak").forEach(v=>v.classList.remove("osover")); };
+      card.onpointerdown=e=>{ drag=true; sx=e.clientX; sy=e.clientY; try{ card.setPointerCapture(e.pointerId); }catch(x){} card.classList.add("osdrag"); };
+      card.onpointermove=e=>{ if(!drag) return; const dx=e.clientX-sx, dy=e.clientY-sy; card.style.transform=`translate(${dx}px,${dy}px)`; const s=sideAt(e.clientX,e.clientY,dx); app.querySelectorAll(".osvak").forEach(v=>v.classList.toggle("osover",v.dataset.side===s)); };
+      card.onpointerup=e=>{ if(!drag) return; drag=false; const s=sideAt(e.clientX,e.clientY,e.clientX-sx); if(s) answer(s); else reset(); };
+      card.onpointercancel=()=>{ drag=false; reset(); }; }
+  }
+  draw(); window.scrollTo(0,0);
+}
+if(SHOW_ORANJE){ const _ho=hcMenu;
+  hcMenu=function(){ _ho.apply(this,arguments); const H=S.hc; if(!H||!S.dvSel) return; const okOS=H.id==="steden"?S.dvSel.has(3):!!(H.parts&&H.dv.some(d=>d.src==="steden"&&d.srcNr===3&&S.dvSel.has(d.nr))); if(!okOS) return;
+    const ref=app.querySelector('.list > [data-m="keten"]')||app.querySelector(".list > [data-m]"); if(!ref) return;
+    const b=document.createElement("button"); b.className="item"; b.dataset.m="oranje";
+    b.innerHTML='<span class="txt"><strong>Oranje of de Staat?</strong><span class="sub">Sleep elke omschrijving naar de Oranjegezinden of de Staatsgezinden</span></span>';
+    ref.insertAdjacentElement("afterend",b); b.onclick=()=>oranjeStaat(hcMenu); if(typeof decorate==="function") decorate(); }; }
 
 /* ---------- Totalitaire Staten (tijdvak 9, KA 38; tl Interbellum): Duitsland, Italië, Sovjet-Unie of alle drie? ---------- */
 /* Kenmerken en uitleg zijn door Claude geschreven: docent graag controleren. */
@@ -10288,7 +10379,7 @@ ICONS["m:totaal"]='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 
 if(SHOW_TOTAAL){
   kaAddTile({m:"totaal",tv:9,ka:38,tvNaam:"Tijd van de wereldoorlogen",title:"Totalitaire Staten",sub:"Een kenmerk hoort bij Duitsland, Italië, de Sovjet-Unie of bij alle drie. Kies het goede antwoord. (KA 38: totalitaire ideologieën)",go:grTotaal});
   const _ht=hcMenu;
-  hcMenu=function(){ _ht.apply(this,arguments); const H=S.hc; if(!H||H.niveau!=="tl"||!(H.id==="interbellum"||(H.parts||[]).includes("interbellum"))) return;
+  hcMenu=function(){ _ht.apply(this,arguments); const H=S.hc; if(!H||H.niveau!=="tl"||!(H.parts?H.dv.some(d=>d.src==="interbellum"&&S.dvSel.has(d.nr)):(H.id==="interbellum"&&S.dvSel.size>0))) return;
     const ref=app.querySelector('.list > [data-m="keten"]'); if(!ref) return;
     const b=document.createElement("button"); b.className="item"; b.dataset.m="totaal";
     b.innerHTML='<span class="txt"><strong>Totalitaire Staten</strong><span class="sub">Een kenmerk hoort bij Duitsland, Italië, de Sovjet-Unie of bij alle drie. Kies het goede antwoord.</span></span>';
@@ -10363,7 +10454,7 @@ ICONS["m:totdu"]='<path d="M8.5 3H15.5L14 10L21 8.5V15.5L14 14L15.5 21H8.5L10 14
 if(SHOW_TOTDU){
   kaAddTile({m:"totdu",tv:9,ka:38,tvNaam:"Tijd van de wereldoorlogen",title:"Totalitair Duitsland",sub:"Je leest een situatie uit Duitsland na 1933 en kiest het begrip dat erbij past, zoals gelijkschakeling, censuur of propaganda. (KA 38: totalitaire ideologieën)",go:grTotDu});
   const _htd=hcMenu;
-  hcMenu=function(){ _htd.apply(this,arguments); const H=S.hc; if(!H||H.niveau!=="tl"||!(H.id==="interbellum"||(H.parts||[]).includes("interbellum"))) return;
+  hcMenu=function(){ _htd.apply(this,arguments); const H=S.hc; if(!H||H.niveau!=="tl"||!(H.parts?H.dv.some(d=>d.src==="interbellum"&&S.dvSel.has(d.nr)):(H.id==="interbellum"&&S.dvSel.size>0))) return;
     const ref=app.querySelector('.list > [data-m="keten"]'); if(!ref) return;
     const b=document.createElement("button"); b.className="item"; b.dataset.m="totdu";
     b.innerHTML='<span class="txt"><strong>Totalitair Duitsland</strong><span class="sub">Je leest een situatie uit Duitsland na 1933 en kiest het begrip dat erbij past, zoals gelijkschakeling, censuur of propaganda.</span></span>';
@@ -11846,7 +11937,7 @@ if(SHOW_KAGALGJE){
   const HUE={"Leren en bestuderen":215,"Kennis en feiten":32,"Tijd en plaats":150,"Verbanden":272,"Spellen en puzzels":345,"Toetsen en examen":190,"Toetsvragen":190,"Losse oefeningen":220};
   function groepeer(key){
     if(window.__nogrp) return; const first=app.querySelector(".list > [data-m]"); if(!first) return; const list=first.parentElement; if(list.dataset.grp) return;
-    const SPEC="kolonie rechten provincie gewesten reis dekolonie imperium stadstaat totdu totaal stroming soort denker piramide".split(" "), all=[...list.children].filter(x=>x.dataset&&x.dataset.m), spec=all.filter(x=>SPEC.includes(x.dataset.m)).sort((p,q)=>{ const O="stadstaat imperium provincie reis gewesten rechten denker stroming kolonie totaal totdu dekolonie".split(" "), a=O.indexOf(p.dataset.m), b=O.indexOf(q.dataset.m); return (a<0?99:a)-(b<0?99:b); }), items=all.filter(x=>!SPEC.includes(x.dataset.m)), placed=new Set(), grp=[];
+    const SPEC="kolonie rechten oranje provincie gewesten reis dekolonie imperium stadstaat totdu totaal stroming soort denker piramide".split(" "), all=[...list.children].filter(x=>x.dataset&&x.dataset.m), spec=all.filter(x=>SPEC.includes(x.dataset.m)).sort((p,q)=>{ const O="stadstaat imperium provincie reis gewesten rechten denker stroming kolonie totaal totdu dekolonie".split(" "), a=O.indexOf(p.dataset.m), b=O.indexOf(q.dataset.m); return (a<0?99:a)-(b<0?99:b); }), items=all.filter(x=>!SPEC.includes(x.dataset.m)), placed=new Set(), grp=[];
     G.forEach(([t,ms,ico])=>{ const ids=ms.split(" "), its=items.filter(x=>ids.includes(x.dataset.m)); if(t==="Spellen en puzzels") its.sort((p,q)=>ids.indexOf(p.dataset.m)-ids.indexOf(q.dataset.m)); if(its.length){ its.forEach(x=>placed.add(x)); grp.push({t:(t==="Toetsen en examen"&&key.startsWith("hc:")&&S.hc&&S.hc.ob)?"Toetsvragen":t,ico,its}); } });
     
     if(spec.length) grp.push({t:"Losse oefeningen",ico:'<path d="M12 3l2.4 5.6 6.1.5-4.6 4 1.4 6-5.3-3.2-5.3 3.2 1.4-6-4.6-4 6.1-.5z"/>',its:spec}); /* oefeningen voor één specifiek onderwerp */
@@ -11880,7 +11971,7 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
   set(0,"ov flash lees exam proef otoets klas quizteams bingoklas formsquiz dertig verboden");
   set(1,"pictionary");
   set(2,"memory eend kruis sudoku vbpuz wie galgje bingo");
-  set(3,"quiz gk koppelb fabel chrono tl tijd tijdlijn hitster tijdmachine keten ka2tv vb2ka koppel stadstaat imperium provincie reis gewesten stroming kolonie dekolonie totaal totdu rechten denker soort piramide");
+  set(3,"quiz gk koppelb fabel chrono tl tijd tijdlijn hitster tijdmachine keten ka2tv vb2ka koppel stadstaat imperium provincie reis gewesten stroming kolonie dekolonie totaal totdu rechten denker soort piramide oranje");
   /* Aantal andere oefeningen dat je moet afmaken om de oefening weer te openen (standaard 2); per oefening aan te passen: LOCK_U.id=aantal */
   /* Deze oefeningen tellen niet mee voor het ontgrendelen van andere oefeningen */
   const NOUNLOCK=new Set("dertig verboden pictionary quizteams bingoklas formsquiz".split(" "));
