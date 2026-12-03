@@ -4252,11 +4252,11 @@ function peIntro(opt){ const m=opt&&opt.mode;
 async function peWord(scope,list,n,opt,easy){
   list=peRenumber(list); const B=exData().bron, imgs=[], isTL=exNiv()==="tl", fail=[];
   const titel=scope==="hc"?(S.hc&&S.hc.titel)||"Proefexamen":scope==="ka"?"Kenmerkende aspecten":"Examenvragen";
-  let b=(opt?wH(opt.kop,1)+wP("HistoBoost · "+list.length+(list.length===1?" vraag":" vragen")+" · "+n+(n===1?" punt":" punten")+(opt.sub?" · "+opt.sub:""),{c:"666666"}):wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"})); 
-  const mo=opt&&opt.mode, showQ=mo!=="bronnen"&&mo!=="cv", showB=mo!=="vragen"&&mo!=="cv", split=!!(opt&&opt.doe!==undefined); let sec=null;
+  let b=(opt?wH(opt.kop,1)+wP((opt.doe!==undefined?"":"HistoBoost · ")+list.length+(list.length===1?" vraag":" vragen")+" · "+n+(n===1?" punt":" punten")+(opt.sub?" · "+opt.sub:""),{c:"666666"}):wH("Proefexamen: "+titel,1)+wP("HistoBoost · "+n+" punten · "+peFmtMin(peMin(n))+" · "+list.length+" vragen",{c:"666666"})+wP(isTL?"Zoals op het examen: 65 punten in 120 minuten.":"Zoals op het examen: 1 punt = 2,5 minuut.",{c:"666666"})); 
+  const mo=opt&&opt.mode, showQ=mo!=="bronnen"&&mo!=="cv", showB=mo==="bronnen"||(mo!=="cv"&&(opt&&opt.bron==="bij"?true:opt&&opt.bron==="apart"?false:mo!=="vragen")), split=!!(opt&&opt.doe!==undefined); let sec=null;
   if(showQ&&opt&&opt.naam) b+=wP("Naam: ______________________________    Klas: __________    Datum: ______________",{before:160,after:160});
   if(showQ&&opt&&opt.instr&&opt.instr.trim()) b+=wH("Instructies",2)+opt.instr.trim().split(/\n+/).map(t=>wP(t)).join("");
-  b+=wP(peIntro(opt),{c:"666666"});
+  if(!(opt&&opt.doe!==undefined)) b+=wP(peIntro(opt),{c:"666666"});
   const doeTbl=q=>{ const doe=exDoe(q), many=doe.length>1;
     let d1=wP(wRun("Doe het zo",{b:1,sz:28,c:"1F4E79"}),{keep:1,after:20})+wP(wRun("Zo kun je je antwoord opschrijven.",{i:1,c:"666666"}),{keep:1,after:100});
     doe.forEach((d,k)=>{ const L=d.split("\n"); if(many) d1+=wP(wRun("Onderdeel "+(k+1),{b:1}),{keep:1,before:80,after:40}); d1+=wP(wRun(L[0]),{after:40}); L.slice(1).forEach(l=>{ d1+=wP(wRun(l),{ind:360,after:30}); }); });
@@ -6575,7 +6575,7 @@ const peMin=n=>exNiv()==="tl"?Math.round(n*peMpp()):n*2.5;
 /* ---------- Toetsbouwer: voor docenten. Kies examenvragen, zie live de toetsmatrijs en download een toets als Word ---------- */
 const TBF0=()=>({sort:"jaar",tv:new Set(),chr:"",type:"",ex:"",pt:"",q:"",hide:false,hc:new Set(),dv:new Set(),per:new Set()});
 const TB={f:TBF0(),sel:[],lim:25,niv:null,all:null,by:null,title:"Toets geschiedenis",clr:false,back:null};
-const TB_OPT0=()=>({doe:"none",hints:false,instr:"",naam:false}), TB_FMT0=()=>({font:"Calibri",sz:22,line:240,jc:"left"});
+const TB_OPT0=()=>({doe:"none",hints:false,instr:"",naam:false,bron:"bij"}), TB_FMT0=()=>({font:"Calibri",sz:22,line:240,jc:"left"});
 const TB_FONTS=["Calibri","Arial","Verdana","Tahoma","Georgia","Cambria","Times New Roman"], TB_SIZES=[[22,"11"],[24,"12"],[26,"13"]], TB_LINES=[[240,"Enkel"],[276,"1,15"],[360,"1,5"],[480,"2,0"]];
 const TB_INSTR="Lees elke vraag goed. Schrijf je antwoorden op een apart antwoordblad en zet het nummer van de vraag erbij. Bij een vraag met een bron gebruik je de bron die bij de vraag hoort. Je mag geen hulpmiddelen gebruiken, tenzij je docent anders zegt. Heb je tijd over? Lees je antwoorden dan nog een keer door.";
 const tbOptSave=()=>{ try{ localStorage.setItem("hb_tb_opts",JSON.stringify({opt:TB.opt,fmt:TB.fmt})); }catch(e){} };
@@ -6788,6 +6788,9 @@ function tbRenderMine(){ const L=tbList(), el=document.getElementById("tbmine"),
     <label class="tbfield"><span class="note">Komt bovenaan de toets, in Alles en in Vragen. Laat het leeg als je geen instructies wilt.</span><textarea id="tbinstr" rows="5" class="sel" style="width:100%;min-height:6rem" placeholder="Bijvoorbeeld: Je mag een woordenboek gebruiken.">${esc(TB.opt.instr)}</textarea></label>
     <div class="row" style="gap:.6rem;margin:.6rem 0"><button class="btn ghost" id="tbinstrx" type="button">Voorbeeldtekst invullen</button></div>
     <label class="row" style="gap:.5rem;flex-wrap:nowrap"><input type="checkbox" id="tbnaam" ${TB.opt.naam?"checked":""}> Regel voor naam, klas en datum bovenaan</label></details>
+   <details class="tbsec" data-k="b" ${tbOpenGet("b",true)?"open":""}><summary><strong>Bronnen</strong></summary>
+    <div class="tbf2"><label>Waar komen de bronnen? <select id="tbbron" class="sel"><option value="bij" ${TB.opt.bron!=="apart"?"selected":""}>Bij de vragen</option><option value="apart" ${TB.opt.bron==="apart"?"selected":""}>In een apart bronnenboekje</option></select></label></div>
+    <p class="note">${TB.opt.bron==="apart"?"De bronnen staan niet in Alles en Vragen, maar in een apart bronnenboekje. Je downloadt dat met de knop Bronnenboekje.":"De bronnen staan bij de vragen, in Alles en in Vragen."}</p></details>
    <details class="tbsec" data-k="h" ${tbOpenGet("h",true)?"open":""}><summary><strong>Doe het zo en hints</strong></summary>
     <div class="tbf2">
      <label>‘Doe het zo’ <select id="tbdoe" class="sel"><option value="none" ${TB.opt.doe==="none"?"selected":""}>Niet toevoegen</option><option value="inline" ${TB.opt.doe==="inline"?"selected":""}>Bij de vraag</option><option value="end" ${TB.opt.doe==="end"?"selected":""}>Achteraan</option></select></label>
@@ -6802,8 +6805,8 @@ function tbRenderMine(){ const L=tbList(), el=document.getElementById("tbmine"),
     </div><p class="note">De opmaak geldt voor alle Word-bestanden.</p></details>
   </div></details>
   <h3 style="margin:1.2rem 0 .3rem">Download als Word</h3>
-  <div class="row" style="gap:.6rem">${wBtn("tbw","Alles")}${wBtn("tbwq","Vragen")}${wBtn("tbwb","Bronnen")}${wBtn("tbwc","Correctievoorschrift")}${wBtn("tbmw","Toetsmatrijs")}</div>
-  <p class="note" id="tbmsg" role="status"><strong>Alles</strong>: vragen met de bronnen erbij, het correctievoorschrift en de toetsmatrijs. <strong>Vragen</strong>: alleen de vragen. <strong>Bronnen</strong>: een bronnenboekje. <strong>Correctievoorschrift</strong> en <strong>Toetsmatrijs</strong>: elk een eigen bestand. De vragen krijgen een nieuw nummer en de bronnen worden opnieuw genummerd, in alle bestanden hetzelfde.</p>
+  <div class="row" style="gap:.6rem">${wBtn("tbw","Alles")}${wBtn("tbwq","Vragen")}${TB.opt.bron==="apart"?wBtn("tbwb","Bronnenboekje"):""}${wBtn("tbwc","Correctievoorschrift")}${wBtn("tbmw","Toetsmatrijs")}</div>
+  <p class="note" id="tbmsg" role="status">${TB.opt.bron==="apart"?"<strong>Alles</strong>: de vragen, het correctievoorschrift en de toetsmatrijs. <strong>Vragen</strong>: alleen de vragen. <strong>Bronnenboekje</strong>: alle bronnen apart.":"<strong>Alles</strong>: vragen met de bronnen erbij, het correctievoorschrift en de toetsmatrijs. <strong>Vragen</strong>: de vragen met de bronnen erbij."} <strong>Correctievoorschrift</strong> en <strong>Toetsmatrijs</strong>: elk een eigen bestand. De vragen krijgen een nieuw nummer en de bronnen worden opnieuw genummerd, in alle bestanden hetzelfde.</p>
   ${tbMatrixHtml(L)}`:`<p>Je hebt nog geen vragen gekozen. Gebruik hieronder de filters en tik op <em>Voeg toe</em>. Hier verschijnt dan je toets met een live toetsmatrijs.</p>`}`;
   if(!L.length) return;
   const ti=el.querySelector("#tbtitle"); ti.oninput=()=>{ TB.title=ti.value; };
@@ -6813,11 +6816,11 @@ function tbRenderMine(){ const L=tbList(), el=document.getElementById("tbmine"),
   const O=TB.opt, F=TB.fmt, on=(id,fn)=>{ const x=el.querySelector(id); x.onchange=()=>{ fn(x); tbOptSave(); }; };
   const ta=el.querySelector("#tbinstr"); ta.oninput=()=>{ O.instr=ta.value; tbOptSave(); };
   el.querySelector("#tbinstrx").onclick=()=>{ ta.value=TB_INSTR; O.instr=TB_INSTR; tbOptSave(); };
-  on("#tbnaam",x=>{ O.naam=x.checked; }); on("#tbhints",x=>{ O.hints=x.checked; }); on("#tbdoe",x=>{ O.doe=x.value; });
+  on("#tbnaam",x=>{ O.naam=x.checked; }); on("#tbhints",x=>{ O.hints=x.checked; }); on("#tbdoe",x=>{ O.doe=x.value; }); on("#tbbron",x=>{ O.bron=x.value; tbRenderMine(); });
   on("#tbfont",x=>{ F.font=x.value; }); on("#tbsz",x=>{ F.sz=+x.value; }); on("#tbline",x=>{ F.line=+x.value; }); on("#tbjc",x=>{ F.jc=x.value; });
   const withFmt=async fn=>{ const keep=Object.assign({},WFMT); Object.assign(WFMT,F); try{ await fn(); } finally{ Object.assign(WFMT,keep); } };
-  const dl=(id,mode,suf,kopsuf)=>wBind(el.querySelector(id),msg,()=>withFmt(async()=>{ const l=tbList(), t=TB.title||"Toets geschiedenis", q=mode==="all"||mode==="vragen"; await peWord("ex",l,tbPts(l),{kop:t+kopsuf,sub:"samengesteld met de Toetsbouwer ("+(isTL?"gl/tl":exNiv())+")",fn:"Toets-"+(isTL?"tl":exNiv())+"-"+l.length+"-vragen"+suf,mode,doe:q?O.doe:"none",hints:q&&O.hints,instr:q?O.instr:"",naam:q&&O.naam,nosec:true,post:mode==="all"?tbWordXml(l,true):""},false); }),()=>exDlPre(tbList()));
-  dl("#tbw","all","",""); dl("#tbwq","vragen","-vragen"," (vragen)"); dl("#tbwb","bronnen","-bronnen"," (bronnenboekje)"); dl("#tbwc","cv","-correctievoorschrift"," (correctievoorschrift)");
+  const dl=(id,mode,suf,kopsuf)=>wBind(el.querySelector(id),msg,()=>withFmt(async()=>{ const l=tbList(), t=TB.title||"Toets geschiedenis", q=mode==="all"||mode==="vragen"; await peWord("ex",l,tbPts(l),{kop:t+kopsuf,fn:"Toets-"+(isTL?"tl":exNiv())+"-"+l.length+"-vragen"+suf,mode,bron:O.bron,doe:q?O.doe:"none",hints:q&&O.hints,instr:q?O.instr:"",naam:q&&O.naam,nosec:true,post:mode==="all"?tbWordXml(l,true):""},false); }),()=>exDlPre(tbList()));
+  dl("#tbw","all","",""); dl("#tbwq","vragen","-vragen"," (vragen)"); if(el.querySelector("#tbwb")) dl("#tbwb","bronnen","-bronnen"," (bronnenboekje)"); dl("#tbwc","cv","-correctievoorschrift"," (correctievoorschrift)");
   wBind(el.querySelector("#tbmw"),msg,()=>withFmt(()=>tbMatrixWord())); }
 function tbRenderList(keep){ const el=document.getElementById("tblist"); if(!el) return; const L=tbFiltered(), S_=new Set(TB.sel), show=L.slice(0,TB.lim);
   const snip=q=>{ const c=(q.ctx||[]).slice(); if(c.length) c[0]=c[0].replace(/^Gebruik bron(nen)? [\d, en]+\.\s*/i,""); let t=c.concat(q.q||[]).join(" ").replace(/\s+/g," ").trim(); if(!t) t=(q.q||[]).join(" "); return t.length>240?t.slice(0,237).replace(/\s+\S*$/,"")+"…":t; };
@@ -8543,7 +8546,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203201412"; let last=0, shown=false;
+  const BUILD="20261203202139"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
