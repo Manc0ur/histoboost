@@ -2253,7 +2253,7 @@ const TL_INTER = mkHC({
    [2,"Collectivisatie","Zelfstandige boeren werden samengevoegd tot grote gezamenlijke boerderijen."],
    [2,"Stalinisme","Het communisme onder Stalin: een extreemlinkse totalitaire staat."],
    [2,"Showproces","Rechtszaak waarbij de uitkomst van tevoren al vaststaat."],
-   [2,"Strafkamp","Kamp in de Sovjet-Unie waar tegenstanders dwangarbeid moesten verrichten."],
+   [2,"Goelag","Strafkamp in de Sovjet-Unie waar tegenstanders dwangarbeid moesten verrichten."],
    [3,"Crisistijd","De periode van economische crisis in de jaren dertig."],
    [3,"Stempelen","Werklozen moesten een paar keer per dag hun aanwezigheid laten registreren om steun te krijgen."],
    [3,"Werkverschaffing","Werklozen werkten mee aan de aanleg van een kanaal, weg of bos."],
@@ -8543,7 +8543,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203201007"; let last=0, shown=false;
+  const BUILD="20261203201412"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
