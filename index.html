@@ -346,7 +346,7 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .kwc.ok{border-color:var(--ok)}
 .kwc.given .kwlt{color:var(--focus)}
 .kwpage{display:flex;flex-direction:column}.kwplay{display:contents}.kwsp{display:none}
-.kwwrap{order:1}.kwact1{order:2}.kwtop{order:3}.kwtop .kwact{margin-top:.2rem}#kwfb{order:4}.kwclues{order:5}
+.kwwrap{order:1}.kwact1{order:2}.kwtop{order:0}.kwtop .kwact{margin-top:.2rem}#kwfb{order:4}.kwclues{order:5}
 /* Mobiel: rooster en knoppen blijven vast bovenin, de omschrijvingen scrollen in een eigen blok eronder */
 @media(max-width:759px) and (min-height:520px){
 .kwsp{display:block;height:3.5rem;order:9}.kwtop{order:0}.kwplay{display:block;position:sticky;top:0;z-index:4;background:var(--bg);padding:.4rem 0 .2rem;border-bottom:1px solid var(--line);box-shadow:0 5px 8px -6px rgba(0,0,0,.35)}
@@ -8560,7 +8560,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261203225521"; let last=0, shown=false;
+  const BUILD="20261205185634"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
