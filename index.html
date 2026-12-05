@@ -6118,7 +6118,15 @@ function gatenkaas({key,texts,back,title,prev}){
   chosen.sort((a,b)=>a-b);
   const gaps=chosen.map(i=>P.gaps[i]), gapNo=new Map(chosen.map((gi,k)=>[gi,k]));
   const answers=new Set(gaps.map(g=>g.a));
-  const distract=shuffle([...new Set(gaps.flatMap(g=>g.d))].filter(x=>!answers.has(x))).slice(0,4);
+  /* afleiders van dezelfde soort als de antwoorden: bij een jaartal ook andere jaartallen, bij een naam ook andere namen */
+  const gkType=x=>/^\d{3,4}$/.test(x)?"y":/^\d/.test(x)?"n":/^[A-ZÀ-Ý]/.test(x)?"c":"w";
+  const pool=[...shuffle([...new Set(gaps.flatMap(g=>g.d))].filter(x=>!answers.has(x))),...shuffle([...new Set(P.gaps.flatMap(g=>g.d))].filter(x=>!answers.has(x)&&!gaps.some(g=>g.d.includes(x))))];
+  const distract=[]; const addD=x=>{ if(x&&!answers.has(x)&&!distract.includes(x)) distract.push(x); };
+  [...new Set(gaps.map(g=>gkType(g.a)))].forEach(t=>{
+    const need=t==="y"?2:1; pool.filter(x=>gkType(x)===t).slice(0,need).forEach(addD);
+    if(t==="y"&&distract.filter(x=>gkType(x)==="y").length<2){ gaps.filter(g=>gkType(g.a)==="y").forEach(g=>{ const y=parseInt(g.a,10); shuffle([-11,-6,-3,-1,1,3,6,11]).forEach(o=>{ const z=String(y+o); if(distract.filter(x=>gkType(x)==="y").length<2 && y+o>0 && !/\D/.test(g.a)) addD(z); }); }); }
+  });
+  pool.forEach(x=>{ if(distract.length<Math.max(4,distract.length)) addD(x); });
   const words=shuffle([...gaps.map(g=>g.a),...distract]);
   const place=gaps.map(()=>null);
   let sel=null, checked=false, shown=false, recorded=false;
@@ -8560,7 +8568,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261205191619"; let last=0, shown=false;
+  const BUILD="20261205192049"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
