@@ -6184,7 +6184,7 @@ function gatenkaas({key,texts,back,title,prev}){
     const sx=e.clientX, sy=e.clientY, ox=sx-r.left, oy=sy-r.top;
     let ghost=null, over=null;
     chip.setPointerCapture(e.pointerId);
-    const targetAt=(x,y)=>{ const el=document.elementFromPoint(x,y); return el?el.closest("[data-gap],[data-bank]"):null; };
+    const targetAt=(x,y)=>{ const el=document.elementFromPoint(x,y), t=el?el.closest("[data-gap],[data-bank]"):null; if(t) return t; /* los laten boven de woordenbank of ergens onder de tekst: het woord gaat terug naar de bank */ const tx=app.querySelector(".gktext"), bk=app.querySelector("[data-bank]"); return tx&&bk&&y>tx.getBoundingClientRect().bottom?bk:null; };
     const move=ev=>{
       if(!ghost){
         if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<6) return;
@@ -8560,7 +8560,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261205185634"; let last=0, shown=false;
+  const BUILD="20261205191619"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
