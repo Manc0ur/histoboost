@@ -2932,7 +2932,7 @@ function pickRound(key,items,idOf,n=10,lit){
   saveSt(key,st);
   return shuffle(picked).map(id=>byId.get(id));
 }
-function record(key,id,good){ try{ KL.add(key,id,good?1:0,1); }catch(e){} const st=loadSt(key); id=String(id); st.wrong=st.wrong.filter(x=>x!==id); if(!good) st.wrong.push(id); saveSt(key,st); }
+function record(key,id,good,label){ try{ KL.add(key,id,good?1:0,1,label); }catch(e){} const st=loadSt(key); id=String(id); st.wrong=st.wrong.filter(x=>x!==id); if(!good) st.wrong.push(id); saveSt(key,st); }
 function statusLine(key,ids){
   const st=loadSt(key), set=new Set(ids.map(String));
   const seen=st.seen.filter(id=>set.has(id)).length, wr=st.wrong.filter(id=>set.has(id)).length;
@@ -3051,7 +3051,7 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     if(good) score++; else wrong.push(q);
     if(teams&&good) TM[turn()]++;
     if(sd&&LV&&!good){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } if(sd&&!LV) sdMark(good);
-    if(key) record(key,q.id,good);
+    if(key) record(key,q.id,good,KL.qLab(q));
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; b.classList.remove("sel"); const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(sel.includes(v)) b.classList.add("wrong");});
     const head=teams?(good?`Goed! Een punt voor ${esc(teams[turn()])}.${sd&&!LV&&sdNote?" "+sdNote:""}`:(sd?`${lostMsg()} De goede antwoorden zijn groen gemaakt.`:"Helaas, geen punt. De goede antwoorden zijn groen gemaakt.")):good?"Goed!":"Helaas. De goede antwoorden zijn groen gemaakt.";
     app.querySelector("#fb").innerHTML=`<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p></div>
@@ -3071,7 +3071,7 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     if(good&&first) score++; else wrong.push(q);
     if(teams&&good) TM[turn()]++;
     if(sd&&LV&&!good){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } if(sd&&!LV) sdMark(good);
-    if(key) record(key,q.id,good&&first);
+    if(key) record(key,q.id,good&&first,KL.qLab(q));
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(v===a) b.classList.add("wrong");});
     const head = teams ? (good?`Goed! Een punt voor ${esc(teams[turn()])}.${sd&&!LV&&sdNote?" "+sdNote:""}`:(sd?`${lostMsg()} Het goede antwoord is groen gemaakt.`:"Helaas, geen punt. Het goede antwoord is groen gemaakt.")) : good ? (first?"Goed!":"Goed, in de tweede poging.") : "Helaas. Het goede antwoord is groen gemaakt.";
     app.querySelector("#fb").innerHTML = `<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p>${q.extra?`<p>${esc(q.extra)}</p>`:""}</div>
@@ -4405,7 +4405,7 @@ function hcKoppelB(prev){
     </div>
     ${checked&&all?statusLine(key,pool.map(b=>b.b)):""}`;
     app.querySelector("#back").onclick=hcMenu;
-    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ round.forEach((b,i)=>record(key,b.b,isRight(i))); recorded=true; } draw(); };
+    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ round.forEach((b,i)=>record(key,b.b,isRight(i),(typeof BT==="function"?BT(b.b):"Begrip")+": "+b.b)); recorded=true; } draw(); };
     const f=app.querySelector("#fix"); if(f) f.onclick=()=>{ checked=false; round.forEach((b,i)=>{ if(!isRight(i)) place[i]=null; }); draw(); };
     const sh=app.querySelector("#show"); if(sh) sh.onclick=()=>{ round.forEach((b,i)=>{ place[i]=chips.findIndex(x=>x.of===i); }); shown=true; draw(); };
     const nw=app.querySelector("#new"); if(nw) nw.onclick=()=>hcKoppelB();
@@ -4622,7 +4622,7 @@ function flashcards({scope,key,back}){
     const y=app.querySelector("#yes"); if(y) y.onclick=()=>answer(true);
     const n=app.querySelector("#no"); if(n) n.onclick=()=>answer(false);
   }
-  function answer(good){ const c=queue.shift(); record(key,c.id,good);
+  function answer(good){ const c=queue.shift(); record(key,c.id,good,(c.tag||"Begrip")+": "+KL.strip(c.f)+(c.y?" ("+c.y+")":""));
     if(good) known++; else { misses++; queue.splice(Math.min(queue.length,3+Math.floor(Math.random()*3)),0,c); }
     flipped=false; hintOn=false; draw(); }
   const kd=e=>{ if(!app.querySelector("#fc")){ if(!app.querySelector(".fcbar")){ document.removeEventListener("keydown",kd); } return; }
@@ -4699,11 +4699,11 @@ function hcGalgje(seen,scope){
   }
   let recorded=false;
   function guess(l){ if(done||guessed.has(l)) return; guessed.add(l); if(!target.includes(l)) wrong++;
-    if((won()||wrong>=MAX)&&!recorded){ recorded=true; record(key,item.w,won()&&wrong<MAX); }
+    if((won()||wrong>=MAX)&&!recorded){ recorded=true; record(key,item.w,won()&&wrong<MAX,(typeof BT==="function"?BT(item.w):"Begrip")+": "+item.w); }
     draw(); }
   function guessWord(v){ if(done) return; const g=norm(v||"").replace(/[^A-Z]/g,""); if(!g) return;
-    if(g===letters.join("")||g===target.replace(/[^A-Z]/g,"")){ letters.forEach(l=>guessed.add(l)); if(!recorded){ recorded=true; record(key,item.w,wrong<MAX); } draw(); return; }
-    wrong++; if(wrong>=MAX&&!recorded){ recorded=true; record(key,item.w,false); } draw(); const m=app.querySelector("#gmsg"); if(m) m.textContent="Dat is niet het woord. Dat kost een fout."; }
+    if(g===letters.join("")||g===target.replace(/[^A-Z]/g,"")){ letters.forEach(l=>guessed.add(l)); if(!recorded){ recorded=true; record(key,item.w,wrong<MAX,(typeof BT==="function"?BT(item.w):"Begrip")+": "+item.w); } draw(); return; }
+    wrong++; if(wrong>=MAX&&!recorded){ recorded=true; record(key,item.w,false,(typeof BT==="function"?BT(item.w):"Begrip")+": "+item.w); } draw(); const m=app.querySelector("#gmsg"); if(m) m.textContent="Dat is niet het woord. Dat kost een fout."; }
   const kd=e=>{ if(!document.querySelector(".galkeys")){ document.removeEventListener("keydown",kd); return; } if(e.ctrlKey||e.metaKey||e.altKey) return; if(e.target&&e.target.tagName==="INPUT") return; const u=norm(e.key||""); if(u.length===1&&isLetter(u)) guess(u); };
   if(window.__galKd) document.removeEventListener("keydown",window.__galKd); window.__galKd=kd;
   document.addEventListener("keydown",kd);
@@ -5183,7 +5183,7 @@ function mapGame({key,items,mapId,back,title,prev,tm,vc}){ const ARGS=arguments[
     let best=null; for(const t of [q,...(q.alt||[])]){ const o=tScore(t); if(!best||o.p>best.p||(o.p===best.p&&o.d<best.d)) best=o; }
     d=best.d; p=best.p; inside=!!best.inside; near=best.near||null; tgt=best.t;
     let yg=null,yd=0,yp=0,yr=0; if(tm){ yg=parseY(); const a=q.j, b=q.j2??q.j; yd=(yg>=a&&yg<=b)?0:Math.min(Math.abs(yg-a),Math.abs(yg-b)); yr=jaarR(a); yp=jaarPoints(yd,yr); }
-    total+=p+yp; results.push({q,tgt,d,p,inside,near,yg,yd,yp,yr}); record(key,q.id,tm?p+yp>=100:p>=50);
+    total+=p+yp; results.push({q,tgt,d,p,inside,near,yg,yd,yp,yr}); record(key,q.id,tm?p+yp>=100:p>=50,KL.qLab(q)||undefined);
     const [tx,ty]=near?toXY(near.lat,near.lon):toXY(tgt.lat,tgt.lon);
     let x0=Math.min(tx,guess.x),x1=Math.max(tx,guess.x),y0=Math.min(ty,guess.y),y1=Math.max(ty,guess.y);
     for(const t of [q,...(q.alt||[])]){ if(t.area) for(const r of AREAS[t.area]) for(const [lo,la] of r){ const [x,y]=toXY(la,lo); x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y); }
@@ -5445,7 +5445,7 @@ function tlEx({all,key,back,again,X,tv}){
     app.querySelector("#back").onclick=back;
     const c=app.querySelector("#check"); if(c) c.onclick=()=>{
       checked=true;
-      if(!recorded){ years.forEach(y=>record(key,place[y],place[y]===y)); recorded=true; }
+      if(!recorded){ years.forEach(y=>{ let e=null; try{ e=evOf(place[y]); }catch(x){} record(key,place[y],place[y]===y,"Gebeurtenis: "+(e&&e.t?KL.strip(e.t):"")+" ("+place[y]+")"); }); recorded=true; }
       draw();
     };
     const f=app.querySelector("#fix"); if(f) f.onclick=()=>{checked=false;draw();};
@@ -6167,7 +6167,7 @@ function gatenkaas({key,texts,back,title,prev}){
     ${checked?"":`<div class="bank" data-bank="1" aria-label="Woorden">${bank.map(i=>`<button class="wchip ${sel===i?"sel":""}" data-w="${i}">${esc(words[i])}</button>`).join("")||`<span class="gph">Alle gaten zijn gevuld. Sleep een woord hierheen om het terug te zetten.</span>`}</div>`}`;
 
     app.querySelector("#back").onclick=back;
-    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ record(key,T.titel,gaps.every((g,i)=>isRight(i))); recorded=true; } draw(); };
+    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ record(key,T.titel,gaps.every((g,i)=>isRight(i)),"Tekst: "+KL.strip(T.titel)); recorded=true; } draw(); };
     const f=app.querySelector("#fix"); if(f) f.onclick=()=>{checked=false;draw();};
     const sh=app.querySelector("#show"); if(sh) sh.onclick=()=>{ gaps.forEach((g,i)=>{place[i]=words.indexOf(g.a);}); shown=true; draw(); };
     const nw=app.querySelector("#new"); if(nw) nw.onclick=()=>gatenkaas({key,texts,back,title,prev:T.titel});
@@ -8088,10 +8088,10 @@ function wieBenIk({pool,others,key,back,again,begr=[],begrAll=[]}){
   }
   function answer(id){
     const p=round[i];
-    if(id===p.id){ const pts=NH+1-shown; total+=pts; results.push({p,pts}); record(key,p.id,shown<=2); done=true; last={good:true,pts}; draw(); return; }
+    if(id===p.id){ const pts=NH+1-shown; total+=pts; results.push({p,pts}); record(key,p.id,shown<=2,"Persoon: "+KL.strip(typeof wnm==="function"?wnm(p):(p.n||p.id))); done=true; last={good:true,pts}; draw(); return; }
     wrong.add(id);
     if(shown<NH){ shown++; last=null; draw(); const fb=app.querySelector("#fb"); fb.innerHTML=`<div class="feedback badf" role="status"><p><strong>Dat ben ik niet.</strong> Je krijgt er een hint bij.</p></div>`; }
-    else { results.push({p,pts:0}); record(key,p.id,false); done=true; last={good:false,pts:0}; draw(); }
+    else { results.push({p,pts:0}); record(key,p.id,false,"Persoon: "+KL.strip(typeof wnm==="function"?wnm(p):(p.n||p.id))); done=true; last={good:false,pts:0}; draw(); }
   }
   let last=null;
   function feedback(){
@@ -8263,6 +8263,8 @@ function kruiswoord({scope,back,again}){
   for(const w of order){ const key=w.r+","+w.c; if(!starts.has(key)) starts.set(key,++num); w.n=starts.get(key); }
   const cell=new Map(); P.placed.forEach((w,wi)=>{ for(let i=0;i<w.k.length;i++){ const r=w.r+(w.dir?i:0), c=w.c+(w.dir?0:i); const k=r+","+c; const o=cell.get(k)||{ch:w.k[i],words:[]}; o.words.push(wi); cell.set(k,o); } });
   const val=new Map(); let sel=null, selDir=0, checked=false, solved=false;
+  const ST=P.placed.map(()=>({h:0,wc:0,rec:false}));
+  const kwRec=(wi,good)=>{ const st=ST[wi]; if(!st||st.rec) return; st.rec=true; try{ const a=KL.strip(P.placed[wi].a); KL.add("kruiswoord",a,good?1:0,1,(typeof BT==="function"?BT(a):"Begrip")+": "+a); }catch(e){} };
   const across=order.filter(w=>!w.dir), down=order.filter(w=>w.dir);
   const clueLi=w=>{ const wi=P.placed.indexOf(w); const st=(typeof verplicht==="function"&&verplicht(w.a))?" "+starHtml():"";
     return `<li data-w="${wi}"><span class="kwn">${w.n}</span><span><span class="qtag">${w.tag}</span>${esc(w.q)} <span class="kwl">(${w.lens.join(", ")})</span>${st}</span></li>`; };
@@ -8307,13 +8309,15 @@ function kruiswoord({scope,back,again}){
     let wrong=0, empty=0;
     cell.forEach((o,k)=>{ const v=val.get(k), d=grid.querySelector(`[data-k="${k}"]`); d.classList.remove("bad","ok"); if(!v){ empty++; return; } if(v!==o.ch){ wrong++; d.classList.add("bad"); } });
     const full=P.placed.filter(w=>wordCells(w).every(k=>val.get(k)===cell.get(k).ch)).length;
-    if(full===P.placed.length){ if(!solved){ try{ KL.add("kruiswoord",P.titel||P.name||"puzzel",1,1); }catch(e){} } solved=true; app.querySelector("#kwfb").innerHTML=`<div class="feedback good" role="status"><p><strong>Helemaal goed!</strong> Je hebt de hele puzzel opgelost. <button class="btn" id="kwagain" style="margin:.2rem 0 0">Nieuwe puzzel</button></p></div>`; app.querySelector("#kwagain").onclick=again; grid.querySelectorAll(".kwc").forEach(d=>d.classList.add("ok")); return; }
+    P.placed.forEach((w,wi)=>{ const cs=wordCells(w); if(!cs.every(k=>val.get(k))) return; if(cs.every(k=>val.get(k)===cell.get(k).ch)) kwRec(wi,ST[wi].h<2); else { ST[wi].wc++; kwRec(wi,false); } });
+    if(full===P.placed.length){ solved=true; app.querySelector("#kwfb").innerHTML=`<div class="feedback good" role="status"><p><strong>Helemaal goed!</strong> Je hebt de hele puzzel opgelost. <button class="btn" id="kwagain" style="margin:.2rem 0 0">Nieuwe puzzel</button></p></div>`; app.querySelector("#kwagain").onclick=again; grid.querySelectorAll(".kwc").forEach(d=>d.classList.add("ok")); return; }
     if(!quiet) app.querySelector("#kwfb").innerHTML=`<div class="feedback ${wrong?"badf":"good"}" role="status"><p><strong>${full} van de ${P.placed.length} woorden goed.</strong> ${wrong?`${wrong} ${wrong===1?"letter is":"letters zijn"} fout (rood).`:"Nog geen fouten."}${empty?` Nog ${empty} lege vakjes.`:""}</p></div>`;
   }
   app.querySelector("#kwcheck").onclick=()=>{ checked=true; checkAll(false); paint(); };
   app.querySelector("#kwhint").onclick=()=>{ const w=curWord()||P.placed.find(w=>wordCells(w).some(k=>val.get(k)!==cell.get(k).ch)); if(!w) return;
+    const wi=P.placed.indexOf(w); if(wi>=0){ ST[wi].h++; if(ST[wi].h>=2) kwRec(wi,false); }
     const k=wordCells(w).find(k=>val.get(k)!==cell.get(k).ch); if(!k) return; val.set(k,cell.get(k).ch); show(k,cell.get(k).ch); grid.querySelector(`[data-k="${k}"]`).classList.add("given"); select(k,w.dir); };
-  const _ks=app.querySelector("#kwshow"); if(_ks) _ks.onclick=()=>{ cell.forEach((o,k)=>{ if(val.get(k)!==o.ch){ val.set(k,o.ch); show(k,o.ch); grid.querySelector(`[data-k="${k}"]`).classList.add("given"); } });
+  const _ks=app.querySelector("#kwshow"); if(_ks) _ks.onclick=()=>{ P.placed.forEach((w,wi)=>{ if(!wordCells(w).every(k=>val.get(k)===cell.get(k).ch)) kwRec(wi,false); }); cell.forEach((o,k)=>{ if(val.get(k)!==o.ch){ val.set(k,o.ch); show(k,o.ch); grid.querySelector(`[data-k="${k}"]`).classList.add("given"); } });
     app.querySelector("#kwfb").innerHTML=`<div class="feedback badf" role="status"><p><strong>Dit is de oplossing.</strong> De antwoorden: ${order.map(w=>`${w.n}${w.dir?" verticaal":" horizontaal"}: ${esc(w.a)}`).join("; ")}.</p></div>`; };
   app.querySelector("#kwnew").onclick=again;
   app.querySelectorAll("[data-kws]").forEach(b=>b.onclick=()=>{ KW_SIZE=b.dataset.kws; try{ localStorage.setItem("kwsize",KW_SIZE); }catch(e){} again(); });
@@ -8569,7 +8573,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206122816"; let last=0, shown=false;
+  const BUILD="20261206170028"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12554,7 +12558,16 @@ KL.rpc=async(fn,args)=>{ let r; try{ r=await fetch(KL.URL+"/rest/v1/rpc/"+fn,{me
 /* wachtrij met resultaten van de ingelogde leerling */
 KL.q=()=>{ try{ return JSON.parse(localStorage.getItem("kl-q")||"[]"); }catch(e){ return []; } };
 KL.saveQ=q=>{ try{ localStorage.setItem("kl-q",JSON.stringify(q.slice(-500))); }catch(e){} };
-KL.add=(o,i,s,m)=>{ const se=KL.sess(); if(!se||se.role!=="leerling") return;
+KL.strip=x=>String(x==null?"":x).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+KL.idLabel=id=>{ id=String(id==null?"":id); let m;
+  if((m=id.match(/^b:(.*)$/))) return (typeof BT==="function"?BT(m[1]):"Begrip")+": "+m[1];
+  if((m=id.match(/^p:(.*)$/))) return "Persoon: "+m[1];
+  if((m=id.match(/^g:(\d+):(.*)$/))) return "Gebeurtenis: "+m[2]+" ("+m[1]+")";
+  if((m=id.match(/^exmc:([^|]*)\|(.*)$/))) { let l=m[1]; try{ l=exLabel(m[1]); }catch(e){} return "Examenvraag: "+l+", vraag "+m[2]; }
+  if((m=id.match(/^bron:([^:]*):(.*)$/))) { let l=m[1]; try{ l=exLabel(m[1]); }catch(e){} return "Bron: "+l+", "+m[2]; }
+  return null; };
+KL.qLab=q=>{ if(!q) return null; if(KL.idLabel(q.id)) return null; const t=KL.strip(q.q||q.ask||q.t||q.id); return (q.tag||"Vraag")+": "+t; };
+KL.add=(o,i,s,m,label)=>{ const se=KL.sess(); if(!se||se.role!=="leerling") return; if(label==null||label==="") label=KL.idLabel(i); if(label==null) label=i; i=KL.strip(label);
   const hc=(typeof S!=="undefined"&&S.hc&&S.hc.id&&S.hc.id!=="steden")?S.hc.id:"";
   let oo=String(o); if(hc&&oo.indexOf(hc+"-")===0) oo=oo.slice(hc.length+1);
   const d=(typeof S!=="undefined"?S.niveau:"")+"/"+(hc||"algemeen");
@@ -12658,7 +12671,7 @@ KL.cards=function(naam,studs,titel,back){ document.body.classList.add("klp");
   app.querySelector("#kpr").onclick=()=>window.print();
   app.querySelector("#kdone").onclick=()=>{ document.body.classList.remove("klp"); back(); }; };
 /* een klas: resultaten en beheer */
-KL.klas=async function(cid,view){ view=view||"leerling";
+KL.klas=async function(cid,view){ view=view||"lastig";
   KL.shell(`<h2>Klas</h2><p id="klbody">Laden…</p>`,KL.klassen);
   let D; try{ D=await KL.rpc("hb_class_results",{p_token:KL.tok(),p_class_id:cid}); }catch(err){ return KL.fail(err); }
   const R=D.results||[], Sx=D.students||[];
@@ -12670,7 +12683,7 @@ KL.klas=async function(cid,view){ view=view||"leerling";
     const by=grp(R,r=>r.username);
     body=Sx.length?Sx.map(s=>{ const rs=by.get(s.username)||[]; const per=[...grp(rs,r=>r.oefening+"|"+r.onderdeel)].map(([k,a])=>({o:a[0].oefening,d:a[0].onderdeel,n:a.length,p:pct(a)})).filter(x=>x.p!==null).sort((a,b)=>a.p-b.p);
       return `<details><summary>${esc(s.username)} · ${pc(pct(rs))} · ${rs.length} antwoorden · ${KL.fmt(s.last_seen)}</summary>${per.length?`<p class="small">Zwakste onderdelen eerst:</p><table><tbody>${per.map(x=>`<tr><td>${esc(KL.nm(x.o))}<br><span class="small">${esc(KL.ds(x.d))}</span></td><td>${x.n}×</td><td>${pc(x.p)}</td></tr>`).join("")}</tbody></table>`:`<p class="small">Nog geen resultaten.</p>`}
-      <div class="row"><button class="btn ghost" data-pin="${s.id}">Nieuwe code</button><button class="btn ghost" data-del="${s.id}" data-nm="${esc(s.username)}">Verwijderen</button></div></details>`; }).join(""):`<p>Deze klas heeft geen leerlingen.</p>`;
+      <div class="row"><button class="btn" data-det="${s.id}">Alle details</button><button class="btn ghost" data-pin="${s.id}">Nieuwe code</button><button class="btn ghost" data-del="${s.id}" data-nm="${esc(s.username)}">Verwijderen</button></div></details>`; }).join(""):`<p>Deze klas heeft geen leerlingen.</p>`;
   } else if(view==="oefening"){
     const g=[...grp(R.filter(sc),r=>r.oefening+"|"+r.onderdeel)].map(([k,a])=>({o:a[0].oefening,d:a[0].onderdeel,n:a.length,l:new Set(a.map(r=>r.username)).size,p:pct(a)})).sort((a,b)=>a.p-b.p);
     const o=[...grp(R.filter(sc),r=>r.oefening)].map(([k,a])=>({o:k,n:a.length,l:new Set(a.map(r=>r.username)).size,p:pct(a)})).sort((a,b)=>a.p-b.p);
@@ -12683,7 +12696,7 @@ KL.klas=async function(cid,view){ view=view||"leerling";
     body=`<h3>Stof van de klas</h3><p class="small">Ingelogde leerlingen krijgen deze stof automatisch geselecteerd en zien bovenaan wat de stof van de klas is. Ze kunnen zelf nog wijzigen.</p>
     <label for="ksn">Niveau</label><select id="ksn" style="font:inherit;padding:.5rem;border-radius:8px"><option value="">Geen vaste stof</option>${["tl","havo","vwo"].map(n=>`<option value="${n}" ${F.niv===n?"selected":""}>${n.toUpperCase()}</option>`).join("")}</select>
     <div id="kstof"></div>
-    <h3 style="margin-top:1.2rem">Oefeningen aan of uit</h3><p class="small">Uitgezette oefeningen zijn verborgen voor leerlingen die ingelogd zijn. Je ziet alleen de oefeningen die bij de gekozen stof horen.</p><div id="kmodes" style="columns:2;column-gap:1rem"></div>
+    <h3 style="margin-top:1.2rem">Oefeningen aan of uit</h3><p class="small">Uitgezette oefeningen zijn verborgen voor leerlingen die ingelogd zijn. Je ziet alleen de oefeningen die bij de gekozen stof horen.</p><div id="kmodes" style="display:grid;grid-template-columns:1fr 1fr;column-gap:1rem;align-items:start"></div>
     <h3 style="margin-top:1.2rem">Opdrachten</h3><div id="ktasks">${C.tasks.map((t,i)=>`<div class="card"><strong>${esc(t.t)}</strong><br><span class="small">minstens ${t.n} antwoorden, ${t.p}% goed${t.d?`, uiterlijk ${KL.dl(t.d)}`:""}</span><div class="row"><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`).join("")||`<p class="small">Nog geen opdrachten.</p>`}</div>
     <div class="card"><strong>Nieuwe opdracht</strong><label for="kto">Oefening</label><select id="kto" style="font:inherit;padding:.5rem;border-radius:8px;max-width:100%">${KL.taskTypes.slice().sort((a,b)=>KL.names[a].localeCompare(KL.names[b],"nl",{sensitivity:"base"})).map(k=>`<option value="${k}">${esc(KL.names[k])}</option>`).join("")}</select>
     <label for="ktn">Minimaal aantal antwoorden</label><input type="number" id="ktn" min="1" max="500" value="20"><label for="ktp">Minimaal percentage goed</label><input type="number" id="ktp" min="0" max="100" value="70"><label for="ktd">Uiterste datum (mag leeg)</label><input type="text" id="ktd" placeholder="jjjj-mm-dd" maxlength="10">
@@ -12708,14 +12721,14 @@ KL.klas=async function(cid,view){ view=view||"leerling";
     KL._syncOff=()=>{ syncOff(); return [...OFF]; };
     setTimeout(()=>{ const sn=app.querySelector("#ksn"); if(sn){ drawStof(); drawModes(); sn.onchange=()=>{ drawStof(); drawModes(); }; app.querySelector("#kstof").addEventListener("change",e=>{ if(e.target.matches("[data-stv],[data-shc]")) drawModes(); }); } },0);
   } else {
-    const g=[...grp(R.filter(r=>sc(r)&&r.item),r=>r.oefening+"|"+r.item)].map(([k,a])=>({o:a[0].oefening,i:a[0].item,n:a.length,f:a.filter(r=>r.score<r.max).length,l:new Set(a.map(r=>r.username)).size})).filter(x=>x.n>=3&&x.f>0).sort((a,b)=>b.f/b.n-a.f/a.n||b.n-a.n).slice(0,40);
-    body=`<p class="small">Vragen die minstens 3 keer zijn gemaakt, met het hoogste percentage fout bovenaan.</p><table><thead><tr><th>Vraag</th><th>Fout</th></tr></thead><tbody>${g.map(x=>`<tr><td>${esc(x.i)}<br><span class="small">${esc(KL.nm(x.o))}</span></td><td><span class="low">${Math.round(x.f/x.n*100)}%</span><br><span class="small">${x.f} van ${x.n} · ${x.l} leerl.</span></td></tr>`).join("")||`<tr><td colspan="2">Nog te weinig gegevens.</td></tr>`}</tbody></table>`;
+    const O=KL._inz=(KL._inz&&KL._inz.cid===cid)?KL._inz:{cid,sel:"",min:2}; body=`<div id="kinz">${KL.inzicht(R,O).html}</div>`;
   }
   KL.shell(`<h2>${esc(D.name)}</h2><p class="small">${Sx.length} leerlingen · ${R.length} resultaten</p><div id="klmsg" class="note" style="display:none"></div>
-  <div class="tabs">${[["leerling","Per leerling"],["oefening","Per oefening"],["lastig","Lastige vragen"],["instel","Instellingen"]].map(([k,t])=>`<button class="btn ghost" data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join("")}</div>${body}
+  <div class="tabs">${[["lastig","Inzicht"],["leerling","Per leerling"],["oefening","Per oefening"],["instel","Instellingen"]].map(([k,t])=>`<button class="btn ghost" data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join("")}</div>${body}
   <div class="card"><strong>Beheer</strong><div class="row"><button class="btn ghost" id="kadd">Leerling erbij</button><button class="btn ghost" id="kcsv">Download alle resultaten</button><button class="btn ghost" id="kren">Naam wijzigen</button><button class="btn ghost" id="kdel">Klas verwijderen</button></div>
   <div id="kadds" style="display:none"><label for="kna">Aantal extra leerlingen</label><input type="number" id="kna" min="1" max="60" value="1"><div class="row"><button class="btn" id="kaddgo">Toevoegen</button></div></div></div>`,KL.klassen);
   app.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>KL.klas(cid,b.dataset.v));
+  if(view==="lastig"){ const box=app.querySelector("#kinz"), O=KL._inz; const redraw=()=>{ box.innerHTML=KL.inzicht(R,O).html; KL.inzBind(box,R,O,redraw); }; KL.inzBind(box,R,O,redraw); }
   if(view==="instel"){ const C=KL._C, save=async(msg)=>{ C.off=KL._syncOff(); const sn=app.querySelector("#ksn"); if(sn){ if(sn.value){ const tv=[...app.querySelectorAll("[data-stv]:checked")].map(x=>+x.dataset.stv), hc=[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc); C.stof={niv:sn.value,tv,hc};
       const ko=[...app.querySelectorAll("[data-ska]")].filter(x=>!x.checked).map(x=>+x.dataset.ska); if(ko.length) C.stof.kaOff=ko;
       const dv={}; hc.forEach(id=>{ const all=[...app.querySelectorAll(`[data-sdv="${id}"]`)]; const on=all.filter(x=>x.checked).map(x=>+x.dataset.n); if(all.length&&on.length&&on.length<all.length) dv[id]=on; }); if(Object.keys(dv).length) C.stof.dv=dv; } else delete C.stof; } try{ await KL.rpc("hb_class_settings_set",{p_token:KL.tok(),p_class_id:cid,p_settings:C}); return true; }catch(err){ KL.say(KL.msg(err.message),1); return false; } };
@@ -12729,8 +12742,59 @@ KL.klas=async function(cid,view){ view=view||"leerling";
   app.querySelector("#kcsv").onclick=()=>KL.csv("Resultaten "+D.name+".csv",[["Gebruikersnaam","Oefening","Onderdeel","Vraag","Score","Max","Datum"],...R.map(r=>[r.username,KL.nm(r.oefening),KL.ds(r.onderdeel),r.item,r.score,r.max,r.datum])]);
   app.querySelector("#kren").onclick=async()=>{ const n=prompt("Nieuwe naam voor de klas",D.name); if(n&&n.trim()){ try{ await KL.rpc("hb_class_rename",{p_token:KL.tok(),p_class_id:cid,p_name:n}); KL.klas(cid,view); }catch(err){ KL.say(KL.msg(err.message),1); } } };
   app.querySelector("#kdel").onclick=async()=>{ if(confirm("Weet je zeker dat je de klas "+D.name+" met alle leerlingen en resultaten wilt verwijderen? Dit kan niet ongedaan worden gemaakt.")){ try{ await KL.rpc("hb_class_delete",{p_token:KL.tok(),p_class_id:cid}); KL.klassen(); }catch(err){ KL.say(KL.msg(err.message),1); } } };
+  app.querySelectorAll("[data-det]").forEach(b=>b.onclick=()=>KL.leerling(cid,D,b.dataset.det));
   app.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>KL.busyBtn(b,async()=>{ const s=Sx.find(x=>x.id===b.dataset.pin); try{ const r=await KL.rpc("hb_student_pin_reset",{p_token:KL.tok(),p_student_id:b.dataset.pin}); KL.cards(D.name,[{username:s.username,pin:r.pin}],"Nieuwe code",()=>KL.klas(cid,view)); }catch(err){ KL.say(KL.msg(err.message),1); } }));
   app.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{ if(confirm("Leerling "+b.dataset.nm+" en alle resultaten verwijderen?")){ try{ await KL.rpc("hb_student_remove",{p_token:KL.tok(),p_student_id:b.dataset.del}); KL.klas(cid,view); }catch(err){ KL.say(KL.msg(err.message),1); } } }); };
+
+KL.soort={Begrip:"Begrippen",Persoon:"Personen",Gebeurtenis:"Gebeurtenissen",Examenvraag:"Examenvragen",Bron:"Bronnen",Vraag:"Vragen",Tekst:"Teksten",Woord:"Woorden",Overig:"Overig"};
+KL.parse=t=>{ const m=String(t||"").match(/^(Begrip|Persoon|Gebeurtenis|Examenvraag|Bron|Vraag|Tekst|Woord): (.*)$/); return m?{k:m[1],t:m[2]}:{k:"Overig",t:String(t||"")}; };
+/* inzicht: wat gaat goed, wat gaat moeilijk, per soort leerstof */
+KL.inzicht=function(R,opt){ opt=opt||{}; const minN=opt.min||2, who=opt.perStudent;
+  const rs=R.filter(r=>r.max>0&&r.item), by=new Map();
+  rs.forEach(r=>{ const k=r.item; let o=by.get(k); if(!o){ const pp=KL.parse(k); o={item:k,k:pp.k,t:pp.t,n:0,f:0,st:new Map(),ex:new Set()}; by.set(k,o); } o.n++; const bad=r.score<r.max; if(bad){ o.f++; o.st.set(r.username,(o.st.get(r.username)||0)+1); } o.ex.add(r.oefening); });
+  const all=[...by.values()], cnt={}; all.forEach(o=>cnt[o.k]=(cnt[o.k]||0)+1);
+  const kinds=Object.keys(KL.soort).filter(k=>cnt[k]);
+  let sel=opt.sel&&cnt[opt.sel]?opt.sel:"";
+  const L=all.filter(o=>!sel||o.k===sel);
+  const hard=L.filter(o=>o.n>=minN&&o.f>0).sort((a,b)=>b.f/b.n-a.f/a.n||b.n-a.n).slice(0,opt.top||15);
+  const good=L.filter(o=>o.n>=Math.max(minN,3)&&o.f===0||o.n>=4&&o.f/o.n<=.1).sort((a,b)=>b.n-a.n).slice(0,opt.goodTop||10);
+  const row=(o,bad)=>{ const p=Math.round(o.f/o.n*100); const stu=[...o.st].sort((a,b)=>b[1]-a[1]).map(([u,n])=>u+(n>1?" ("+n+"×)":""));
+    return `<details style="margin:.2rem 0"><summary style="font-weight:400"><span class="small">${esc(o.k)}</span> ${esc(o.t)} <span class="${bad?"low":"hi"}" style="white-space:nowrap">${bad?`${o.f} van ${o.n} fout`:`${o.n}× goed`}</span></summary><div class="small" style="padding:.3rem 0 .5rem .8rem">${bad?`${p}% fout · geoefend in ${[...o.ex].map(KL.nm).map(esc).join(", ")}${!who&&stu.length?`<br>Fout bij: ${esc(stu.join(", "))}`:""}`:`Geoefend in ${[...o.ex].map(KL.nm).map(esc).join(", ")}`}</div></details>`; };
+  return {kinds,cnt,sel,html:`<div class="tabs">${[""].concat(kinds).map(k=>`<button class="btn ghost" data-inz="${k}" aria-pressed="${sel===k}">${k?KL.soort[k]:"Alles"}${k?` (${cnt[k]})`:""}</button>`).join("")}</div>
+    <h3 style="margin-top:.4rem">${who?"Hier heeft deze leerling moeite mee":"Extra aandacht in de klas"}</h3>${hard.length?hard.map(o=>row(o,1)).join(""):`<p class="small">Nog geen vragen die vaak fout gaan.${minN>1?" Er zijn minstens "+minN+" antwoorden per vraag nodig.":""}</p>`}
+    <h3>${who?"Dit gaat goed":"Dit gaat goed in de klas"}</h3>${good.length?good.map(o=>row(o,0)).join(""):`<p class="small">Nog te weinig gegevens.</p>`}`}; };
+KL.inzBind=(box,R,opt,redraw)=>{ box.querySelectorAll("[data-inz]").forEach(b=>b.onclick=()=>{ opt.sel=b.dataset.inz; redraw(); }); };
+/* detailscherm van een leerling */
+KL.leerling=async function(cid,D,sid){ const st=(D.students||[]).find(x=>x.id===sid); if(!st) return KL.klas(cid,"leerling");
+  const R=(D.results||[]).filter(r=>r.username===st.username), sc=r=>r.max>0, ok=r=>r.score>=r.max;
+  const tot=R.filter(sc), good=tot.filter(ok).length, pct=tot.length?Math.round(good/tot.length*100):null;
+  const day=r=>String(r.datum||"").slice(0,10), days=[...new Set(R.map(day))].filter(Boolean).sort();
+  const pc=p=>p===null?"–":`<span class="${p<60?"low":p>=80?"hi":""}">${p}%</span> <span class="bar ${p<60?"l":""}" style="width:${Math.max(2,p*.6)}px"></span>`;
+  const grp=(a,f)=>{ const m=new Map(); a.forEach(r=>{ const k=f(r); (m.get(k)||m.set(k,[]).get(k)).push(r); }); return m; };
+  const ps=a=>{ const t=a.filter(sc); const m=t.reduce((x,r)=>x+r.max,0); return m?Math.round(t.reduce((x,r)=>x+r.score,0)/m*100):null; };
+  /* activiteit: laatste 14 dagen */
+  const cnt=new Map(R.map(day).map(d=>[d,0])); R.forEach(r=>cnt.set(day(r),(cnt.get(day(r))||0)+1));
+  const last=[]; for(let i=13;i>=0;i--){ const d=new Date(Date.now()-i*864e5), k=d.toISOString().slice(0,10); last.push([k,cnt.get(k)||0,d]); }
+  const mx=Math.max(1,...last.map(x=>x[1]));
+  const act=`<div style="display:flex;gap:3px;align-items:flex-end;height:70px;margin:.4rem 0">${last.map(([k,n,d])=>`<div title="${k}: ${n}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><div style="width:100%;height:${n?Math.max(4,Math.round(n/mx*56)):2}px;background:${n?"var(--ok)":"var(--line)"};border-radius:3px"></div><span class="small" style="font-size:.7rem">${d.getDate()}</span></div>`).join("")}</div>`;
+  const per=[...grp(R,r=>r.oefening)].map(([k,a])=>({o:k,n:a.length,p:ps(a)})).sort((a,b)=>(a.p===null)-(b.p===null)||a.p-b.p);
+  const OI={sel:"",min:1,top:12,goodTop:8,perStudent:true};
+  const recent=R.slice().sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).slice(0,25);
+  let tasks=""; try{ const C=await KL.rpc("hb_class_settings_get",{p_token:KL.tok(),p_class_id:cid}); const T=(C&&C.tasks)||[];
+    if(T.length) tasks=`<h3>Opdrachten</h3>`+T.map(t=>{ const rs=R.filter(r=>sc(r)&&(r.oefening===t.o||String(r.oefening).startsWith(t.o+"-"))&&(!t.c||String(r.datum)>=String(t.c))); const d=rs.length, p=ps(rs), done=d>=t.n&&(p||0)>=t.p;
+      return `<div class="card"><strong>${done?"✓ ":""}${esc(t.t)}</strong><br><span class="small">${d} van ${t.n} antwoorden · ${d?p+"%":"–"} goed (doel ${t.p}%)${t.d?` · uiterlijk ${KL.dl(t.d)}`:""}</span></div>`; }).join(""); }catch(e){}
+  KL.shell(`<h2>${esc(st.username)}</h2><div id="klmsg" class="note" style="display:none"></div>
+  <div class="card"><table><tbody><tr><td>Antwoorden</td><td><strong>${R.length}</strong></td></tr><tr><td>Goed</td><td>${pc(pct)}</td></tr><tr><td>Actieve dagen</td><td><strong>${days.length}</strong>${days.length?` <span class="small">(${days[0].split("-").reverse().join("-")} t/m ${days[days.length-1].split("-").reverse().join("-")})</span>`:""}</td></tr><tr><td>Laatst actief</td><td>${KL.fmt(st.last_seen)}</td></tr></tbody></table></div>
+  <h3>Laatste 14 dagen</h3>${act}
+  ${tasks}
+  <h3>Per oefening</h3>${per.length?`<table><tbody>${per.map(x=>`<tr><td>${esc(KL.nm(x.o))}</td><td>${x.n}×</td><td>${pc(x.p)}</td></tr>`).join("")}</tbody></table>`:`<p class="small">Nog geen resultaten.</p>`}
+  <div id="kinz2">${KL.inzicht(R,OI).html}</div>
+  <h3>Laatste antwoorden</h3>${recent.length?`<table><tbody>${recent.map(r=>`<tr><td class="small">${esc(String(r.datum||"").slice(5,10).split("-").reverse().join("-"))}</td><td>${esc(r.item||"")}<br><span class="small">${esc(KL.nm(r.oefening))}</span></td><td>${sc(r)?(ok(r)?'<span class="hi">✓</span>':'<span class="low">✗</span>'):esc(String(r.score))}</td></tr>`).join("")}</tbody></table>`:`<p class="small">Nog niets.</p>`}
+  <div class="row"><button class="btn ghost" id="kcsv1">Download deze leerling</button><button class="btn ghost" id="kpin1">Nieuwe code</button><button class="btn ghost" id="kdel1">Verwijderen</button></div>`,()=>KL.klas(cid,"leerling"));
+  { const box=app.querySelector("#kinz2"); const redraw=()=>{ box.innerHTML=KL.inzicht(R,OI).html; KL.inzBind(box,R,OI,redraw); }; KL.inzBind(box,R,OI,redraw); }
+  app.querySelector("#kcsv1").onclick=()=>KL.csv("Resultaten "+st.username+".csv",[["Oefening","Onderdeel","Vraag","Score","Max","Datum"],...R.map(r=>[KL.nm(r.oefening),KL.ds(r.onderdeel),r.item,r.score,r.max,r.datum])]);
+  app.querySelector("#kpin1").onclick=e=>KL.busyBtn(e.target,async()=>{ try{ const r=await KL.rpc("hb_student_pin_reset",{p_token:KL.tok(),p_student_id:sid}); KL.cards(D.name,[{username:st.username,pin:r.pin}],"Nieuwe code",()=>KL.leerling(cid,D,sid)); }catch(err){ KL.say(KL.msg(err.message),1); } });
+  app.querySelector("#kdel1").onclick=async()=>{ if(confirm("Leerling "+st.username+" en alle resultaten verwijderen?")){ try{ await KL.rpc("hb_student_remove",{p_token:KL.tok(),p_student_id:sid}); KL.klas(cid,"leerling"); }catch(err){ KL.say(KL.msg(err.message),1); } } }; };
 /* blok op het beginscherm */
 { const _h=home; home=function(){ _h.apply(this,arguments); if(document.body.classList.contains("klp")) document.body.classList.remove("klp");
     const se=KL.sess(), sec=document.createElement("section"); sec.className="section"; sec.innerHTML=`<h3 class="hcsub">Klassen</h3><div class="list"><button class="item" id="klgo"><span class="txt"><strong>${se?(se.role==="docent"?"Mijn klassen":"Ingelogd als "+esc(se.username)):"Inloggen"}</strong><span class="sub">${se?(se.role==="docent"?"Klassen en resultaten bekijken":"Je resultaten gaan naar je docent"):"Voor leerlingen en docenten"}</span></span></button></div>`;
