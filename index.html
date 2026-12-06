@@ -8582,7 +8582,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206175331"; let last=0, shown=false;
+  const BUILD="20261206175851"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12848,8 +12848,10 @@ KL.leerling=async function(cid,D,sid){ const st=(D.students||[]).find(x=>x.id===
   app.querySelector("#kdel1").onclick=async()=>{ if(confirm("Leerling "+st.username+" en alle resultaten verwijderen?")){ try{ await KL.rpc("hb_student_remove",{p_token:KL.tok(),p_student_id:sid}); KL.klas(cid,"leerling"); }catch(err){ KL.say(KL.msg(err.message),1); } } }; };
 /* blok op het beginscherm */
 { const _h=home; home=function(){ _h.apply(this,arguments); if(document.body.classList.contains("klp")) document.body.classList.remove("klp");
-    const se=KL.sess(), sec=document.createElement("section"); sec.className="section"; sec.innerHTML=`<h3 class="hcsub">Klassen</h3><div class="list"><button class="item" id="klgo"><span class="txt"><strong>${se?(se.role==="docent"?"Mijn klassen":"Ingelogd als "+esc(se.username)):"Inloggen"}</strong><span class="sub">${se?(se.role==="docent"?"Klassen en resultaten bekijken":"Je resultaten gaan naar je docent"):"Voor leerlingen en docenten"}</span></span></button></div>`;
-    const band=app.querySelector(".homeband"); if(band) app.insertBefore(sec,band); else app.appendChild(sec); sec.querySelector("#klgo").onclick=KL.menu;
+    const se=KL.sess(), sec=document.createElement("div"); sec.className="klchiprow"; sec.style.cssText="display:flex;justify-content:flex-end;margin:.7rem 0 0";
+    const lab=se?(se.role==="docent"?"Mijn klassen":esc(se.username)):"Inloggen", tip=se?(se.role==="docent"?"Klassen en resultaten bekijken":"Je resultaten gaan naar je docent"):"Inloggen voor leerlingen en docenten";
+    sec.innerHTML=`<button type="button" id="klgo" title="${tip}" aria-label="${lab}. ${tip}" style="all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;font:inherit;font-size:.88rem;font-weight:700;padding:.4rem .8rem;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/></svg>${lab}</button>`;
+    app.insertBefore(sec,app.firstChild); sec.querySelector("#klgo").onclick=KL.menu;
     if(se&&se.role==="leerling"){ const draw=()=>{ const o=app.querySelector(".kltasks"); if(o) o.remove(); const h=KL.taskHtml(); if(h){ const d=document.createElement("section"); d.className="section kltasks"; d.style.marginTop="1rem"; d.innerHTML=h; const first=app.querySelector("section.section"); app.insertBefore(d,first||null); const b=d.querySelector(".klstof"); if(b) b.onclick=()=>{ KL.applyStof(true); home(); }; KL.bindTasks(d); } }; draw(); KL.loadCfg().then(ch=>{ if(!sec.isConnected) return; if(ch) home(); else draw(); }); } }; }
 
 /* terug in de browser (pagina opnieuw geladen): ga terug naar het oefenmenu waar je was; losse oefeningen beginnen opnieuw */
