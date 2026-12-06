@@ -8569,7 +8569,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206121416"; let last=0, shown=false;
+  const BUILD="20261206121937"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12694,10 +12694,10 @@ KL.klas=async function(cid,view){ view=view||"leerling";
     const subs=(n,st)=>{ const kaTv=st.tv, kaOffNow=st.kaOff;
       const kaH=n==="tl"||!kaTv.length?"":`<details style="margin:.5rem 0"><summary>Kenmerkende aspecten kiezen (${KA.filter(k=>kaTv.includes(k.tv)&&!kaOffNow.includes(k.n)).length} van ${KA.filter(k=>kaTv.includes(k.tv)).length} aan)</summary>${kaTv.slice().sort((a,b)=>a-b).map(t=>`<p class="small" style="margin:.5rem 0 .1rem"><strong>Tijdvak ${t}</strong></p>`+KA.filter(k=>k.tv===t).map(k=>`<label style="display:block;font-weight:400;margin:.15rem 0"><input type="checkbox" data-ska="${k.n}" ${kaOffNow.includes(k.n)?"":"checked"}> ${esc(k.t)}</label>`).join("")).join("")}</details>`;
       const dvH=n==="tl"?"":st.hc.filter(id=>HCDATA[id]&&HCDATA[id].dv&&HCDATA[id].dv.length).map(id=>{ const H=HCDATA[id], off=st.dvNr.filter(x=>x.s===id&&!x.on).map(x=>x.n);
-        return `<details style="margin:.5rem 0"><summary>Deelcontexten van ${esc(H.titel)}</summary>${H.dv.map(d=>`<label style="display:block;font-weight:400;margin:.15rem 0"><input type="checkbox" data-sdv="${id}" data-n="${d.nr}" ${off.includes(d.nr)?"":"checked"}> ${d.nr}. ${esc(String(d.vraag||d.titel||"").slice(0,110))}${d.periode?` <span class="small">(${esc(d.periode)})</span>`:""}</label>`).join("")}</details>`; }).join("");
-      app.querySelector("#kstsub").innerHTML=kaH+dvH; };
+        return `<details style="margin:.5rem 0"><summary>Deelvragen van ${esc(H.titel)}</summary>${H.dv.map(d=>`<label style="display:block;font-weight:400;margin:.15rem 0"><input type="checkbox" data-sdv="${id}" data-n="${d.nr}" ${off.includes(d.nr)?"":"checked"}> ${d.nr}. ${esc(String(d.vraag||d.titel||"").slice(0,110))}${d.periode?` <span class="small">(${esc(d.periode)})</span>`:""}</label>`).join("")}</details>`; }).join("");
+      app.querySelector("#kska").innerHTML=kaH; app.querySelector("#kdv").innerHTML=dvH; };
     const drawStof=(keep)=>{ const n=app.querySelector("#ksn").value, el=app.querySelector("#kstof"); if(!n){ el.innerHTML=""; return; } const cur=keep||(n===F.niv?{tv:F.tv||[],hc:F.hc||[],kaOff:F.kaOff||[],dvNr:Object.entries(F.dv||{}).flatMap(([id,L])=>((HCDATA[id]&&HCDATA[id].dv)||[]).map(d=>({s:id,n:d.nr,on:L.includes(d.nr)})))}:{tv:[],hc:[],kaOff:[],dvNr:[]});
-      el.innerHTML=(n==="tl"?"":`<label>Tijdvakken</label><div>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<label style="display:inline-block;font-weight:400;margin:.2rem .6rem .2rem 0"><input type="checkbox" data-stv="${i}" ${cur.tv.includes(i)?"checked":""}> ${i}</label>`).join("")}</div>`)+`<label>Onderwerpen of contexten</label><div>${(HCLIST[n]||[]).filter(h=>h.id).map(h=>`<label style="display:block;font-weight:400;margin:.2rem 0"><input type="checkbox" data-shc="${h.id}" ${cur.hc.includes(h.id)?"checked":""}> ${esc(h.titel)}</label>`).join("")}</div><div id="kstsub"></div>`;
+      el.innerHTML=(n==="tl"?"":`<label>Tijdvakken</label><div>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<label style="display:inline-block;font-weight:400;margin:.2rem .6rem .2rem 0"><input type="checkbox" data-stv="${i}" ${cur.tv.includes(i)?"checked":""}> ${i}</label>`).join("")}</div><div id="kska"></div>`)+`<label>Onderwerpen of contexten</label><div>${(HCLIST[n]||[]).filter(h=>h.id).map(h=>`<label style="display:block;font-weight:400;margin:.2rem 0"><input type="checkbox" data-shc="${h.id}" ${cur.hc.includes(h.id)?"checked":""}> ${esc(h.titel)}</label>`).join("")}</div><div id="kdv"></div>`;
       subs(n,cur); el.onchange=e=>{ if(e.target.matches("[data-stv],[data-shc]")){ const st=readSt(); const keepDv=st.dvNr; subs(n,{...st,dvNr:keepDv}); } }; };
     const OFF=new Set(C.off);
     const syncOff=()=>app.querySelectorAll("[data-mo]").forEach(x=>{ if(x.checked) OFF.delete(x.dataset.mo); else OFF.add(x.dataset.mo); });
