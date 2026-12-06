@@ -2751,9 +2751,10 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
   menuScroll("home");
 }
 function startPractice(ids,tvs){ const hc=HCLIST[S.niveau]||[]; try{ tvs.forEach(t=>hbCount("onderwerp/"+S.niveau+"/tijdvak-"+t,"Tijdvak "+t+" ("+S.niveau+")")); ids.forEach(i=>hbCount("onderwerp/"+S.niveau+"/"+i,"Onderwerp "+i+" ("+S.niveau+")")); }catch(e){}
-    if(!ids.length){ S.sel=new Set(tvs); S.kaOff=new Set(); kaMenu(); return; }
-    if(tvs.length){ S.kaOff=new Set(); S.hcTvs=tvs; S.hcIds=ids; S.dvkaOpen=new Set(); S.hc=mkMix([kaPart(tvs),...ids]); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); S.dvOpen=false; }
+    if(!ids.length){ S.sel=new Set(tvs); S.kaOff=new Set(); try{ KL.stofKa(tvs); }catch(e){} kaMenu(); return; }
+    if(tvs.length){ S.kaOff=new Set(); try{ KL.stofKa(tvs); }catch(e){} S.hcTvs=tvs; S.hcIds=ids; S.dvkaOpen=new Set(); S.hc=mkMix([kaPart(tvs),...ids]); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); S.dvOpen=false; }
     else if(ids.length===1){ S.hc=HCDATA[ids[0]]; S.dvSel=new Set(S.hc.niveau==="tl"?S.hc.dv.map(d=>d.nr):[1,2,3]); } else { S.hc=mkMix(ids); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); }
+    try{ KL.stofDv(ids); }catch(e){}
     hcMenu(); }
 
 
@@ -8568,7 +8569,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206114153"; let last=0, shown=false;
+  const BUILD="20261206114753"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12586,9 +12587,14 @@ KL.cfg=(()=>{ try{ return JSON.parse(localStorage.getItem("kl-cfg")||"null"); }c
 KL.hide=()=>{ const off=KL.cfg&&KL.cfg.off; if(!off||!off.length||!KL.sess()||KL.sess().role!=="leerling") return; app.querySelectorAll(".list > [data-m]").forEach(b=>{ if(off.includes(b.dataset.m)) b.style.display="none"; }); };
 new MutationObserver(()=>KL.hide()).observe(app,{childList:true,subtree:true});
 KL.stofTxt=()=>{ const f=KL.cfg&&KL.cfg.stof; if(!f||!f.niv) return ""; const L=HCLIST[f.niv]||[], hc=(f.hc||[]).map(id=>(L.find(h=>h.id===id)||{}).titel).filter(Boolean), tv=(f.tv||[]).slice().sort((a,b)=>a-b);
-  return [f.niv.toUpperCase(),tv.length?(tv.length===1?"tijdvak ":"tijdvakken ")+tv.join(", "):"",hc.join("; ")].filter(Boolean).join(" · "); };
+  const kn=(f.kaOff||[]).length, dn=Object.keys(f.dv||{}).length; return [f.niv.toUpperCase(),tv.length?(tv.length===1?"tijdvak ":"tijdvakken ")+tv.join(", "):"",hc.join("; "),kn?"met een eigen selectie kenmerkende aspecten":"",dn?"met een eigen selectie deelcontexten":""].filter(Boolean).join(" · "); };
 KL.applyStof=force=>{ const f=KL.cfg&&KL.cfg.stof; if(!f||!f.niv||!HCLIST[f.niv]) return false; const sig=JSON.stringify(f); let old=""; try{ old=localStorage.getItem("kl-stofsig")||""; }catch(e){} if(!force&&old===sig) return false;
   try{ localStorage.setItem("kl-stofsig",sig); localStorage.setItem("niveau",f.niv); localStorage.setItem("tvSel",JSON.stringify((f.tv||[]).map(Number))); const ok=new Set(HCLIST[f.niv].map(h=>h.id).filter(Boolean)); localStorage.setItem("hcSel-"+f.niv,JSON.stringify((f.hc||[]).filter(id=>ok.has(id)))); }catch(e){} S.niveau=f.niv; return true; };
+KL.stofOn=()=>{ const se=KL.sess(), f=KL.cfg&&KL.cfg.stof; return se&&se.role==="leerling"&&f&&f.niv===S.niveau?f:null; };
+KL.stofKa=tvs=>{ const f=KL.stofOn(); if(!f||!(f.kaOff||[]).length) return; S.kaOff=new Set(f.kaOff.filter(n=>KA.some(k=>k.n===n&&tvs.includes(k.tv)))); };
+KL.stofDv=ids=>{ const f=KL.stofOn(); if(!f||!f.dv||!S.hc||!S.hc.dv) return; const H=S.hc, sel=new Set();
+  H.dv.forEach(d=>{ const src=d.src||H.id, nr=d.srcNr||d.nr, L=f.dv[src]; if(!L||L.includes(nr)) sel.add(d.nr); });
+  if(sel.size) S.dvSel=sel; };
 KL.loadCfg=async()=>{ const se=KL.sess(); if(!se||se.role!=="leerling"){ KL.cfg=null; return; }
   try{ const r=await KL.rpc("hb_student_settings",{p_token:se.token}); KL.cfg=r||{}; try{ localStorage.setItem("kl-cfg",JSON.stringify(KL.cfg)); }catch(e){} KL.hide(); return KL.applyStof(false); }catch(e){} return false; };
 KL.dl=d=>{ if(!d) return ""; const t=new Date(d+"T23:59:59"); return isNaN(t)?"":t.toLocaleDateString("nl-NL",{day:"numeric",month:"short"}); };
@@ -12678,10 +12684,17 @@ KL.klas=async function(cid,view){ view=view||"leerling";
     <label for="ktt">Titel (mag leeg)</label><input type="text" id="ktt" maxlength="80" placeholder="bijvoorbeeld Flashcards tijdvak 5"><div class="row"><button class="btn ghost" id="ktadd">Opdracht toevoegen</button></div></div>
     <div class="row"><button class="btn" id="ksave">Instellingen opslaan</button></div>`;
     KL._C=C;
-    const drawStof=()=>{ const n=app.querySelector("#ksn").value, el=app.querySelector("#kstof"); if(!n){ el.innerHTML=""; return; } const cur=n===F.niv?F:{tv:[],hc:[]};
-      el.innerHTML=`<label>Tijdvakken</label><div>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<label style="display:inline-block;font-weight:400;margin:.2rem .6rem .2rem 0"><input type="checkbox" data-stv="${i}" ${(cur.tv||[]).includes(i)?"checked":""}> ${i}</label>`).join("")}</div>
-      <label>Onderwerpen of contexten</label><div>${(HCLIST[n]||[]).filter(h=>h.id).map(h=>`<label style="display:block;font-weight:400;margin:.2rem 0"><input type="checkbox" data-shc="${h.id}" ${(cur.hc||[]).includes(h.id)?"checked":""}> ${esc(h.titel)}</label>`).join("")}</div>`; };
-    setTimeout(()=>{ const sn=app.querySelector("#ksn"); if(sn){ drawStof(); sn.onchange=drawStof; } },0);
+    const readSt=()=>({tv:[...app.querySelectorAll("[data-stv]:checked")].map(x=>+x.dataset.stv),hc:[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc),
+      kaOff:[...app.querySelectorAll("[data-ska]")].filter(x=>!x.checked).map(x=>+x.dataset.ska),dvNr:[...app.querySelectorAll("[data-sdv]")].map(x=>({s:x.dataset.sdv,n:+x.dataset.n,on:x.checked}))});
+    const subs=(n,st)=>{ const kaTv=st.tv, kaOffNow=st.kaOff;
+      const kaH=n==="tl"||!kaTv.length?"":`<details style="margin:.5rem 0"><summary>Kenmerkende aspecten kiezen (${KA.filter(k=>kaTv.includes(k.tv)&&!kaOffNow.includes(k.n)).length} van ${KA.filter(k=>kaTv.includes(k.tv)).length} aan)</summary>${kaTv.slice().sort((a,b)=>a-b).map(t=>`<p class="small" style="margin:.5rem 0 .1rem"><strong>Tijdvak ${t}</strong></p>`+KA.filter(k=>k.tv===t).map(k=>`<label style="display:block;font-weight:400;margin:.15rem 0"><input type="checkbox" data-ska="${k.n}" ${kaOffNow.includes(k.n)?"":"checked"}> ${esc(k.t)}</label>`).join("")).join("")}</details>`;
+      const dvH=n==="tl"?"":st.hc.filter(id=>HCDATA[id]&&HCDATA[id].dv&&HCDATA[id].dv.length).map(id=>{ const H=HCDATA[id], off=st.dvNr.filter(x=>x.s===id&&!x.on).map(x=>x.n);
+        return `<details style="margin:.5rem 0"><summary>Deelcontexten van ${esc(H.titel)}</summary>${H.dv.map(d=>`<label style="display:block;font-weight:400;margin:.15rem 0"><input type="checkbox" data-sdv="${id}" data-n="${d.nr}" ${off.includes(d.nr)?"":"checked"}> ${d.nr}. ${esc(String(d.vraag||d.titel||"").slice(0,110))}${d.periode?` <span class="small">(${esc(d.periode)})</span>`:""}</label>`).join("")}</details>`; }).join("");
+      app.querySelector("#kstsub").innerHTML=kaH+dvH; };
+    const drawStof=(keep)=>{ const n=app.querySelector("#ksn").value, el=app.querySelector("#kstof"); if(!n){ el.innerHTML=""; return; } const cur=keep||(n===F.niv?{tv:F.tv||[],hc:F.hc||[],kaOff:F.kaOff||[],dvNr:Object.entries(F.dv||{}).flatMap(([id,L])=>((HCDATA[id]&&HCDATA[id].dv)||[]).map(d=>({s:id,n:d.nr,on:L.includes(d.nr)})))}:{tv:[],hc:[],kaOff:[],dvNr:[]});
+      el.innerHTML=(n==="tl"?"":`<label>Tijdvakken</label><div>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<label style="display:inline-block;font-weight:400;margin:.2rem .6rem .2rem 0"><input type="checkbox" data-stv="${i}" ${cur.tv.includes(i)?"checked":""}> ${i}</label>`).join("")}</div>`)+`<label>Onderwerpen of contexten</label><div>${(HCLIST[n]||[]).filter(h=>h.id).map(h=>`<label style="display:block;font-weight:400;margin:.2rem 0"><input type="checkbox" data-shc="${h.id}" ${cur.hc.includes(h.id)?"checked":""}> ${esc(h.titel)}</label>`).join("")}</div><div id="kstsub"></div>`;
+      subs(n,cur); el.onchange=e=>{ if(e.target.matches("[data-stv],[data-shc]")){ const st=readSt(); const keepDv=st.dvNr; subs(n,{...st,dvNr:keepDv}); } }; };
+    setTimeout(()=>{ const sn=app.querySelector("#ksn"); if(sn){ drawStof(); sn.onchange=()=>drawStof(); } },0);
   } else {
     const g=[...grp(R.filter(r=>sc(r)&&r.item),r=>r.oefening+"|"+r.item)].map(([k,a])=>({o:a[0].oefening,i:a[0].item,n:a.length,f:a.filter(r=>r.score<r.max).length,l:new Set(a.map(r=>r.username)).size})).filter(x=>x.n>=3&&x.f>0).sort((a,b)=>b.f/b.n-a.f/a.n||b.n-a.n).slice(0,40);
     body=`<p class="small">Vragen die minstens 3 keer zijn gemaakt, met het hoogste percentage fout bovenaan.</p><table><thead><tr><th>Vraag</th><th>Fout</th></tr></thead><tbody>${g.map(x=>`<tr><td>${esc(x.i)}<br><span class="small">${esc(KL.nm(x.o))}</span></td><td><span class="low">${Math.round(x.f/x.n*100)}%</span><br><span class="small">${x.f} van ${x.n} · ${x.l} leerl.</span></td></tr>`).join("")||`<tr><td colspan="2">Nog te weinig gegevens.</td></tr>`}</tbody></table>`;
@@ -12691,7 +12704,9 @@ KL.klas=async function(cid,view){ view=view||"leerling";
   <div class="card"><strong>Beheer</strong><div class="row"><button class="btn ghost" id="kadd">Leerling erbij</button><button class="btn ghost" id="kcsv">Download alle resultaten</button><button class="btn ghost" id="kren">Naam wijzigen</button><button class="btn ghost" id="kdel">Klas verwijderen</button></div>
   <div id="kadds" style="display:none"><label for="kna">Aantal extra leerlingen</label><input type="number" id="kna" min="1" max="60" value="1"><div class="row"><button class="btn" id="kaddgo">Toevoegen</button></div></div></div>`,KL.klassen);
   app.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>KL.klas(cid,b.dataset.v));
-  if(view==="instel"){ const C=KL._C, save=async(msg)=>{ C.off=[...app.querySelectorAll("[data-mo]")].filter(x=>!x.checked).map(x=>x.dataset.mo); const sn=app.querySelector("#ksn"); if(sn){ if(sn.value){ C.stof={niv:sn.value,tv:[...app.querySelectorAll("[data-stv]:checked")].map(x=>+x.dataset.stv),hc:[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc)}; } else delete C.stof; } try{ await KL.rpc("hb_class_settings_set",{p_token:KL.tok(),p_class_id:cid,p_settings:C}); return true; }catch(err){ KL.say(KL.msg(err.message),1); return false; } };
+  if(view==="instel"){ const C=KL._C, save=async(msg)=>{ C.off=[...app.querySelectorAll("[data-mo]")].filter(x=>!x.checked).map(x=>x.dataset.mo); const sn=app.querySelector("#ksn"); if(sn){ if(sn.value){ const tv=[...app.querySelectorAll("[data-stv]:checked")].map(x=>+x.dataset.stv), hc=[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc); C.stof={niv:sn.value,tv,hc};
+      const ko=[...app.querySelectorAll("[data-ska]")].filter(x=>!x.checked).map(x=>+x.dataset.ska); if(ko.length) C.stof.kaOff=ko;
+      const dv={}; hc.forEach(id=>{ const all=[...app.querySelectorAll(`[data-sdv="${id}"]`)]; const on=all.filter(x=>x.checked).map(x=>+x.dataset.n); if(all.length&&on.length&&on.length<all.length) dv[id]=on; }); if(Object.keys(dv).length) C.stof.dv=dv; } else delete C.stof; } try{ await KL.rpc("hb_class_settings_set",{p_token:KL.tok(),p_class_id:cid,p_settings:C}); return true; }catch(err){ KL.say(KL.msg(err.message),1); return false; } };
     app.querySelector("#ksave").onclick=e=>KL.busyBtn(e.target,async()=>{ if(await save()) KL.say("Opgeslagen. Leerlingen zien de wijziging bij hun volgende bezoek aan het beginscherm."); });
     app.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=async()=>{ C.tasks.splice(+b.dataset.tdel,1); if(await save()) KL.klas(cid,"instel"); });
     app.querySelector("#ktadd").onclick=async()=>{ const o=app.querySelector("#kto").value, d=app.querySelector("#ktd").value.trim(); if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)) return KL.say("Schrijf de datum als jjjj-mm-dd, bijvoorbeeld 2026-12-18.",1);
