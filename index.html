@@ -2750,7 +2750,16 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
   upd();
   menuScroll("home");
 }
-function startPractice(ids,tvs){ const hc=HCLIST[S.niveau]||[]; try{ tvs.forEach(t=>hbCount("onderwerp/"+S.niveau+"/tijdvak-"+t,"Tijdvak "+t+" ("+S.niveau+")")); ids.forEach(i=>hbCount("onderwerp/"+S.niveau+"/"+i,"Onderwerp "+i+" ("+S.niveau+")")); }catch(e){}
+function startPractice(ids,tvs){ let w=false; try{ w=!KL.sess()&&!sessionStorage.getItem("kl-warned"); }catch(e){}
+  if(!w) return _startPractice(ids,tvs);
+  try{ sessionStorage.setItem("kl-warned","1"); }catch(e){}
+  const o=document.createElement("div"); o.setAttribute("role","dialog"); o.setAttribute("aria-modal","true"); o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem";
+  o.innerHTML=`<div style="background:var(--surface,#fff);color:var(--text,#111);border-radius:14px;max-width:360px;width:100%;padding:1.2rem 1.3rem;box-shadow:0 8px 30px rgba(0,0,0,.3)"><h3 style="margin:0 0 .5rem">Let op: je bent niet ingelogd</h3><p style="margin:0 0 1rem">Je voortgang wordt niet bijgehouden en je docent ziet je resultaten niet.</p><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn" id="kwgo">Toch doorgaan</button><button class="btn ghost" id="kwin">Inloggen</button></div></div>`;
+  document.body.appendChild(o); o.querySelector("#kwgo").focus();
+  o.querySelector("#kwgo").onclick=()=>{ o.remove(); _startPractice(ids,tvs); };
+  o.querySelector("#kwin").onclick=()=>{ o.remove(); try{ KL.menu(); }catch(e){ _startPractice(ids,tvs); } };
+}
+function _startPractice(ids,tvs){ const hc=HCLIST[S.niveau]||[]; try{ tvs.forEach(t=>hbCount("onderwerp/"+S.niveau+"/tijdvak-"+t,"Tijdvak "+t+" ("+S.niveau+")")); ids.forEach(i=>hbCount("onderwerp/"+S.niveau+"/"+i,"Onderwerp "+i+" ("+S.niveau+")")); }catch(e){}
     if(!ids.length){ S.sel=new Set(tvs); S.kaOff=new Set(); try{ KL.stofKa(tvs); }catch(e){} kaMenu(); return; }
     if(tvs.length){ S.kaOff=new Set(); try{ KL.stofKa(tvs); }catch(e){} S.hcTvs=tvs; S.hcIds=ids; S.dvkaOpen=new Set(); S.hc=mkMix([kaPart(tvs),...ids]); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); S.dvOpen=false; }
     else if(ids.length===1){ S.hc=HCDATA[ids[0]]; S.dvSel=new Set(S.hc.niveau==="tl"?S.hc.dv.map(d=>d.nr):[1,2,3]); } else { S.hc=mkMix(ids); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); }
@@ -8573,7 +8582,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206173647"; let last=0, shown=false;
+  const BUILD="20261206174706"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12791,7 +12800,9 @@ KL.inzBind=(box,R,opt,redraw)=>{ box.querySelectorAll("[data-inz]").forEach(b=>b
 KL.exPicker=function(C,_,cid,view){ let E=[]; try{ E=exData().qs; }catch(e){ return; } const STG=new Map(); const nv=()=>app.querySelector("#kxn").value;
   const exams=()=>[...new Set(E.filter(q=>exLvl(q)===nv()).map(q=>q.ex))].sort((a,b)=>String(b).localeCompare(String(a)));
   const upd=()=>{ app.querySelector("#kxsel").textContent=STG.size?STG.size+" vragen gekozen":"Nog geen vragen gekozen."; };
-  const drawQ=()=>{ const ex=app.querySelector("#kxe").value, L=E.filter(q=>q.ex===ex&&exLvl(q)===nv()); app.querySelector("#kxq").innerHTML=L.map(q=>{ const k=KL.exKey(q); return `<label style="display:flex;gap:.4rem;align-items:flex-start;font-weight:400;margin:.35rem 0"><input type="checkbox" data-xq="${esc(k)}" ${STG.has(k)?"checked":""}><span><strong>Vraag ${esc(exNr(q))}</strong> <span class="small">· ${q.p}p · ${esc(exType(q))}${q.tv.length?" · tijdvak "+q.tv.join(", "):""}</span><br><span class="small">${esc(KL.strip(q.q).slice(0,120))}</span></span></label>`; }).join("")||`<p class="small">Geen vragen.</p>`;
+  const drawQ=()=>{ const ex=app.querySelector("#kxe").value, L=E.filter(q=>q.ex===ex&&exLvl(q)===nv()); app.querySelector("#kxq").innerHTML=L.map(q=>{ const k=KL.exKey(q); return `<label style="display:flex;gap:.4rem;align-items:flex-start;font-weight:400;margin:.35rem 0"><input type="checkbox" data-xq="${esc(k)}" ${STG.has(k)?"checked":""}><span><strong>Vraag ${esc(exNr(q))}</strong> <span class="small">· ${q.p}p · ${esc(exType(q))}${q.tv.length?" · tijdvak "+q.tv.join(", "):""}</span><br><span class="small">${esc(KL.strip(q.q).slice(0,120))}</span></span></label><details class="tbd" data-xk="${esc(k)}" style="margin:0 0 .5rem 1.6rem"><summary>Bekijk vraag, bronnen en correctiemodel</summary><div class="tbx"></div></details>`; }).join("")||`<p class="small">Geen vragen.</p>`;
+    try{ tbCss(); }catch(e){} app.querySelectorAll("details[data-xk]").forEach(d=>d.addEventListener("toggle",()=>{ const x=d.querySelector(".tbx"); if(!d.open||x.dataset.done) return; const q=L.find(z=>KL.exKey(z)===d.dataset.xk); if(!q) return; x.dataset.done=1;
+      x.innerHTML=exCtxHtml(q,true)+exParas(q.q||[])+(q.mc?q.mc.map(o=>`<p class="exli">${esc(o.l)}. ${esc(o.t)}</p>`).join(""):"")+(q.bron||[]).map(n=>exBron(q,n,"off")).join("")+tbCvHtml(q); }));
     app.querySelectorAll("[data-xq]").forEach(b=>b.onchange=()=>{ const q=L.find(x=>KL.exKey(x)===b.dataset.xq); if(b.checked) STG.set(b.dataset.xq,{lb:KL.exLab(q),niv:nv()}); else STG.delete(b.dataset.xq); upd(); }); };
   const drawE=()=>{ app.querySelector("#kxe").innerHTML=exams().map(x=>`<option value="${esc(x)}">${esc(exLabel(x))}</option>`).join(""); drawQ(); };
   app.querySelector("#kxn").onchange=()=>{ drawE(); }; app.querySelector("#kxe").onchange=drawQ; drawE(); upd();
