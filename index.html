@@ -8569,7 +8569,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206121937"; let last=0, shown=false;
+  const BUILD="20261206122207"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12684,7 +12684,7 @@ KL.klas=async function(cid,view){ view=view||"leerling";
     <div id="kstof"></div>
     <h3 style="margin-top:1.2rem">Oefeningen aan of uit</h3><p class="small">Uitgezette oefeningen zijn verborgen voor leerlingen die ingelogd zijn. Je ziet alleen de oefeningen die bij de gekozen stof horen.</p><div id="kmodes" style="columns:2;column-gap:1rem"></div>
     <h3 style="margin-top:1.2rem">Opdrachten</h3><div id="ktasks">${C.tasks.map((t,i)=>`<div class="card"><strong>${esc(t.t)}</strong><br><span class="small">minstens ${t.n} antwoorden, ${t.p}% goed${t.d?`, uiterlijk ${KL.dl(t.d)}`:""}</span><div class="row"><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`).join("")||`<p class="small">Nog geen opdrachten.</p>`}</div>
-    <div class="card"><strong>Nieuwe opdracht</strong><label for="kto">Oefening</label><select id="kto" style="font:inherit;padding:.5rem;border-radius:8px;max-width:100%">${KL.taskTypes.map(k=>`<option value="${k}">${esc(KL.names[k])}</option>`).join("")}</select>
+    <div class="card"><strong>Nieuwe opdracht</strong><label for="kto">Oefening</label><select id="kto" style="font:inherit;padding:.5rem;border-radius:8px;max-width:100%">${KL.taskTypes.slice().sort((a,b)=>KL.names[a].localeCompare(KL.names[b],"nl",{sensitivity:"base"})).map(k=>`<option value="${k}">${esc(KL.names[k])}</option>`).join("")}</select>
     <label for="ktn">Minimaal aantal antwoorden</label><input type="number" id="ktn" min="1" max="500" value="20"><label for="ktp">Minimaal percentage goed</label><input type="number" id="ktp" min="0" max="100" value="70"><label for="ktd">Uiterste datum (mag leeg)</label><input type="text" id="ktd" placeholder="jjjj-mm-dd" maxlength="10">
     <label for="ktt">Titel (mag leeg)</label><input type="text" id="ktt" maxlength="80" placeholder="bijvoorbeeld Flashcards tijdvak 5"><div class="row"><button class="btn ghost" id="ktadd">Opdracht toevoegen</button></div></div>
     <div class="row"><button class="btn" id="ksave">Instellingen opslaan</button></div>`;
@@ -12701,7 +12701,7 @@ KL.klas=async function(cid,view){ view=view||"leerling";
       subs(n,cur); el.onchange=e=>{ if(e.target.matches("[data-stv],[data-shc]")){ const st=readSt(); const keepDv=st.dvNr; subs(n,{...st,dvNr:keepDv}); } }; };
     const OFF=new Set(C.off);
     const syncOff=()=>app.querySelectorAll("[data-mo]").forEach(x=>{ if(x.checked) OFF.delete(x.dataset.mo); else OFF.add(x.dataset.mo); });
-    const drawModes=()=>{ syncOff(); const st=readSt(), n=app.querySelector("#ksn").value; const L=KL.modesFor(n,n==="tl"?[]:st.tv,st.hc);
+    const drawModes=()=>{ syncOff(); const st=readSt(), n=app.querySelector("#ksn").value; const L=KL.modesFor(n,n==="tl"?[]:st.tv,st.hc).sort((a,b)=>a[1].localeCompare(b[1],"nl",{sensitivity:"base"}));
       app.querySelector("#kmodes").innerHTML=L.map(([m,t])=>`<label style="display:block;font-weight:400;margin:.2rem 0"><input type="checkbox" data-mo="${m}" ${OFF.has(m)?"":"checked"}> ${esc(t)}</label>`).join("")||`<p class="small">Geen oefeningen bij deze stof.</p>`; };
     KL._syncOff=()=>{ syncOff(); return [...OFF]; };
     setTimeout(()=>{ const sn=app.querySelector("#ksn"); if(sn){ drawStof(); drawModes(); sn.onchange=()=>{ drawStof(); drawModes(); }; app.querySelector("#kstof").addEventListener("change",e=>{ if(e.target.matches("[data-stv],[data-shc]")) drawModes(); }); } },0);
