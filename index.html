@@ -8568,7 +8568,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206113856"; let last=0, shown=false;
+  const BUILD="20261206114153"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12601,7 +12601,7 @@ KL.menu=function(){ const se=KL.sess();
   if(se&&se.role==="leerling"){ const n=KL.q().length;
     KL.shell(`<h2>Ingelogd</h2><p>Je bent ingelogd als <strong>${esc(se.username)}</strong>. Je resultaten worden doorgegeven aan je docent.</p>${n?`<p class="small">${n} ${n===1?"resultaat wacht":"resultaten wachten"} nog op verzenden.</p>`:""}${KL.taskHtml()}<div id="klmsg" class="note" style="display:none"></div><div class="row"><button class="btn" id="kuit">Uitloggen</button></div>`);
     app.querySelector("#kuit").onclick=async e=>{ await KL.busyBtn(e.target,KL.logout); home(); }; return; }
-  KL.shell(`<h2>Inloggen voor klassen</h2><p>Heeft je docent een klas aangemaakt? Log dan in met de gebruikersnaam en code die je kreeg. Je resultaten zijn alleen zichtbaar voor je docent.</p>
+  KL.shell(`<h2>Inloggen</h2><p>Heeft je docent een klas aangemaakt? Log dan in met de gebruikersnaam en code die je kreeg. Je resultaten zijn alleen zichtbaar voor je docent.</p>
   <div class="row"><button class="btn" id="kl1">Ik ben leerling</button><button class="btn ghost" id="kl2">Ik ben docent</button></div>
   <p class="small">HistoBoost slaat geen echte namen of e-mailadressen op. Alleen de gebruikersnaam (een bekende historische naam met cijfers), je oefenresultaten en het moment van oefenen worden bewaard, maximaal een jaar.</p>`);
   app.querySelector("#kl1").onclick=KL.leerlingLogin; app.querySelector("#kl2").onclick=KL.docentMenu; };
@@ -12706,7 +12706,7 @@ KL.klas=async function(cid,view){ view=view||"leerling";
   app.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{ if(confirm("Leerling "+b.dataset.nm+" en alle resultaten verwijderen?")){ try{ await KL.rpc("hb_student_remove",{p_token:KL.tok(),p_student_id:b.dataset.del}); KL.klas(cid,view); }catch(err){ KL.say(KL.msg(err.message),1); } } }); };
 /* blok op het beginscherm */
 { const _h=home; home=function(){ _h.apply(this,arguments); if(document.body.classList.contains("klp")) document.body.classList.remove("klp");
-    const se=KL.sess(), sec=document.createElement("section"); sec.className="section"; sec.innerHTML=`<h2>Klassen</h2><div class="list"><button class="item" id="klgo"><span class="txt"><strong>${se?(se.role==="docent"?"Mijn klassen":"Ingelogd als "+esc(se.username)):"Inloggen voor klassen"}</strong><span class="sub">${se?(se.role==="docent"?"Klassen en resultaten bekijken":"Je resultaten gaan naar je docent"):"Leerlingen en docenten met een klas"}</span></span></button></div>`;
+    const se=KL.sess(), sec=document.createElement("section"); sec.className="section"; sec.innerHTML=`<h3 class="hcsub">Klassen</h3><div class="list"><button class="item" id="klgo"><span class="txt"><strong>${se?(se.role==="docent"?"Mijn klassen":"Ingelogd als "+esc(se.username)):"Inloggen"}</strong><span class="sub">${se?(se.role==="docent"?"Klassen en resultaten bekijken":"Je resultaten gaan naar je docent"):"Voor leerlingen en docenten"}</span></span></button></div>`;
     const band=app.querySelector(".homeband"); if(band) app.insertBefore(sec,band); else app.appendChild(sec); sec.querySelector("#klgo").onclick=KL.menu;
     if(se&&se.role==="leerling"){ const draw=()=>{ const o=app.querySelector(".kltasks"); if(o) o.remove(); const h=KL.taskHtml(); if(h){ const d=document.createElement("section"); d.className="section kltasks"; d.style.marginTop="1rem"; d.innerHTML=h; const first=app.querySelector("section.section"); app.insertBefore(d,first||null); const b=d.querySelector(".klstof"); if(b) b.onclick=()=>{ KL.applyStof(true); home(); }; } }; draw(); KL.loadCfg().then(ch=>{ if(!sec.isConnected) return; if(ch) home(); else draw(); }); } }; }
 
