@@ -8582,7 +8582,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206180205"; let last=0, shown=false;
+  const BUILD="20261206180354"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12715,7 +12715,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     let C={}; try{ C=await KL.rpc("hb_class_settings_get",{p_token:KL.tok(),p_class_id:cid})||{}; }catch(err){ return KL.fail(err); }
     C.off=C.off||[]; C.tasks=C.tasks||[]; const F=C.stof||{niv:"",tv:[],hc:[]};
     body=`    <h3>Opdrachten voor de klas</h3><p class="small">Zet een oefening of examenvragen klaar voor bijvoorbeeld een week.</p><div id="ktasks">${C.tasks.map((t,i)=>`<div class="card"><strong>${esc(t.t)}</strong><br><span class="small">${t.kind==="exam"?`${t.n} examenvragen`:`minstens ${t.n} antwoorden, ${t.p}% goed`}${t.d?`, uiterlijk ${KL.dl(t.d)}`:""}</span><div class="row"><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`).join("")||`<p class="small">Nog geen opdrachten.</p>`}</div>
-    <div class="card"><strong>Nieuwe opdracht</strong><label for="kto">Oefeningen</label><select id="kto" style="font:inherit;padding:.5rem;border-radius:8px;max-width:100%">${KL.modesFor(F.niv||"",F.tv||[],F.hc||[]).slice().sort((x,y)=>x[1].localeCompare(y[1],"nl",{sensitivity:"base"})).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join("")}</select>
+    <div class="card"><strong>Nieuwe opdracht</strong><label for="kto">Oefeningen</label><select id="kto" style="font:inherit;padding:.5rem;border-radius:8px;max-width:100%">${KL.modesFor(F.niv||"",F.tv||[],F.hc||[]).filter(([k])=>k!=="exam"&&k!=="proef").sort((x,y)=>x[1].localeCompare(y[1],"nl",{sensitivity:"base"})).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join("")}</select>
     <div id="ktm"><label for="ktn">Minimaal aantal antwoorden</label><input type="number" id="ktn" min="1" max="500" value="20"><label for="ktp">Minimaal percentage goed</label><input type="number" id="ktp" min="0" max="100" value="70"></div><p class="small" id="ktnm" style="display:none">Bij deze oefening wordt de voortgang niet automatisch bijgehouden. Leerlingen zien de opdracht wel.</p><label for="ktd">Uiterste datum (mag leeg)</label><input type="text" id="ktd" placeholder="jjjj-mm-dd" maxlength="10">
     <label for="ktt">Titel (mag leeg)</label><input type="text" id="ktt" maxlength="80" placeholder="bijvoorbeeld Flashcards tijdvak 5"><div class="row"><button class="btn ghost" id="ktadd">Opdracht toevoegen</button></div></div>
     <h3 style="margin-top:1.2rem">Examenvragen</h3><p class="small">Kies vragen uit echte examens als opdracht, bijvoorbeeld voor een week.</p>
