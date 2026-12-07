@@ -7025,7 +7025,7 @@ function peDraw(){
     <div class="exq"><span class="exnr">${q.p}p ${q.pbnr||exNr(q)}${q.pbnr&&q.deel?" ("+q.deel+")":""}</span><div>${exParas(q.q)}</div></div></div>
   ${q.mc?`<p style="margin-top:1rem;font-weight:700">Kies het juiste antwoord</p>
     <div class="opts">${q.mc.map(o=>`<button type="button" class="opt exmco ${st.ans===o.l?"sel":""}" data-l="${o.l}" aria-pressed="${st.ans===o.l}"><span class="n">${o.l}</span>${esc(o.t)}</button>`).join("")}</div>`
-   :`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord</label>
+   :`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord${KL.sess()&&KL.sess().role==="leerling"?` <span style="font-weight:400;font-size:.85rem;color:var(--muted)">· je docent kan je antwoord en score zien</span>`:""}</label>
     <textarea id="ans" class="ans" rows="7" placeholder="Schrijf hier je antwoord, zoals je het op het examen zou doen.">${esc(st.ans||"")}</textarea>`}
   ${PE.hints?`<div id="hintbox" style="margin-top:.9rem"></div>`:""}
   ${PE.lock?`<div class="row" style="margin-top:1.4rem"><button class="btn" id="lnext">${i+1<list.length?"Klaar met deze vraag":"Klaar en inleveren"}</button></div><p class="peloknote">Je kunt na deze vraag niet meer terug. Is de tijd om, dan gaat het vanzelf door.</p>`:`<div class="row" style="margin-top:1.4rem">
@@ -7473,7 +7473,7 @@ function exRun(list,i){
     <div class="qcard" style="--c:var(--ink)">${q.ctx.length?`<div class="exctx">${exCtxHtml(q)}</div>`:""}
       <div class="exq"><span class="exnr">${q.p}p ${q.pbnr||exNr(q)}${q.pbnr&&q.deel?" ("+q.deel+")":""}</span><div>${exParas(q.q)}</div></div></div>
     ${EXOPT.hints?`<div id="hintbox" style="margin-top:.9rem"></div>`:""}
-    ${q.mc?exMcHtml(q,st,shown):`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord</label>
+    ${q.mc?exMcHtml(q,st,shown):`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord${KL.sess()&&KL.sess().role==="leerling"?` <span style="font-weight:400;font-size:.85rem;color:var(--muted)">· je docent kan je antwoord en score zien</span>`:""}</label>
     <textarea id="ans" class="ans" rows="6" placeholder="Schrijf hier je antwoord, zoals je het op het examen zou doen.">${esc(st.ans||"")}</textarea>
     ${shown?exCv(q,st):`<div class="row" style="margin-top:.8rem"><button class="btn ghost" id="show">Zelf nakijken</button></div>`}`}
     <div id="leerx"></div>
@@ -8666,7 +8666,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207173245"; let last=0, shown=false;
+  const BUILD="20261207173924"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12662,13 +12662,13 @@ KL.idLabel=id=>{ id=String(id==null?"":id); let m;
 KL._ex={};
 KL.exLab=q=>"Examenvraag: "+exLabel(q.ex)+", vraag "+exNr(q);
 KL.exKey=q=>q.ex+"|"+q.nr+(q.deel?"|"+q.deel:"");
-KL.exRec=(q,v)=>{ if(!v||v.score===undefined||v.score===null||!(q.cv&&q.cv.max>0)) return; const k=KL.exKey(q); if(KL._ex[k]===v.score) return; KL._ex[k]=v.score; KL.add("exam",null,v.score,q.cv.max,KL.exLab(q)); };
+KL.exRec=(q,v)=>{ if(!v||v.score===undefined||v.score===null||!(q.cv&&q.cv.max>0)) return; const k=KL.exKey(q); if(KL._ex[k]===v.score) return; KL._ex[k]=v.score; KL.add("exam",null,v.score,q.cv.max,KL.exLab(q),v.ans); };
 KL.qLab=q=>{ if(!q) return null; if(KL.idLabel(q.id)) return null; const t=KL.strip(q.q||q.ask||q.t||q.id); return (q.tag||"Vraag")+": "+t; };
-KL.add=(o,i,s,m,label)=>{ const se=KL.sess(); if(!se||se.role!=="leerling") return; if(label==null||label==="") label=KL.idLabel(i); if(label==null) label=i; i=KL.strip(label);
+KL.add=(o,i,s,m,label,a)=>{ const se=KL.sess(); if(!se||se.role!=="leerling") return; if(label==null||label==="") label=KL.idLabel(i); if(label==null) label=i; i=KL.strip(label);
   const hc=(typeof S!=="undefined"&&S.hc&&S.hc.id&&S.hc.id!=="steden")?S.hc.id:"";
   let oo=String(o); if(hc&&oo.indexOf(hc+"-")===0) oo=oo.slice(hc.length+1);
   const d=(typeof S!=="undefined"?S.niveau:"")+"/"+(hc||"algemeen");
-  const q=KL.q(); q.push({o:oo.slice(0,80),d:d.slice(0,120),i:String(i==null?"":i).slice(0,160),s:s|0,m:m|0}); KL.saveQ(q); clearTimeout(KL.t); KL.t=setTimeout(KL.flush,6000); };
+  const q=KL.q(); q.push({o:oo.slice(0,80),d:d.slice(0,120),i:String(i==null?"":i).slice(0,160),s:s|0,m:m|0,...(a&&String(a).trim()?{a:String(a).slice(0,3000)}:{})}); KL.saveQ(q); clearTimeout(KL.t); KL.t=setTimeout(KL.flush,6000); };
 KL.flush=async()=>{ const se=KL.sess(); if(!se||se.role!=="leerling"||KL.busy) return; let q=KL.q(); if(!q.length) return; KL.busy=true;
   try{ while(q.length){ const b=q.slice(0,100); const r=await KL.rpc("hb_results_add",{p_token:se.token,p_items:b}); if(r&&r.ok===false) break; q=KL.q().slice(b.length); KL.saveQ(q); } }catch(e){} KL.busy=false; };
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) KL.flush(); }); window.addEventListener("pagehide",KL.flush);
@@ -12751,6 +12751,18 @@ KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.creat
 .kl .ktk-ed label{display:block;color:var(--muted);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:.8rem 0 .15rem}
 .kl .ktk-ed input{font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:9px;background:var(--bg,transparent);color:var(--ink);width:100%;max-width:340px}
 .kl .ktk-ed .row .btn:not(.ghost){background:var(--ok);border:1px solid var(--ok);color:#06140c;font-weight:800;padding:.55rem 1.3rem;border-radius:9px}
+.kl .ktk-bar{display:inline-block;vertical-align:middle;width:7rem;height:.55rem;border-radius:5px;background:rgba(127,127,127,.25);margin-left:.7rem;overflow:hidden}
+.kl .ktk-bar i{display:block;height:100%;background:var(--ok)}
+.kl .ktk-pl{margin:.6rem 0 0}.kl .ktk-pl summary{cursor:pointer;color:var(--muted);font-size:.9rem;font-weight:700}
+.kl .ktk-pl ul{list-style:none;margin:.4rem 0 0;padding:0}
+.kl .ktk-pl li{display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.kl .ktk-pl li.ok span:last-child{color:var(--ok);font-weight:700}
+.kl .ktk-ans{margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--line)}
+.kl .kans-q{margin:1rem 0 0;padding:.8rem .9rem;border:1px solid var(--line);border-radius:12px;background:rgba(127,127,127,.06)}
+.kl .kans-q h4{margin:0 0 .2rem;font-size:1.05rem}
+.kl .kans-r{padding:.55rem 0;border-top:1px solid var(--line)}.kl .kans-r.none{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem}
+.kl .kans-h{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
+.kl .kans-a{margin-top:.3rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .kl .klnew{margin:3.2rem 0 0;padding:1.3rem 1.1rem 1.5rem;border:2px dashed var(--line);border-radius:20px;background:rgba(38,95,138,.08)}
 .kl .klnew-h{font-size:1.7rem;font-weight:800;color:var(--ink);line-height:1.2}
 .kl .klnew>p.small{margin:.3rem 0 0}
@@ -12802,9 +12814,24 @@ KL.msOs=ms=>[...new Set(ms.map(m=>KL.recKey[m]||(KL.ronKey[m]?m:"")).filter(Bool
 KL.taskMs=t=>t.ms&&t.ms.length?t.ms:(t.m?[t.m]:[]);
 KL.taskOs=t=>t.os&&t.os.length?t.os:(t.o?[t.o]:[]);
 KL.taskNm=t=>KL.taskMs(t).map(m=>KL.mnm(m)).join(", ");
+KL.taskProg=(t,D)=>{ const S=(D&&D.students)||[], R=(D&&D.results)||[], st=Date.parse(t.si||t.c||"")||0;
+  const by=new Map(S.map(x=>[x.username,{u:x.username,cnt:0,sc:0,mx:0,it:new Set()}]));
+  const ex=t.kind==="exam", ro=t.kind==="ronde", OS=KL.taskOs(t), L=new Set(t.lb||[]);
+  const match=r=>OS.some(k=>r.oefening===k||String(r.oefening).startsWith(k+"-")||String(r.oefening).endsWith("-"+k));
+  for(const r of R){ const p=by.get(r.username); if(!p) continue; if(st&&Date.parse(r.datum)<st) continue;
+    if(ex){ if(r.max>0&&L.has(r.item)) p.it.add(r.item); }
+    else if(!OS.length) continue;
+    else if(ro){ if(r.item==="Ronde afgerond"&&match(r)) p.cnt++; }
+    else if((r.max>0||r.item==="Ronde afgerond")&&match(r)){ p.cnt++; p.sc+=r.score||0; p.mx+=r.max||0; } }
+  const track=ex||ro||OS.length>0;
+  return {track,list:[...by.values()].map(p=>{ const cnt=ex?p.it.size:p.cnt, pct=p.mx>0?Math.round(p.sc/p.mx*100):0; return {u:p.u,cnt,pct,done:track&&cnt>=t.n&&(ex||ro||pct>=(t.p||0))}; })}; };
+KL.progHtml=(t,D)=>{ if(KL.taskSoon(t)) return ""; const P=KL.taskProg(t,D); if(!P.track||!P.list.length) return "";
+  const nd=P.list.filter(x=>x.done).length, tot=P.list.length, pc=Math.round(nd/tot*100);
+  const li=P.list.slice().sort((a,b)=>(a.done-b.done)||a.u.localeCompare(b.u,"nl",{numeric:true})).map(x=>`<li class="${x.done?"ok":""}"><span>${esc(x.u)}</span><span>${x.done?"klaar":`${Math.min(x.cnt,t.n)} van ${t.n}${t.kind!=="exam"&&t.kind!=="ronde"&&t.p&&x.cnt?`, ${x.pct}% goed`:""}`}</span></li>`).join("");
+  return `<dt>Klaar</dt><dd><strong>${nd} van ${tot} ${tot===1?"leerling":"leerlingen"}</strong><span class="ktk-bar"><i style="width:${pc}%"></i></span></dd></dl><details class="ktk-pl"><summary>Per leerling</summary><ul>${li}</ul></details><dl class="ktk-d" style="margin:0">`; };
 KL.stOf=t=>KL.taskSoon(t)?"soon":(t.d&&KL.ts(t.d)&&KL.ts(t.d)<Date.now()?"late":"open");
 KL.openSum=tasks=>{ if(!tasks.length) return ""; const c={open:0,soon:0,late:0}; tasks.forEach(t=>c[KL.stOf(t)]++); return `<div class="klsum"><span class="klpill open">${c.open} open</span>${c.soon?`<span class="klpill soon">${c.soon} gepland</span>`:""}${c.late?`<span class="klpill late">${c.late} verlopen</span>`:""}</div>`; };
-KL.taskCards=(tasks,OFF)=>{ const L={open:"Open",soon:"Gepland",late:"Verlopen"}, R={open:0,soon:1,late:2};
+KL.taskCards=(tasks,OFF,D)=>{ const L={open:"Open",soon:"Gepland",late:"Verlopen"}, R={open:0,soon:1,late:2};
   const a=tasks.map((t,i)=>({t,i,st:KL.stOf(t)})).sort((x,y)=>R[x.st]-R[y.st]||x.i-y.i);
   if(!a.length) return `<p class="small">Nog geen taken.</p>`;
   return a.map(({t,i,st})=>{
@@ -12812,7 +12839,7 @@ KL.taskCards=(tasks,OFF)=>{ const L={open:"Open",soon:"Gepland",late:"Verlopen"}
     const ms=t.kind==="exam"?["Examenvragen"]:KL.taskMs(t).map(m=>KL.mnm(m));
     const uit=(t.kind==="exam"?["exam"]:KL.taskMs(t)).filter(m=>OFF.has(m)).map(m=>KL.mnm(m));
     const weg=t.d&&KL.ts(t.d)&&Date.now()-KL.ts(t.d)>KL.TWEG;
-    return `<div class="ktk ${st}"><div class="ktk-h"><strong>${esc(t.t)}</strong><span class="ktk-st">${L[st]}</span></div><dl class="ktk-d"><dt>Opdracht</dt><dd>${esc(wat)}</dd>${ms.length?`<dt>Telt mee</dt><dd>${ms.map(x=>`<span class="ktk-chip">${esc(x)}</span>`).join("")}</dd>`:""}${t.s?`<dt>Open vanaf</dt><dd>${esc(KL.dl(t.s))}</dd>`:(t.c?`<dt>Telt vanaf</dt><dd>${esc(KL.dl(t.c))}</dd>`:"")}<dt>Uiterlijk</dt><dd>${t.d?esc(KL.dl(t.d)):"geen uiterste datum"}</dd></dl>${uit.length?`<p class="ktk-w">Let op: ${esc(uit.join(", "))} ${uit.length===1?"staat":"staan"} uit bij Instellingen</p>`:""}${weg?`<p class="ktk-w">Niet meer zichtbaar voor leerlingen</p>`:""}<div class="row"><button class="btn ghost" data-ted="${i}">Bewerken</button><button class="btn ghost" data-tres="${i}">Opnieuw beginnen</button><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`; }).join(""); };
+    return `<div class="ktk ${st}"><div class="ktk-h"><strong>${esc(t.t)}</strong><span class="ktk-st">${L[st]}</span></div><dl class="ktk-d"><dt>Opdracht</dt><dd>${esc(wat)}</dd>${ms.length?`<dt>Telt mee</dt><dd>${ms.map(x=>`<span class="ktk-chip">${esc(x)}</span>`).join("")}</dd>`:""}${t.s?`<dt>Open vanaf</dt><dd>${esc(KL.dl(t.s))}</dd>`:(t.c?`<dt>Telt vanaf</dt><dd>${esc(KL.dl(t.c))}</dd>`:"")}<dt>Uiterlijk</dt><dd>${t.d?esc(KL.dl(t.d)):"geen uiterste datum"}</dd>${KL.progHtml(t,D)}</dl>${uit.length?`<p class="ktk-w">Let op: ${esc(uit.join(", "))} ${uit.length===1?"staat":"staan"} uit bij Instellingen</p>`:""}${weg?`<p class="ktk-w">Niet meer zichtbaar voor leerlingen</p>`:""}<div class="row">${t.kind==="exam"?`<button class="btn ghost" data-tans="${i}">Antwoorden bekijken</button>`:""}<button class="btn ghost" data-ted="${i}">Bewerken</button><button class="btn ghost" data-tres="${i}">Opnieuw beginnen</button><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div>${t.kind==="exam"?`<div class="ktk-ans" id="tans${i}" style="display:none"></div>`:""}</div>`; }).join(""); };
 KL.vanaf=v=>{ v=String(v||"").trim(); if(!v) return {s:"",si:""}; const d=new Date(v.length>10?v:v+"T00:00"); return isNaN(d)?{s:"",si:""}:{s:v,si:d.toISOString()}; };
 KL.taskWat=t=>t.kind==="exam"?"de gekozen examenvragen":(KL.taskNm(t)||"deze oefening");
 KL.taskTypes=["flash","koppelb","koppel","begrip","galgje","tijdlijn","tm","map","gk","eend","memory","wbi","hitster","kruiswoord","lezen"];
@@ -13004,7 +13031,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     const OFF=new Set(C.off||[]);
     const MODL=KL.modesFor(F.niv||"",F.tv||[],F.hc||[]).filter(([k])=>k!=="exam"&&k!=="proef"&&!OFF.has(k)).sort((x,y)=>x[1].localeCompare(y[1],"nl",{sensitivity:"base"}));
     const MSET=new Set(MODL.map(([k])=>k)); const GRP=KL.groepen.map(([t,ms])=>[t,ms.filter(m=>MSET.has(m))]).filter(([,ms])=>ms.length>1); KL._grp=GRP; KL._tg="";
-    body=`    <section class="klopen"><h2>Openstaande taken</h2><p class="small">Bij de leerling verdwijnt een taak vijf dagen nadat hij af is of de uiterste datum voorbij is. Hier blijft hij staan voor Inzicht.</p>${KL.openSum(C.tasks)}<div id="ktasks">${KL.taskCards(C.tasks,OFF)}</div></section>
+    body=`    <section class="klopen"><h2>Openstaande taken</h2><p class="small">Bij de leerling verdwijnt een taak vijf dagen nadat hij af is of de uiterste datum voorbij is. Hier blijft hij staan voor Inzicht.</p>${KL.openSum(C.tasks)}<div id="ktasks">${KL.taskCards(C.tasks,OFF,D)}</div></section>
     <div class="klnew"><div class="klnew-h">Nieuwe taak klaarzetten</div><p class="small">Kies hieronder een oefening of examenvragen, en stel in wanneer de taak open komt en wanneer hij af moet zijn.</p>
     <section class="klsec"><h3>Oefening klaarzetten</h3><p class="small">Kies één oefening, of meer oefeningen die allemaal meetellen voor dezelfde opdracht.</p><div class="card"><label>Oefeningen die meetellen</label>
     <div class="row ktg">${GRP.map(([t],i)=>`<button type="button" class="btn ghost" data-tg="${i}">${esc(t)}</button>`).join("")}<button type="button" class="btn ghost" data-tg="all">Alles</button><button type="button" class="btn ghost" data-tg="none">Niets</button></div>
@@ -13091,6 +13118,21 @@ KL.klas=async function(cid,view){ view=view||"home";
     app.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tdel, t=C.tasks[i]; if(!t) return;
       if(!confirm("Opdracht \u201c"+t.t+"\u201d verwijderen? Leerlingen zien hem dan niet meer. Hun resultaten blijven bewaard.")) return;
       C.tasks.splice(i,1); if(await save()) KL.klas(cid,"taken"); });
+    app.querySelectorAll("[data-tans]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tans, t=C.tasks[i], box=app.querySelector("#tans"+i); if(!t||!box) return;
+      if(box.style.display===""){ box.style.display="none"; b.textContent="Antwoorden bekijken"; return; }
+      box.style.display=""; b.textContent="Antwoorden verbergen"; box.innerHTML=`<p class="small">Even laden…</p>`;
+      let rows=[]; try{ rows=await KL.rpc("hb_class_answers",{p_token:KL.tok(),p_class_id:cid,p_items:t.lb||[],p_since:t.si||t.c||null}); }catch(err){ box.innerHTML=`<p class="ktk-w">${esc(KL.msg(err.message))}</p>`; return; }
+      let E=[]; try{ E=exData().qs; }catch(e){} try{ tbCss(); }catch(e){}
+      const S=(D.students||[]).map(x=>x.username), by=new Map(); (rows||[]).forEach(r=>by.set(r.item+"\u0001"+r.username,r));
+      const qs=t.qs||[], lb=t.lb||[];
+      box.innerHTML=qs.map((k,j)=>{ const q=E.find(x=>KL.exKey(x)===k), L=lb[j]||k, got=S.map(u=>by.get(L+"\u0001"+u)).filter(Boolean);
+        const gem=got.length?(got.reduce((a,r)=>a+(r.score||0),0)/got.length):0, mx=got.length?got[0].max:(q&&q.cv?q.cv.max:0);
+        const stu=S.map(u=>{ const r=by.get(L+"\u0001"+u); if(!r) return `<div class="kans-r none"><strong>${esc(u)}</strong><span>nog niet gemaakt</span></div>`;
+          const goed=q&&q.mc&&q.cv&&q.cv.mc?` · juiste antwoord: ${esc(q.cv.mc)}`:"";
+          return `<div class="kans-r"><div class="kans-h"><strong>${esc(u)}</strong><span class="ktk-chip">zelfscore ${r.score} van ${r.max}</span></div><div class="kans-a">${r.antwoord?esc(r.antwoord):`<em>geen antwoord opgeslagen</em>`}${goed}</div></div>`; }).join("");
+        const det=q?`<details class="tbd" style="margin:.5rem 0"><summary>Bekijk vraag, bronnen en correctiemodel</summary><div class="tbx">${exCtxHtml(q,true)}${exParas(q.q||[])}${q.mc?q.mc.map(o=>`<p class="exli">${esc(o.l)}. ${esc(o.t)}</p>`).join(""):""}${(q.bron||[]).map(n=>exBron(q,n,"off")).join("")}${tbCvHtml(q)}</div></details>`:"";
+        return `<section class="kans-q"><h4>${esc(L.replace(/^Examenvraag: /,""))}</h4><p class="small" style="margin:.1rem 0">${got.length} van ${S.length} gemaakt${got.length?`, gemiddelde zelfscore ${gem.toFixed(1).replace(".",",")} van ${mx}`:""}</p>${q?`<p class="small" style="margin:.1rem 0">${esc(KL.strip(q.q).slice(0,160))}</p>`:""}${det}${stu}</section>`; }).join("")||`<p class="small">Geen vragen in deze taak.</p>`;
+      box.insertAdjacentHTML("afterbegin",`<p class="small">Je ziet het laatst opgeslagen antwoord en de zelfscore van de leerling. Van resultaten uit het verleden is alleen de score bewaard.</p>`); });
     app.querySelectorAll("[data-ted]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.ted, t=C.tasks[i]; if(!t) return; const card=b.closest(".ktk"); if(!card) return;
       const isEx=t.kind==="exam", isRo=t.kind==="ronde", isNo=!isEx&&!isRo&&KL.taskOs(t).length>0;
       const dtv=x=>!x?"":(String(x).length>10?x:x+"T23:59");
