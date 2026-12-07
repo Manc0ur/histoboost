@@ -2888,11 +2888,11 @@ function makeSortable(ol, onChange){
 }
 
 /* Volgorde-oefening: items in de goede volgorde aanleveren */
-function orderEx({title,intro,items,back,meta,nextLabel,onNext,explain,hintAll}){
+function orderEx({title,intro,items,back,meta,nextLabel,onNext,explain,hintAll,mode}){
   if(items.length<2) return leeg(title,back,"gebeurtenissen");
   let list = shuffle(items.map(x=>x.id));
   while(list.length>1 && list.every((id,i)=>id===items[i].id)) list=shuffle(list);
-  let checked=false;
+  let checked=false, rec=false;
   const byId = Object.fromEntries(items.map(x=>[x.id,x]));
   function draw(){
     const ok = list.filter((id,i)=>id===items[i].id).length, all=ok===items.length;
@@ -2917,8 +2917,8 @@ function orderEx({title,intro,items,back,meta,nextLabel,onNext,explain,hintAll})
     </div>`;
     app.querySelector("#back").onclick=back;
     if(!checked) makeSortable(app.querySelector(".order"), ids=>{list=ids; app.querySelectorAll(".orow").forEach((li,i)=>{li.querySelector(".pos").textContent=i+1;});});
-    const c=app.querySelector("#check"); if(c) c.onclick=()=>{checked=true;draw();};
-    const a=app.querySelector("#again"); if(a) a.onclick=()=>orderEx({title,intro,items,back,meta,nextLabel,onNext,explain,hintAll});
+    const c=app.querySelector("#check"); if(c) c.onclick=()=>{checked=true; if(mode&&!rec){ rec=true; try{ KL.ronde(mode); }catch(e){} } draw();};
+    const a=app.querySelector("#again"); if(a) a.onclick=()=>orderEx({title,intro,items,back,meta,nextLabel,onNext,explain,hintAll,mode});
     const f=app.querySelector("#fix"); if(f) f.onclick=()=>{checked=false;draw();};
     const n=app.querySelector("#next"); if(n) n.onclick=onNext;
   }
@@ -3759,7 +3759,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
 }
 
 function tvOrder(){
-  orderEx({title:"Tijdbalk op volgorde",intro:"Zet de tijdvakken van oud (boven) naar nieuw (onder).",
+  orderEx({mode:"order",title:"Tijdbalk op volgorde",intro:"Zet de tijdvakken van oud (boven) naar nieuw (onder).",
     items:TV.map(t=>({id:"tv"+t.n,label:t.naam,detail:`Tijdvak ${t.n}: ${t.jaren}`,c:t.n,hint:`Dit tijdvak is ook bekend als: ${t.per}.`})),back:kaMenu,
     explain:"Een handig ezelsbruggetje voor de grenzen: 3000 v.Chr., 500 en 1000, daarna elke honderd jaar (1500, 1600, 1700, 1800, 1900) en tot slot 1950. Onthoud ook dat deze indeling in tijdvakken een westers perspectief op de geschiedenis is."});
 }
@@ -4817,13 +4817,13 @@ function hcBegrip(){
 function kaTijd(){
   const all=KA_TL.filter(e=>S.sel.has(e.tv)&&kaOk(e));
   const pool=shuffle(all).slice(0,6).sort((a,b)=>a.j-b.j);
-  orderEx({title:"Chronologie",intro:"Zet de gebeurtenissen van vroeg (boven) naar laat (onder). Na controleren zie je de jaartallen.",
+  orderEx({mode:"chrono",title:"Chronologie",intro:"Zet de gebeurtenissen van vroeg (boven) naar laat (onder). Na controleren zie je de jaartallen.",
     items:pool.map(e=>({id:"j"+e.j,label:e.t,detail:fmtY(e.j),c:col(e.tv),uitleg:e.u,hint:e.h})),back:kaMenu,
     nextLabel:"Nieuwe ronde",onNext:kaTijd});
 }
 function hcTijd(){
   const H=S.hc, pool=ntDedupe(shuffle(H.tijdlijn.filter(e=>S.dvSel.has(e.dv)))).slice(0,6).sort((a,b)=>a.j-b.j);
-  orderEx({title:"Chronologie",intro:"Zet de gebeurtenissen van vroeg (boven) naar laat (onder). Na controleren zie je de jaartallen.",
+  orderEx({mode:"tijd",title:"Chronologie",intro:"Zet de gebeurtenissen van vroeg (boven) naar laat (onder). Na controleren zie je de jaartallen.",
     items:pool.map(e=>({id:"j"+e.j,label:e.t,detail:fmtY(e.j),c:e.c||H.dv[e.dv-1].c,uitleg:(H.tlx||TLX)[e.j]?.[0],hint:(H.tlx||TLX)[e.j]?.[1]})),back:hcMenu,
     nextLabel:"Nieuwe ronde",onNext:hcTijd});
 }
@@ -4832,7 +4832,7 @@ function hcTijd(){
 function ktWin(a){ const n=a.length, st=n>3?Math.floor(Math.random()*(n-2)):0; return a.slice(st,st+3).map((x,j)=>[x,st+j]); }
 function hcKeten(k){
   const H=S.hc, list=(H.ketens||[]).filter(x=>S.dvSel.has(x.dv)); if(!list.length) return leeg("Oorzaak en gevolg",hcMenu,"ketens"); const ch=list[k%list.length];
-  orderEx({title:ch.titel,meta:[ktSoort(ch),`Keten ${k%list.length+1} van ${list.length}`],
+  orderEx({mode:"keten",title:ch.titel,meta:[ktSoort(ch),`Keten ${k%list.length+1} van ${list.length}`],
     intro:ktVerloop(ch)?"Zet de gebeurtenissen in de goede volgorde: zo verliep het in de tijd.":"Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap erboven.",
     items:ktWin(ch.stappen).map(([s,i])=>({id:"s"+i,label:s,c:H.dv[ch.dv-1].c})),back:hcMenu,explain:ch.uit,hintAll:ch.stappen.length>3?undefined:ch.hint,
     nextLabel:"Volgende keten",onNext:()=>hcKeten(k+1)});
@@ -6304,7 +6304,7 @@ function kaKeten(k){
   const list=KA_KETENS.filter(x=>S.sel.has(x.tv)&&kaOk(x));
   if(!list.length) return kaMenu();
   const ch=list[k%list.length];
-  orderEx({title:ch.titel,meta:[`${ktSoort(ch)}, tijdvak ${ch.tv}`,`Keten ${k%list.length+1} van ${list.length}`],
+  orderEx({mode:"keten",title:ch.titel,meta:[`${ktSoort(ch)}, tijdvak ${ch.tv}`,`Keten ${k%list.length+1} van ${list.length}`],
     intro:ktVerloop(ch)?"Zet de gebeurtenissen in de goede volgorde: zo verliep het in de tijd.":"Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap erboven.",
     items:ktWin(ch.stappen).map(([s,i])=>({id:"s"+i,label:s,c:ch.tv})),back:kaMenu,explain:ch.uit,hintAll:ch.stappen.length>3?undefined:ch.hint,
     nextLabel:"Volgende keten",onNext:()=>kaKeten(k+1)});
@@ -8666,7 +8666,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207145032"; let last=0, shown=false;
+  const BUILD="20261207160616"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12683,7 +12683,7 @@ KL.IC={bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h
 KL.svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${KL.IC[n]}</svg>`;
 KL.ib=(n,t)=>`${KL.svg(n)}${t}`;
 KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.createElement("style"); s.id="klcss"; s.textContent=`
-.kl label{display:block;font-weight:700;margin:.8rem 0 .25rem}.kl input[type=text],.kl input[type=password],.kl input[type=number],.kl input[type=tel]{font:inherit;padding:.6rem .8rem;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;max-width:22rem}
+.kl label{display:block;font-weight:700;margin:.8rem 0 .25rem}.kl input[type=text],.kl input[type=password],.kl input[type=number],.kl input[type=tel],.kl input[type=datetime-local]{font:inherit;padding:.6rem .8rem;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%;max-width:22rem}
 .kl .row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}.kl table{border-collapse:collapse;width:100%;font-size:.95rem}.kl th,.kl td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
 .kl .low{color:var(--bad);font-weight:700}.kl .hi{color:var(--ok);font-weight:700}.kl .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;margin:.6rem 0}
 .kl .bar{display:inline-block;height:.6rem;border-radius:4px;background:var(--ok);vertical-align:middle}.kl .bar.l{background:var(--bad)}.kl .small{font-size:.88rem;color:var(--muted)}.kl details{margin:.4rem 0}.kl summary{cursor:pointer;font-weight:700}
@@ -12693,6 +12693,7 @@ KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.creat
 :root{--r0:#F4DAD2;--r1:#F7E6C8;--r2:#DFEBD8;--r3:#C9E1C6;--rn:#F1F3F6;--rt0:#7A2E12;--rt1:#6B4B10;--rt2:#2F5B2A;--rt3:#1F4A1C;--line2:#E6EAF0}
 :root[data-theme="dark"]{--r0:#44241C;--r1:#3E3319;--r2:#23361F;--r3:#1E4327;--rn:#1B2634;--rt0:#FBD5C8;--rt1:#F7E3B8;--rt2:#D4E9CC;--rt3:#CDEBCF;--line2:#223044}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--r0:#44241C;--r1:#3E3319;--r2:#23361F;--r3:#1E4327;--rn:#1B2634;--rt0:#FBD5C8;--rt1:#F7E3B8;--rt2:#D4E9CC;--rt3:#CDEBCF;--line2:#223044}}
+.kl .ktfil{margin:.5rem 0 .3rem;color:var(--muted);font-size:.9rem}
 .kl .rasbar{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .6rem;font-size:.88rem;color:var(--muted)}
 .kl .rasw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .kl table.ras{border-collapse:separate;border-spacing:0;width:100%;font-size:.85rem;margin:0}
@@ -12718,9 +12719,20 @@ KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.creat
 .kl .klq .card{background:none;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding:.9rem 0;margin:0}
 .kl .klq .card:last-of-type{border-bottom:0}
 .kl .klq label:not([style]){font-weight:400;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:1.1rem 0 .1rem}
-.kl .klq input[type=text],.kl .klq input[type=number],.kl .klq .ksel{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:.35rem 0;font:inherit;color:var(--ink);max-width:340px;width:100%}
-.kl .klq input[type=text]:focus,.kl .klq input[type=number]:focus,.kl .klq .ksel:focus{outline:none;border-bottom-color:var(--ok)}
+.kl .klq input[type=text],.kl .klq input[type=number],.kl .klq input[type=datetime-local],.kl .klq .ksel{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:.35rem 0;font:inherit;color:var(--ink);max-width:340px;width:100%}
+.kl .klq input[type=text]:focus,.kl .klq input[type=number]:focus,.kl .klq input[type=datetime-local]:focus,.kl .klq .ksel:focus{outline:none;border-bottom-color:var(--ok)}
 .kl .klq .small{max-width:52ch}
+.kl .klsec{margin:1.8rem 0 0;padding-top:1.1rem;border-top:1px solid var(--line)}
+.kl .klsec>h3{font-size:1.25rem;letter-spacing:0;text-transform:none;color:var(--ink);margin:0 0 .25rem;display:flex;align-items:center;gap:.55rem}
+.kl .klsec>h3::before{content:"";width:.3rem;height:1.15rem;background:var(--ok);border-radius:3px;flex:none}
+.kl .klsec>p.small{margin:0}
+.kl .kxf{display:grid;grid-template-columns:1fr 1fr;column-gap:1.4rem}
+.kl .kxf label:not([style]){align-self:center;margin:.6rem 0 .1rem}
+.kl .ktg{gap:.35rem;margin:.45rem 0 0}
+.kl .ktg .btn{padding:.3rem .75rem;font-size:.85rem}
+.kl .ktlist{display:grid;grid-template-columns:1fr 1fr;gap:.1rem 1.2rem;max-height:16rem;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;margin:.5rem 0 0}
+@media(max-width:620px){.kl .ktlist{grid-template-columns:1fr;max-height:13rem}}
+@media(max-width:620px){.kl .kxf{grid-template-columns:1fr}.kl .kxf label:not([style]){margin:1.1rem 0 .1rem}}
 .kl .klq .row{margin:1rem 0 .2rem}
 .kl .klq .card .btn.ghost{border:0;background:none;color:var(--muted);padding:.3rem 0;margin-right:1rem;font-size:.88rem}
 .kl .klq .card .btn.ghost:hover{color:var(--ink);text-decoration:underline}
@@ -12733,7 +12745,7 @@ KL.busyBtn=async(btn,fn)=>{ const t=btn.textContent; btn.disabled=true; btn.text
 KL.say=(m,bad)=>{ const e=app.querySelector("#klmsg"); if(e){ e.className=bad?"note":"note"; e.style.borderLeftColor=bad?"var(--bad)":"var(--ok)"; e.textContent=m; e.style.display=m?"":"none"; } };
 KL.logout=async()=>{ const se=KL.sess(); if(se){ await KL.flush(); try{ await KL.rpc("hb_logout",{p_token:se.token}); }catch(e){} } KL.setSess(null); KL.saveQ([]); KL.cfg=null; try{ localStorage.removeItem("kl-cfg"); }catch(e){} };
 
-KL.modes={flash:"Flashcards",koppelb:"Begrippen koppelen",galgje:"Galgje",fabel:"Feit of fictie",tijd:"Chronologie",chrono:"Chronologie (tijdvakken)",tijdlijn:"Tijdlijn",tl:"Tijdlijn (tijdvakken)",memory:"Memory",eend:"Vreemde Eend",kruis:"Kruiswoordpuzzel",wie:"Wie ben ik?",hitster:"Vroeger-Later",tijdmachine:"Tijdmachine",keten:"Oorzaak en gevolg",gk:"Gatenkaas",quiz:"Quiz Solo",quizteams:"Quiz Teams",klas:"Klas Quiz",bingo:"Bingo Solo",bingoklas:"Bingo Klas",pictionary:"Pictionary",verboden:"Verboden woord",dertig:"30 seconds",sudoku:"Sudoku",vbpuz:"3 x 4 puzzel",ka2tv:"In welk tijdvak?",vb2ka:"Herken het kenmerkend aspect",koppel:"Koppel aan een kenmerkend aspect",vc:"Verandering en continuïteit",denker:"Welke denker?",rechten:"Welk recht?",provincie:"Welke provincie?",stroming:"Welke stroming?",imperium:"Imperium Romanum",stadstaat:"Griekse stadstaat",gewesten:"Ken je gewesten",otoets:"Oefentoets",exam:"Examenvragen",proef:"Proefexamen"};
+KL.modes={flash:"Flashcards",koppelb:"Begrippen koppelen",galgje:"Galgje",fabel:"Feit of fictie",tijd:"Chronologie (historische context)",chrono:"Chronologie (tijdvakken)",tijdlijn:"Tijdlijn",tl:"Tijdlijn (tijdvakken)",memory:"Memory",eend:"Vreemde Eend",kruis:"Kruiswoordpuzzel",wie:"Wie ben ik?",hitster:"Vroeger-Later",tijdmachine:"Tijdmachine",keten:"Oorzaak en gevolg",gk:"Gatenkaas",quiz:"Quiz Solo",quizteams:"Quiz Teams",klas:"Klas Quiz",bingo:"Bingo Solo",bingoklas:"Bingo Klas",pictionary:"Pictionary",verboden:"Verboden woord",dertig:"30 seconds",sudoku:"Sudoku",vbpuz:"3 x 4 puzzel",ka2tv:"In welk tijdvak?",vb2ka:"Herken het kenmerkend aspect",koppel:"Koppel aan een kenmerkend aspect",vc:"Verandering en continuïteit",denker:"Welke denker?",rechten:"Welk recht?",provincie:"Welke provincie?",stroming:"Welke stroming?",imperium:"Imperium Romanum",stadstaat:"Griekse stadstaat",gewesten:"Ken je gewesten",otoets:"Oefentoets",exam:"Examenvragen",proef:"Proefexamen"};
 KL.kaModes={tl:["vbpuz","dertig","bingoklas","bingo","chrono","fabel","flash","galgje","gk","vb2ka","gewesten","klas","kruis","memory","keten","pictionary","quiz","quizteams","sudoku","tl","tijdmachine","vc","verboden","eend","hitster","wie","ka2tv"],havo:["vbpuz","dertig","bingoklas","bingo","chrono","exam","fabel","flash","galgje","gk","vb2ka","gewesten","klas","kruis","memory","keten","pictionary","proef","quiz","quizteams","sudoku","tl","tijdmachine","vc","verboden","eend","hitster","wie","ka2tv"],vwo:["vbpuz","dertig","bingoklas","bingo","chrono","exam","fabel","flash","galgje","gk","vb2ka","gewesten","klas","kruis","memory","keten","pictionary","proef","quiz","quizteams","sudoku","tl","tijdmachine","vc","verboden","eend","hitster","wie","ka2tv"]};
 KL.modesFor=(niv,tv,hc)=>{ if(!niv||(!tv.length&&!hc.length)) return Object.entries(KL.modes); const set=new Map(), lab={};
   if(tv.length&&niv!=="tl") (KL.kaModes[niv]||[]).forEach(m=>set.set(m,1));
@@ -12741,6 +12753,19 @@ KL.modesFor=(niv,tv,hc)=>{ if(!niv||(!tv.length&&!hc.length)) return Object.entr
   return [...set.keys()].filter(m=>KL.modes[m]||lab[m]).map(m=>[m,KL.modes[m]||lab[m]]); };
 KL.desc={"vbpuz": "Verdeel 12 begrippen in drie groepen van vier die bij elkaar horen.", "dertig": "Omschrijf in 30 seconden 5 woorden aan je teamgenoot en speel tegen andere teams.", "bingoklas": "Voor op het digibord: elke 10 seconden een nieuwe omschrijving, met bingokaarten in Word voor de hele klas.", "bingo": "Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Elke 10 seconden verschijnt een omschrijving.", "chrono": "Zet zes gebeurtenissen in de goede volgorde.", "exam": "Echte vragen uit de centrale examens over de gekozen stof.", "fabel": "Klopt de uitspraak? Kies goed of fout en lees de uitleg.", "flash": "Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist.", "galgje": "Raad het begrip, de persoon of de gebeurtenis letter voor letter.", "gk": "Sleep begrippen, personen, jaartallen en tijdvakken naar de juiste plek in een tekst.", "vb2ka": "Je ziet een historisch voorbeeld of een bron uit het examen en kiest het kenmerkend aspect dat erbij past.", "gewesten": "Kaartoefening over de Zeventien Nederlanden: kies of klik het genoemde gewest aan.", "klas": "Voor op het digibord: vragen met vier gekleurde antwoorden. Leerlingen steken een kaartje of hun vingers op.", "kruis": "Elke keer een nieuwe puzzel met personen, plaatsen en begrippen uit de gekozen stof.", "memory": "Zoek bij begrippen, personen en gebeurtenissen de juiste omschrijving.", "keten": "Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap ervoor.", "pictionary": "Teken het woord en laat de anderen raden. Speel met meer spelers of teams.", "proef": "Een echt examengevoel: vragen over je stof, met een timer. Je kijkt pas na het inleveren na.", "quiz": "Allerlei soorten vragen door elkaar.", "quizteams": "Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale.", "sudoku": "Zet begrippen in een schema en leg bij elke pijl uit welk verband er is.", "tl": "Sleep gebeurtenissen naar het juiste jaartal.", "tijdmachine": "Typ het jaartal van een gebeurtenis en klik de juiste plek op de kaart aan. Hoe dichterbij, hoe meer punten.", "vc": "Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen stof.", "verboden": "Omschrijf het woord zonder de verboden woorden te zeggen. Speel met meer spelers of teams.", "eend": "Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner.", "hitster": "Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!", "wie": "Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten.", "lees": "De syllabustekst per deelvraag, met de kenmerkende aspecten.", "koppelb": "Sleep de juiste omschrijving naar elk begrip.", "tijd": "Sleep gebeurtenissen in de goede volgorde.", "tijdlijn": "Sleep elke gebeurtenis naar het juiste jaartal.", "koppel": "Bij welk kenmerkend aspect past deze gebeurtenis of examenbron?", "ka2tv": "Je ziet een gebeurtenis en kiest in welk tijdvak die valt.", "denker": "Raad welke denker bij de beschrijving of uitspraak hoort.", "rechten": "Welk recht of welke vrijheid hoort bij de situatie?", "provincie": "Welke Nederlandse provincie is bedoeld? Kies of klik aan op de kaart.", "stroming": "Welke stroming past bij de beschrijving of het voorbeeld?", "imperium": "Oefening over het Romeinse Rijk.", "stadstaat": "Oefening over Griekse stadstaten.", "otoets": "Een oefentoets over de gekozen stof."};
 KL.recKey={flash:"flash",koppelb:"koppelb",galgje:"galgje",tijdlijn:"tijdlijn",tl:"katl",tijdmachine:"tm",eend:"eend",memory:"memory",wie:"wbi",hitster:"hitster",gk:"gk",kruis:"kruiswoord",koppel:"koppel"};
+KL.ronde=mo=>{ try{ KL.add(mo,"_ronde",0,0,"Ronde afgerond"); }catch(e){} };
+KL.ronKey={tijd:1,chrono:1,keten:1,order:1};
+/* groepen oefeningen die om dezelfde vaardigheid draaien: handig om in een opdracht samen te laten tellen */
+KL.groepen=[["Volgorde van tijd",["tijd","chrono","tijdlijn","tl","hitster","tijdmachine"]],
+  ["Begrippen en personen",["flash","koppelb","galgje","memory","eend","kruis","wie","gk","bingo","vbpuz","sudoku"]],
+  ["Kenmerkende aspecten",["ka2tv","vb2ka","koppel"]],
+  ["Oorzaak en gevolg",["keten","vc"]]];
+KL.msOs=ms=>[...new Set(ms.map(m=>KL.recKey[m]||(KL.ronKey[m]?m:"")).filter(Boolean))];
+KL.taskMs=t=>t.ms&&t.ms.length?t.ms:(t.m?[t.m]:[]);
+KL.taskOs=t=>t.os&&t.os.length?t.os:(t.o?[t.o]:[]);
+KL.taskNm=t=>KL.taskMs(t).map(m=>KL.modes[m]||m).join(", ");
+KL.vanaf=v=>{ v=String(v||"").trim(); if(!v) return {s:"",si:""}; const d=new Date(v.length>10?v:v+"T00:00"); return isNaN(d)?{s:"",si:""}:{s:v,si:d.toISOString()}; };
+KL.taskWat=t=>t.kind==="exam"?"de gekozen examenvragen":(KL.taskNm(t)||"deze oefening");
 KL.taskTypes=["flash","koppelb","koppel","begrip","galgje","tijdlijn","tm","map","gk","eend","memory","wbi","hitster","kruiswoord","lezen"];
 KL.cfg=(()=>{ try{ return JSON.parse(localStorage.getItem("kl-cfg")||"null"); }catch(e){ return null; } })();
 KL.hide=()=>{ const off=KL.cfg&&KL.cfg.off; if(!off||!off.length||!KL.sess()||KL.sess().role!=="leerling") return; app.querySelectorAll(".list > [data-m]").forEach(b=>{ if(off.includes(b.dataset.m)) b.style.display="none"; }); };
@@ -12756,12 +12781,58 @@ KL.stofDv=ids=>{ const f=KL.stofOn(); if(!f||!f.dv||!S.hc||!S.hc.dv) return; con
   if(sel.size) S.dvSel=sel; };
 KL.loadCfg=async()=>{ const se=KL.sess(); if(!se||se.role!=="leerling"){ KL.cfg=null; return; }
   try{ const r=await KL.rpc("hb_student_settings",{p_token:se.token}); KL.cfg=r||{}; try{ localStorage.setItem("kl-cfg",JSON.stringify(KL.cfg)); }catch(e){} KL.hide(); return KL.applyStof(false); }catch(e){} return false; };
-KL.dl=d=>{ if(!d) return ""; const t=new Date(d+"T23:59:59"); return isNaN(t)?"":t.toLocaleDateString("nl-NL",{day:"numeric",month:"short"}); };
-KL.taskHtml=()=>{ const T=((KL.cfg&&KL.cfg.tasks)||[]).slice().sort((a,b)=>(a.d||"9").localeCompare(b.d||"9")); const st=KL.stofTxt(); if(!T.length&&!st) return ""; const now=Date.now(), open=T.filter(t=>t.o===""||!(t.done>=t.n&&t.pct>=t.p)).length;
-  return `<h3 style="margin-top:0">Taken van je docent${T.length?` (${open} open)`:""}</h3>${st?`<p style="margin:.3rem 0 .6rem"><strong>Stof van je klas:</strong> ${esc(st)} <button class="btn ghost klstof" style="padding:.35rem .8rem;margin-left:.3rem">Kies deze stof</button></p>`:""}`+T.map(t=>{ const ok=t.done>=t.n&&t.pct>=t.p, late=t.d&&new Date(t.d+"T23:59:59")<now;
-    if(t.kind==="exam"){ const okx=t.done>=t.n; return `<div class="card" style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;margin:.5rem 0"><strong>${okx?"✓ ":""}${esc(t.t)}</strong><br><span style="color:var(--muted);font-size:.92rem">${t.done} van ${t.n} examenvragen gemaakt${t.done?" · "+t.pct+"% van de punten":""}${t.d?` · uiterlijk ${KL.dl(t.d)}${late&&!okx?" (verlopen)":""}`:""}</span><div style="margin-top:.5rem"><button class="btn klex" data-kx="${esc(t.c||"")}|${esc(t.t)}" style="padding:.4rem 1rem">${okx?"Nog eens bekijken":"Maak de vragen"}</button></div></div>`; }
-    if(t.o==="") return `<div class="card" style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;margin:.5rem 0"><strong>${esc(t.t)}</strong><br><span style="color:var(--muted);font-size:.92rem">Doe deze oefening${t.d?` · uiterlijk ${KL.dl(t.d)}${late?" (verlopen)":""}`:""}</span></div>`;
-    return `<div class="card" style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;margin:.5rem 0"><strong>${ok?"✓ ":""}${esc(t.t)}</strong><br><span style="color:var(--muted);font-size:.92rem">${t.done} van ${t.n} antwoorden · ${t.done?t.pct+"%":"–"} goed (doel ${t.p}%)${t.d?` · uiterlijk ${KL.dl(t.d)}${late&&!ok?" (verlopen)":""}`:""}</span></div>`; }).join(""); };
+KL.dl=d=>{ if(!d) return ""; const tm=d.length>10, t=new Date(tm?d:d+"T23:59:59"); if(isNaN(t)) return ""; return t.toLocaleDateString("nl-NL",{day:"numeric",month:"short"})+(tm?" om "+t.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):""); };
+KL.taskCss=()=>{ if(document.getElementById("kltaskcss")) return; const st=document.createElement("style"); st.id="kltaskcss"; st.textContent=`
+.kltasks{background:rgba(38,95,138,.07);border:1px solid var(--line);border-radius:14px;padding:.85rem 1rem 1rem}
+.kltasks.alldone{background:rgba(30,122,70,.11)}
+.kltasks>h3{margin-top:0}
+.kltg{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:.5rem 0;overflow:hidden}
+.kltg>summary{cursor:pointer;padding:.6rem .9rem;font-weight:700;list-style:none;display:flex;align-items:center;gap:.5rem}
+.kltg>summary::-webkit-details-marker{display:none}
+.kltg>summary::before{content:"\u25b8";display:inline-block;transition:transform .15s;color:var(--muted)}
+.kltg[open]>summary::before{transform:rotate(90deg)}
+.kltg>summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.kltg .klin{padding:0 .7rem .7rem}
+.kltg.g-klaar>summary{color:var(--ok)}
+.kltask{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:.65rem 1rem;margin:.5rem 0}
+.kltask:last-child{margin-bottom:0}
+.kltask.done{background:var(--ok-bg);border-color:var(--ok)}
+.kltask.late{background:var(--bad-bg);border-color:var(--bad)}
+.kltask.soon{opacity:.85}
+.kltask .kltt{display:block;font-weight:700}
+.kltask .klts{display:block;color:var(--muted);font-size:.92rem}
+`; document.head.appendChild(st); };
+KL.ts=x=>{ if(!x) return 0; const d=new Date(String(x).length>10?x:x+"T23:59:59"); return isNaN(d)?0:d.getTime(); };
+KL.tsS=x=>{ if(!x) return 0; const d=new Date(String(x).length>10?x:x+"T00:00"); return isNaN(d)?0:d.getTime(); };
+KL.taskDone=t=>{ if(t.kind==="exam") return t.done>=t.n; if(!KL.taskOs(t).length) return false; return t.done>=t.n&&(t.pct||0)>=(t.p||0); };
+KL.taskSoon=t=>!!t.s&&KL.tsS(t.s)>Date.now();
+/* na vijf dagen verdwijnt een taak bij de leerling: vijf dagen na het afronden of na de uiterste datum */
+KL.TWEG=5*864e5;
+KL.taskWeg=t=>{ const now=Date.now(); if(KL.taskSoon(t)) return false;
+  if(KL.taskDone(t)&&t.last){ const l=new Date(t.last).getTime(); if(!isNaN(l)&&now-l>KL.TWEG) return true; }
+  if(t.d&&KL.ts(t.d)&&now-KL.ts(t.d)>KL.TWEG) return true;
+  return false; };
+KL.taskHtml=()=>{ KL.taskCss();
+  const T=((KL.cfg&&KL.cfg.tasks)||[]).filter(t=>!KL.taskWeg(t)).sort((a,b)=>(a.d||"9").localeCompare(b.d||"9"));
+  const st=KL.stofTxt(); if(!T.length&&!st) return "";
+  const now=Date.now();
+  const soon=T.filter(KL.taskSoon), rest=T.filter(t=>!KL.taskSoon(t));
+  const klaar=rest.filter(KL.taskDone), open=rest.filter(t=>!KL.taskDone(t));
+  KL.allDone=rest.length>0&&!open.length;
+  const card=t=>{ const sn=KL.taskSoon(t), ok=!sn&&KL.taskDone(t), late=!sn&&!!t.d&&KL.ts(t.d)<now&&!ok, dn=Math.min(t.done||0,t.n);
+    const dl=t.d?` \u00b7 uiterlijk ${KL.dl(t.d)}${late?" (verlopen)":""}`:"";
+    const mee=t.kind!=="exam"&&KL.taskMs(t).length>1?`<span class="klts">Telt mee: ${esc(KL.taskNm(t))}</span>`:"";
+    let line="", btn="";
+    if(sn) line=`Staat klaar vanaf ${KL.dl(t.s)}${t.d?` \u00b7 uiterlijk ${KL.dl(t.d)}`:""}`;
+    else if(t.kind==="exam"){ line=`${dn} van ${t.n} examenvragen gemaakt${t.done?" \u00b7 "+t.pct+"% van de punten":""}${dl}`;
+      btn=`<div style="margin-top:.5rem"><button class="btn klex" data-kx="${esc(t.c||"")}|${esc(t.t)}" style="padding:.4rem 1rem">${ok?"Nog eens bekijken":"Maak de vragen"}</button></div>`; }
+    else if(t.kind==="ronde") line=`${dn} van de ${t.n} keer gedaan${dl}`;
+    else if(!KL.taskOs(t).length) line=`Doe deze oefening${dl}`;
+    else line=`${dn} van ${t.n} antwoorden${t.p||t.done?` \u00b7 ${t.done?t.pct+"%":"\u2013"} goed${t.p?` (doel ${t.p}%)`:""}`:""}${dl}`;
+    return `<div class="kltask${sn?" soon":ok?" done":late?" late":""}"><span class="kltt">${ok?"\u2713 ":""}${esc(t.t)}</span><span class="klts">${line}</span>${sn?"":mee}${btn}</div>`; };
+  const vak=(kl,lab,L,op)=>L.length?`<details class="kltg g-${kl}" ${op?"open":""}><summary>${lab} (${L.length})</summary><div class="klin">${L.map(card).join("")}</div></details>`:"";
+  return `<h3 style="margin-top:0">Taken van je docent${rest.length?` (${open.length} open)`:""}</h3>${st?`<p style="margin:.3rem 0 .6rem"><strong>Stof van je klas:</strong> ${esc(st)} <button class="btn ghost klstof" style="padding:.35rem .8rem;margin-left:.3rem">Kies deze stof</button></p>`:""}`
+    +vak("open","Nog te doen",open,true)+vak("klaar","Afgerond",klaar,false)+vak("soon","Binnenkort",soon,false); };
 KL.exStart=t=>{ let E; try{ E=exData().qs; }catch(e){ return; } const list=(t.qs||[]).map(k=>E.find(q=>KL.exKey(q)===k)).filter(Boolean); if(!list.length) return; if(t.niv) S.niveau=t.niv; try{ SYL=null; EXSCOPE=null; }catch(e){} EXRUN=new Set(); EXBACK=home; exRun(list,0); };
 KL.bindTasks=root=>{ root.querySelectorAll(".klex").forEach(b=>b.onclick=()=>{ const [c,t]=b.dataset.kx.split("|"); const T=((KL.cfg&&KL.cfg.tasks)||[]).find(x=>x.kind==="exam"&&(x.c||"")===c&&x.t===t); if(T) KL.exStart(T); }); };
 /* hoofdscherm van dit onderdeel */
@@ -12818,7 +12889,22 @@ KL.cards=function(naam,studs,titel,back){ document.body.classList.add("klp");
 KL.klas=async function(cid,view){ view=view||"home";
   KL.shell(`<h2>Klas</h2><p id="klbody">Laden…</p>`,KL.klassen);
   let D; try{ D=await KL.rpc("hb_class_results",{p_token:KL.tok(),p_class_id:cid}); }catch(err){ return KL.fail(err); }
-  const R=D.results||[], Sx=D.students||[];
+  const Sx=D.students||[];
+  let CS=null; if(view!=="home"){ try{ CS=await KL.rpc("hb_class_settings_get",{p_token:KL.tok(),p_class_id:cid})||{}; }catch(err){ return KL.fail(err); } }
+  const TASKS=(CS&&CS.tasks)||[];
+  /* bij Inzicht kun je op een opdracht filteren: alleen de oefeningen van die opdracht, en alleen van na het klaarzetten */
+  const INZ=["raster","lastig","leerling","oefening"].includes(view);
+  let TSEL=(KL._tsel&&KL._tsel.cid===cid)?KL._tsel.i:"";
+  if(TSEL!==""&&!TASKS[TSEL]) TSEL="";
+  const TASK=TSEL===""?null:TASKS[TSEL];
+  const inTask=t=>{ const c=t.c||"";
+    if(t.kind==="exam"){ const L=new Set(t.lb||[]); return r=>L.has(r.item)&&(!c||String(r.datum)>=String(c)); }
+    const OS=KL.taskOs(t); if(!OS.length) return ()=>true;
+    return r=>OS.some(k=>r.oefening===k||String(r.oefening).startsWith(k+"-")||String(r.oefening).endsWith("-"+k))&&(!c||String(r.datum)>=String(c)); };
+  let PSEL=(KL._psel&&KL._psel.cid===cid)?String(KL._psel.p||""):"";
+  const PFROM=PSEL==="7"?Date.now()-7*864e5:PSEL==="30"?Date.now()-30*864e5:0;
+  const RALL=D.results||[];
+  let R=RALL; if(INZ){ if(TASK) R=R.filter(inTask(TASK)); if(PFROM) R=R.filter(r=>{ const x=new Date(r.datum).getTime(); return !isNaN(x)&&x>=PFROM; }); }
   const sc=r=>r.max>0, pct=a=>{ const t=a.filter(sc); const m=t.reduce((x,r)=>x+r.max,0); return m?Math.round(t.reduce((x,r)=>x+r.score,0)/m*100):null; };
   const pc=p=>p===null?"–":`<span class="${p<60?"low":p>=80?"hi":""}">${p}%</span> <span class="bar ${p<60?"l":""}" style="width:${Math.max(2,p*.6)}px"></span>`;
   const grp=(a,f)=>{ const m=new Map(); a.forEach(r=>{ const k=f(r); (m.get(k)||m.set(k,[]).get(k)).push(r); }); return m; };
@@ -12860,21 +12946,32 @@ KL.klas=async function(cid,view){ view=view||"home";
     body=`<h3>Per soort oefening</h3><table><thead><tr><th>Oefening</th><th>Leerl.</th><th>Antw.</th><th>Goed</th></tr></thead><tbody>${o.map(x=>`<tr><td>${esc(KL.nm(x.o))}</td><td>${x.l}</td><td>${x.n}</td><td>${pc(x.p)}</td></tr>`).join("")||`<tr><td colspan="4">Nog geen resultaten.</td></tr>`}</tbody></table>
     <h3>Per onderdeel (zwakste eerst)</h3><table><tbody>${g.map(x=>`<tr><td>${esc(KL.nm(x.o))}<br><span class="small">${esc(KL.ds(x.d))}</span></td><td>${x.l} leerl.</td><td>${pc(x.p)}</td></tr>`).join("")}</tbody></table>`;
   } else if(view==="taken"){
-    let C={}; try{ C=await KL.rpc("hb_class_settings_get",{p_token:KL.tok(),p_class_id:cid})||{}; }catch(err){ return KL.fail(err); }
+    const C=CS||{};
     C.off=C.off||[]; C.tasks=C.tasks||[]; const F=C.stof||{niv:"",tv:[],hc:[]};
-    body=`    <h3>Opdrachten voor de klas</h3><p class="small">Zet een oefening of examenvragen klaar voor bijvoorbeeld een week.</p><div id="ktasks">${C.tasks.map((t,i)=>`<div class="card"><strong>${esc(t.t)}</strong><br><span class="small">${t.kind==="exam"?`${t.n} examenvragen`:`minstens ${t.n} antwoorden, ${t.p}% goed`}${t.d?`, uiterlijk ${KL.dl(t.d)}`:""}</span><div class="row"><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`).join("")||`<p class="small">Nog geen opdrachten.</p>`}</div>
-    <div class="card"><strong>Nieuwe opdracht</strong><label for="kto">Oefeningen</label><select id="kto" class="ksel">${KL.modesFor(F.niv||"",F.tv||[],F.hc||[]).filter(([k])=>k!=="exam"&&k!=="proef").sort((x,y)=>x[1].localeCompare(y[1],"nl",{sensitivity:"base"})).map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join("")}</select>
-    <div id="ktm"><label for="ktn">Minimaal aantal antwoorden</label><input type="number" id="ktn" min="1" max="500" value="20"><label for="ktp">Minimaal percentage goed</label><input type="number" id="ktp" min="0" max="100" value="70"></div><p class="small" id="ktnm" style="display:none">Bij deze oefening wordt de voortgang niet automatisch bijgehouden. Leerlingen zien de opdracht wel.</p><label for="ktd">Uiterste datum (mag leeg)</label><input type="text" id="ktd" placeholder="jjjj-mm-dd" maxlength="10">
-    <label for="ktt">Titel (mag leeg)</label><input type="text" id="ktt" maxlength="80" placeholder="bijvoorbeeld Flashcards tijdvak 5"><div class="row"><button class="btn ghost" id="ktadd">Opdracht toevoegen</button></div></div>
-    <h3 style="margin-top:1.2rem">Examenvragen</h3><p class="small">Kies vragen uit echte examens als opdracht, bijvoorbeeld voor een week.</p>
-    <div class="card"><label for="kxn">Niveau</label><select id="kxn" class="ksel">${[["havo","HAVO"],["vwo","VWO"],["tl","GL/TL"]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>
-    <label for="kxe">Examen</label><select id="kxe" class="ksel"></select><div id="kxq" style="margin:.5rem 0"></div>
+    const MODL=KL.modesFor(F.niv||"",F.tv||[],F.hc||[]).filter(([k])=>k!=="exam"&&k!=="proef").sort((x,y)=>x[1].localeCompare(y[1],"nl",{sensitivity:"base"}));
+    const MSET=new Set(MODL.map(([k])=>k)); const GRP=KL.groepen.map(([t,ms])=>[t,ms.filter(m=>MSET.has(m))]).filter(([,ms])=>ms.length>1); KL._grp=GRP; KL._tg="";
+    body=`    <h3>Opdrachten voor de klas</h3><p class="small">Zet een oefening of examenvragen klaar voor bijvoorbeeld een week. Bij de leerling verdwijnt een opdracht vijf dagen nadat hij af is of de uiterste datum voorbij is; hier blijft hij staan voor Inzicht.</p><div id="ktasks">${C.tasks.map((t,i)=>`<div class="card"><strong>${esc(t.t)}</strong><br><span class="small">${t.kind==="exam"?`${t.n} examenvragen`:t.kind==="ronde"?`${t.n}\u00d7 maken`:KL.taskOs(t).length?`minstens ${t.n} antwoorden${t.p?`, ${t.p}% goed`:""}`:"geen telling"}${t.d?`, uiterlijk ${KL.dl(t.d)}`:""}${t.kind!=="exam"&&KL.taskMs(t).length>1?`<br>Telt mee: ${esc(KL.taskNm(t))}`:""}${t.s?`<br>Komt open op ${esc(KL.dl(t.s))} en telt vanaf dan`:(t.c?`<br>Telt vanaf ${esc(KL.dl(t.c))}`:"")}${t.d&&KL.ts(t.d)&&Date.now()-KL.ts(t.d)>KL.TWEG?`<br>Niet meer zichtbaar voor leerlingen`:""}</span><div class="row"><button class="btn ghost" data-tres="${i}">Opnieuw beginnen</button><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`).join("")||`<p class="small">Nog geen opdrachten.</p>`}</div>
+    <section class="klsec"><h3>Oefening klaarzetten</h3><p class="small">Kies één oefening, of meer oefeningen die allemaal meetellen voor dezelfde opdracht.</p><div class="card"><label>Oefeningen die meetellen</label>
+    <div class="row ktg">${GRP.map(([t],i)=>`<button type="button" class="btn ghost" data-tg="${i}">${esc(t)}</button>`).join("")}<button type="button" class="btn ghost" data-tg="all">Alles</button><button type="button" class="btn ghost" data-tg="none">Niets</button></div>
+    <div class="ktlist">${MODL.map(([k,t])=>`<label style="display:flex;gap:.45rem;align-items:flex-start;font-weight:400;margin:.15rem 0"><input type="checkbox" data-tm="${k}" style="width:auto;margin-top:.25rem"><span>${esc(t)}</span></label>`).join("")||`<span class="small">Geen oefeningen bij deze stof.</span>`}</div>
+    <p class="small" id="ktsel" style="margin:.55rem 0 0">Nog geen oefening gekozen.</p>
+    <div id="ktm"><label for="ktn">Minimaal aantal antwoorden</label><input type="number" id="ktn" min="1" max="500" value="20"><label for="ktp">Minimaal percentage goed</label><input type="number" id="ktp" min="0" max="100" value="70"></div><div id="ktr" style="display:none"><label for="ktrn">Hoe vaak moet een leerling dit maken?</label><input type="number" id="ktrn" min="1" max="50" value="3"></div><p class="small" id="ktnm" style="display:none">Bij deze oefening wordt de voortgang niet automatisch bijgehouden. Leerlingen zien de opdracht wel.</p><label for="kts">Zichtbaar vanaf (mag leeg)</label><input type="datetime-local" id="kts" step="60"><label for="ktd">Uiterste datum en tijd (mag leeg)</label><input type="datetime-local" id="ktd" step="60">
+    <label for="ktt">Titel (mag leeg)</label><input type="text" id="ktt" maxlength="80" placeholder="bijvoorbeeld Flashcards tijdvak 5"><div class="row"><button class="btn ghost" id="ktadd">Opdracht toevoegen</button></div></div></section>
+    <section class="klsec"><h3>Examenvragen klaarzetten</h3><p class="small">Kies vragen uit echte examens, bijvoorbeeld voor een week.</p>
+    <div class="card"><div class="kxf"><label for="kxn">Niveau</label><select id="kxn" class="ksel">${[["havo","HAVO"],["vwo","VWO"],["tl","GL/TL"]].map(([v,t])=>`<option value="${v}" ${F.niv===v?"selected":""}>${t}</option>`).join("")}</select>
+    <label for="kxe">Examen</label><select id="kxe" class="ksel"></select>
+    <label for="kxv">Soort vraag</label><select id="kxv" class="ksel"></select>
+    <label for="kxp">Aantal punten</label><select id="kxp" class="ksel">${[["","Alle"],["1","1 punt"],["2","2 punten"],["3","3 punten"],["4","4 punten of meer"]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>
+    <label for="kxs">Sorteren</label><select id="kxs" class="ksel">${KL.exSorts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>
+    <label for="kxz">Zoeken in de vraag</label><input type="text" id="kxz" maxlength="40" placeholder="bijvoorbeeld Napoleon"></div>
+    ${F.niv?`<label for="kxstof" style="display:flex;gap:.45rem;align-items:flex-start;font-weight:400;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--ink);margin:1rem 0 0"><input type="checkbox" id="kxstof" checked style="width:auto;margin-top:.2rem"><span>Alleen vragen die bij de stof van de klas passen</span></label>`:`<p class="small" style="margin:1rem 0 0">Stel bij Instellingen de stof van de klas in, dan kun je hier ook op die stof filteren.</p>`}
+    <p class="small" id="kxcnt" style="margin:.6rem 0 0"></p><div id="kxq" style="margin:.5rem 0"></div>
     <p class="small" id="kxsel"></p><label for="kxt">Titel (mag leeg)</label><input type="text" id="kxt" maxlength="80" placeholder="bijvoorbeeld Examenvragen week 3">
-    <label for="kxd">Uiterste datum (mag leeg)</label><input type="text" id="kxd" placeholder="jjjj-mm-dd" maxlength="10"><div class="row"><button class="btn ghost" id="kxadd">Examenopdracht toevoegen</button></div></div>
+    <label for="kxst">Zichtbaar vanaf (mag leeg)</label><input type="datetime-local" id="kxst" step="60"><label for="kxd">Uiterste datum en tijd (mag leeg)</label><input type="datetime-local" id="kxd" step="60"><div class="row"><button class="btn ghost" id="kxadd">Examenopdracht toevoegen</button></div></div></section>
 `;
     KL._C=C;
   } else if(view==="instel"){
-    let C={}; try{ C=await KL.rpc("hb_class_settings_get",{p_token:KL.tok(),p_class_id:cid})||{}; }catch(err){ return KL.fail(err); }
+    const C=CS||{};
     C.off=C.off||[]; C.tasks=C.tasks||[]; const today=new Date().toISOString().slice(0,10);
     const F=C.stof||{niv:"havo",tv:[],hc:[]};
     body=`<h3>Stof van de klas</h3><p class="small">Ingelogde leerlingen krijgen deze stof automatisch geselecteerd en zien bovenaan wat de stof van de klas is. Ze kunnen zelf nog wijzigen.</p>
@@ -12906,28 +13003,59 @@ KL.klas=async function(cid,view){ view=view||"home";
     const O=KL._inz=(KL._inz&&KL._inz.cid===cid)?KL._inz:{cid,sel:"",min:2}; body=`<div id="kinz">${KL.inzicht(R,O).html}</div>`;
   }
   KL.shell(`<h2>${esc(D.name)}</h2><p class="small">${Sx.length} leerlingen · ${R.length} resultaten</p><div id="klmsg" class="note" style="display:none"></div>
-  ${["raster","lastig","leerling","oefening"].includes(view)?`<div class="tabs">${[["raster","Raster"],["lastig","Wat is lastig"],["leerling","Per leerling"],["oefening","Per oefening"]].map(([k,t])=>`<button class="btn ghost" data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join("")}</div>`:""}${["taken","instel"].includes(view)?`<div class="klq">${body}</div>`:body}
+  ${INZ?`<div class="ktfil">${TASKS.length?`<label for="kftask" style="display:inline;font-weight:400;margin:0">Bekijk </label><select id="kftask" class="ksel" style="width:auto;font:inherit;padding:.3rem .45rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"><option value="">Alle resultaten</option>${TASKS.map((t,i)=>`<option value="${i}" ${String(TSEL)===String(i)?"selected":""}>${esc(t.t)}</option>`).join("")}</select> `:""}<label for="kfper" style="display:inline;font-weight:400;margin:0">Periode </label><select id="kfper" class="ksel" style="width:auto;font:inherit;padding:.3rem .45rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">${[["","Alles"],["7","Laatste 7 dagen"],["30","Laatste 30 dagen"]].map(([v,l])=>`<option value="${v}" ${PSEL===v?"selected":""}>${l}</option>`).join("")}</select>${TASK||PSEL?`<p class="small" style="margin:.35rem 0 0">${[TASK?`Alleen resultaten van ${esc(KL.taskWat(TASK))}, van na ${esc(KL.dl(TASK.si||TASK.c)||"het klaarzetten")}`:"",PSEL?`Alleen de laatste ${PSEL} dagen`:""].filter(Boolean).join(". ")}.</p>`:""}</div>`:""}${["raster","lastig","leerling","oefening"].includes(view)?`<div class="tabs">${[["raster","Raster"],["lastig","Wat is lastig"],["leerling","Per leerling"],["oefening","Per oefening"]].map(([k,t])=>`<button class="btn ghost" data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join("")}</div>`:""}${["taken","instel"].includes(view)?`<div class="klq">${body}</div>`:body}
   ${view!=="home"?"":`<div class="card"><strong>Beheer</strong><div class="row"><button class="btn ghost" id="kadd">${KL.ib("plus","Leerling erbij")}</button><button class="btn ghost" id="kcsv">${KL.ib("down","Download alle resultaten")}</button><button class="btn ghost" id="kren">${KL.ib("pen","Naam wijzigen")}</button><button class="btn ghost" id="kdel">${KL.ib("trash","Klas verwijderen")}</button></div>
   <div id="kadds" style="display:none"><label for="kna">Aantal extra leerlingen</label><input type="number" id="kna" min="1" max="60" value="1"><div class="row"><button class="btn" id="kaddgo">Toevoegen</button></div></div></div>`}`,view==="home"?KL.klassen:()=>KL.klas(cid));
   app.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>KL.klas(cid,b.dataset.v));
+  { const kf=app.querySelector("#kftask"); if(kf) kf.onchange=()=>{ KL._tsel={cid,i:kf.value}; KL.klas(cid,view); };
+    const kp=app.querySelector("#kfper"); if(kp) kp.onchange=()=>{ KL._psel={cid,p:kp.value}; KL.klas(cid,view); }; }
   if(view==="lastig"){ const box=app.querySelector("#kinz"), O=KL._inz; const redraw=()=>{ box.innerHTML=KL.inzicht(R,O).html; KL.inzBind(box,R,O,redraw); }; KL.inzBind(box,R,O,redraw); }
   if(view==="taken"){ const C=KL._C; KL.exPicker(C,async()=>{ const sn=app.querySelector("#ksn"); return true; },cid,view); }
   if(view==="instel"||view==="taken"){ const C=KL._C, save=async(msg)=>{ if(view==="instel") C.off=KL._syncOff(); const sn=app.querySelector("#ksn"); if(sn){ if(sn.value){ const tv=[...app.querySelectorAll("[data-stv]:checked")].map(x=>+x.dataset.stv), hc=[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc); C.stof={niv:sn.value,tv,hc};
       const ko=[...app.querySelectorAll("[data-ska]")].filter(x=>!x.checked).map(x=>+x.dataset.ska); if(ko.length) C.stof.kaOff=ko;
       const dv={}; hc.forEach(id=>{ const all=[...app.querySelectorAll(`[data-sdv="${id}"]`)]; const on=all.filter(x=>x.checked).map(x=>+x.dataset.n); if(all.length&&on.length&&on.length<all.length) dv[id]=on; }); if(Object.keys(dv).length) C.stof.dv=dv; } else delete C.stof; } try{ await KL.rpc("hb_class_settings_set",{p_token:KL.tok(),p_class_id:cid,p_settings:C}); return true; }catch(err){ KL.say(KL.msg(err.message),1); return false; } };
     (app.querySelector("#ksave")||{}).onclick=e=>KL.busyBtn(e.target,async()=>{ if(await save()) KL.say("Opgeslagen. Leerlingen zien de wijziging bij hun volgende bezoek aan het beginscherm."); });
-    app.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=async()=>{ C.tasks.splice(+b.dataset.tdel,1); if(await save()) KL.klas(cid,"taken"); });
-    const ktsw=()=>{ const m=app.querySelector("#kto"); if(!m) return; const meas=!!KL.recKey[m.value]; app.querySelector("#ktm").style.display=meas?"":"none"; app.querySelector("#ktnm").style.display=meas?"none":""; }; if(app.querySelector("#kto")){ app.querySelector("#kto").onchange=ktsw; ktsw(); }
-    (app.querySelector("#ktadd")||{}).onclick=async()=>{ const m=app.querySelector("#kto").value, o=KL.recKey[m]||"", d=app.querySelector("#ktd").value.trim(); if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)) return KL.say("Schrijf de datum als jjjj-mm-dd, bijvoorbeeld 2026-12-18.",1);
-      const n=Math.max(1,Math.min(500,+app.querySelector("#ktn").value||20)), pp=Math.max(0,Math.min(100,+app.querySelector("#ktp").value||0)), t=app.querySelector("#ktt").value.trim()||KL.modes[m];
-      if(C.tasks.length>=20) return KL.say("Maximaal 20 opdrachten per klas.",1); C.tasks.push({t,m,o,n:o?n:0,p:o?pp:0,d,c:new Date().toISOString()}); if(await save()) KL.klas(cid,"taken"); }; }
+    app.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tdel, t=C.tasks[i]; if(!t) return;
+      if(!confirm("Opdracht \u201c"+t.t+"\u201d verwijderen? Leerlingen zien hem dan niet meer. Hun resultaten blijven bewaard.")) return;
+      C.tasks.splice(i,1); if(await save()) KL.klas(cid,"taken"); });
+    app.querySelectorAll("[data-tres]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tres, t=C.tasks[i]; if(!t) return;
+      if(!confirm("De telling van \u201c"+t.t+"\u201d opnieuw laten beginnen? Wat leerlingen tot nu toe deden, telt dan niet meer mee voor deze opdracht.")) return;
+      C.tasks[i]=Object.assign({},t,{c:new Date().toISOString()}); if(await save()) KL.klas(cid,"taken"); });
+    const ktSel=()=>[...app.querySelectorAll("[data-tm]:checked")].map(x=>x.dataset.tm);
+    const ktNm=ms=>ms.map(m=>KL.modes[m]||m).join(", ");
+    const ktTitle=ms=>KL._tg||(ms.length===1?(KL.modes[ms[0]]||ms[0]):"Oefenen ("+ms.length+" oefeningen)");
+    const ktsw=()=>{ const sel=app.querySelector("#ktsel"); if(!sel) return; const ms=ktSel();
+      const meas=ms.some(m=>KL.recKey[m]), ron=!meas&&ms.some(m=>KL.ronKey[m]), geen=ms.filter(m=>!KL.recKey[m]&&!KL.ronKey[m]).map(m=>KL.modes[m]||m);
+      sel.textContent=ms.length?(ms.length===1?"1 oefening telt mee: ":ms.length+" oefeningen tellen mee: ")+ktNm(ms):"Nog geen oefening gekozen.";
+      app.querySelector("#ktm").style.display=meas?"":"none"; app.querySelector("#ktr").style.display=ron?"":"none";
+      const nt=[]; if(geen.length) nt.push("Bij "+geen.join(" en ")+" wordt de voortgang niet bijgehouden: die telt niet mee voor het aantal, maar leerlingen zien de opdracht wel.");
+      if(meas&&ms.some(m=>!KL.recKey[m]&&KL.ronKey[m])) nt.push("E\u00e9n ronde, bijvoorbeeld bij Chronologie, telt als \u00e9\u00e9n antwoord.");
+      if(ms.length&&!meas&&!ron&&!geen.length) nt.push("Bij deze oefening wordt de voortgang niet automatisch bijgehouden. Leerlingen zien de opdracht wel.");
+      const nm=app.querySelector("#ktnm"); nm.innerHTML=nt.map(esc).join("<br>"); nm.style.display=nt.length?"":"none"; };
+    app.querySelectorAll("[data-tm]").forEach(b=>b.onchange=()=>{ KL._tg=""; ktsw(); });
+    app.querySelectorAll("[data-tg]").forEach(b=>b.onclick=()=>{ const v=b.dataset.tg, all=[...app.querySelectorAll("[data-tm]")];
+      if(v==="all"){ KL._tg=""; all.forEach(x=>x.checked=true); }
+      else if(v==="none"){ KL._tg=""; all.forEach(x=>x.checked=false); }
+      else { const g=(KL._grp||[])[+v]; if(!g) return; KL._tg=g[0]; all.forEach(x=>x.checked=g[1].includes(x.dataset.tm)); }
+      ktsw(); });
+    ktsw();
+    (app.querySelector("#ktadd")||{}).onclick=async()=>{ const ms=ktSel(); if(!ms.length) return KL.say("Kies eerst een of meer oefeningen.",1);
+      const d=app.querySelector("#ktd").value.trim(); if(d&&!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(d)) return KL.say("Kies de datum in de kalender.",1);
+      const V=KL.vanaf(app.querySelector("#kts").value); if(V.si&&d&&new Date(V.si).getTime()>KL.ts(d)) return KL.say("De opdracht komt pas open na de uiterste datum. Pas een van de twee aan.",1);
+      if(C.tasks.length>=20) return KL.say("Maximaal 20 opdrachten per klas.",1);
+      const os=KL.msOs(ms), meas=ms.some(x=>KL.recKey[x]), ron=!meas&&ms.some(x=>KL.ronKey[x]);
+      const n=Math.max(1,Math.min(500,+app.querySelector("#ktn").value||20)), pp=Math.max(0,Math.min(100,+app.querySelector("#ktp").value||0));
+      const t=app.querySelector("#ktt").value.trim()||ktTitle(ms), c=new Date().toISOString();
+      if(ron) C.tasks.push({t,ms,os,m:ms[0],o:os[0]||"",kind:"ronde",n:Math.max(1,Math.min(50,+app.querySelector("#ktrn").value||3)),p:0,d,s:V.s,si:V.si,c});
+      else C.tasks.push({t,ms,os,m:ms[0],o:os[0]||"",n:os.length?n:0,p:os.length?pp:0,d,s:V.s,si:V.si,c});
+      if(await save()) KL.klas(cid,"taken"); }; }
   (app.querySelector("#kadd")||{}).onclick=()=>{ const e=app.querySelector("#kadds"); e.style.display=e.style.display?"":"none"; };
   (app.querySelector("#kaddgo")||{}).onclick=e=>KL.busyBtn(e.target,async()=>{ try{ const r=await KL.rpc("hb_student_add",{p_token:KL.tok(),p_class_id:cid,p_count:+app.querySelector("#kna").value}); KL.cards(D.name,r.students,"Leerlingen toegevoegd",()=>KL.klas(cid,view)); }catch(err){ KL.say(KL.msg(err.message),1); } });
   (app.querySelector("#kcsv")||{}).onclick=()=>KL.csv("Resultaten "+D.name+".csv",[["Gebruikersnaam","Oefening","Onderdeel","Vraag","Score","Max","Datum"],...R.map(r=>[r.username,KL.nm(r.oefening),KL.ds(r.onderdeel),r.item,r.score,r.max,r.datum])]);
   (app.querySelector("#kren")||{}).onclick=async()=>{ const n=prompt("Nieuwe naam voor de klas",D.name); if(n&&n.trim()){ try{ await KL.rpc("hb_class_rename",{p_token:KL.tok(),p_class_id:cid,p_name:n}); KL.klas(cid,view); }catch(err){ KL.say(KL.msg(err.message),1); } } };
   (app.querySelector("#kdel")||{}).onclick=async()=>{ if(confirm("Weet je zeker dat je de klas "+D.name+" met alle leerlingen en resultaten wilt verwijderen? Dit kan niet ongedaan worden gemaakt.")){ try{ await KL.rpc("hb_class_delete",{p_token:KL.tok(),p_class_id:cid}); KL.klassen(); }catch(err){ KL.say(KL.msg(err.message),1); } } };
   const bindStu=root=>{
-  root.querySelectorAll("[data-det]").forEach(b=>b.onclick=()=>KL.leerling(cid,D,b.dataset.det));
+  root.querySelectorAll("[data-det]").forEach(b=>b.onclick=()=>KL.leerling(cid,Object.assign({},D,{results:R,resultsAll:RALL,taskName:TASK?TASK.t:""}),b.dataset.det));
   root.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>KL.busyBtn(b,async()=>{ const s=Sx.find(x=>x.id===b.dataset.pin); try{ const r=await KL.rpc("hb_student_pin_reset",{p_token:KL.tok(),p_student_id:b.dataset.pin}); KL.cards(D.name,[{username:s.username,pin:r.pin}],"Nieuwe code",()=>KL.klas(cid,view)); }catch(err){ KL.say(KL.msg(err.message),1); } }));
   root.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{ if(confirm("Leerling "+b.dataset.nm+" en alle resultaten verwijderen?")){ try{ await KL.rpc("hb_student_remove",{p_token:KL.tok(),p_student_id:b.dataset.del}); KL.klas(cid,view); }catch(err){ KL.say(KL.msg(err.message),1); } } }); };
   bindStu(app);
@@ -12956,23 +13084,55 @@ KL.inzicht=function(R,opt){ opt=opt||{}; const minN=opt.min||2, who=opt.perStude
     <h3>${who?"Dit gaat goed":"Dit gaat goed in de klas"}</h3>${good.length?good.map(o=>row(o,0)).join(""):`<p class="small">Nog te weinig gegevens.</p>`}`}; };
 KL.inzBind=(box,R,opt,redraw)=>{ box.querySelectorAll("[data-inz]").forEach(b=>b.onclick=()=>{ opt.sel=b.dataset.inz; redraw(); }); };
 
-KL.exPicker=function(C,_,cid,view){ let E=[]; try{ E=exData().qs; }catch(e){ return; } const STG=new Map(); const nv=()=>app.querySelector("#kxn").value;
-  const exams=()=>[...new Set(E.filter(q=>exLvl(q)===nv()).map(q=>q.ex))].sort((a,b)=>String(b).localeCompare(String(a)));
-  const upd=()=>{ app.querySelector("#kxsel").textContent=STG.size?STG.size+" vragen gekozen":"Nog geen vragen gekozen."; };
-  const drawQ=()=>{ const ex=app.querySelector("#kxe").value, L=E.filter(q=>q.ex===ex&&exLvl(q)===nv()); app.querySelector("#kxq").innerHTML=L.map(q=>{ const k=KL.exKey(q); return `<label style="display:flex;gap:.4rem;align-items:flex-start;font-weight:400;margin:.35rem 0"><input type="checkbox" data-xq="${esc(k)}" ${STG.has(k)?"checked":""}><span><strong>Vraag ${esc(exNr(q))}</strong> <span class="small">· ${q.p}p · ${esc(exType(q))}${q.tv.length?" · tijdvak "+q.tv.join(", "):""}</span><br><span class="small">${esc(KL.strip(q.q).slice(0,120))}</span></span></label><details class="tbd" data-xk="${esc(k)}" style="margin:0 0 .5rem 1.6rem"><summary>Bekijk vraag, bronnen en correctiemodel</summary><div class="tbx"></div></details>`; }).join("")||`<p class="small">Geen vragen.</p>`;
-    try{ tbCss(); }catch(e){} app.querySelectorAll("details[data-xk]").forEach(d=>d.addEventListener("toggle",()=>{ const x=d.querySelector(".tbx"); if(!d.open||x.dataset.done) return; const q=L.find(z=>KL.exKey(z)===d.dataset.xk); if(!q) return; x.dataset.done=1;
+KL.exFit=(q,F)=>{ if(!F||!F.niv) return true; const tv=F.tv||[], hc=F.hc||[];
+  if(!tv.length&&!hc.length) return true;
+  if(hc.length&&(q.hc||[]).some(h=>{ if(!hc.includes(h)) return false; const sel=(F.dv||{})[h]; if(!sel||!sel.length) return true; let d; try{ d=exDvOf(q,h); }catch(e){ return true; } return sel.some(x=>d.has(x)); })) return true;
+  if(hc.includes("_door")&&q.sec==="Door de tijd heen") return true;
+  if(tv.length){ let t=[]; try{ t=tbTvs(q); }catch(e){} 
+    /* een chronologievraag past alleen als alle tijdvakken erin bij de stof horen */
+    if(t.length){ const chr=exType(q)==="Chronologie"||q.sec==="Door de tijd heen"; if(chr?t.every(x=>tv.includes(x)):t.some(x=>tv.includes(x))) return true; } }
+  return false; };
+KL.exSorts=[["jaar","Examenjaar: nieuwste eerst"],["jaaro","Examenjaar: oudste eerst"],["ptsh","Punten: meeste eerst"],["ptsl","Punten: minste eerst"],["type","Soort vraag"]];
+KL.exSort=(L,m)=>{ const b=L.slice().sort(tbSort), ix=new Map(b.map((q,i)=>[q,i])), st=(x,y)=>ix.get(x)-ix.get(y);
+  if(m==="jaaro") return L.slice().sort((x,y)=>{ const a=tbExNum(x.ex), c=tbExNum(y.ex); return a[0]-c[0]||a[1]-c[1]||x.nr-y.nr; });
+  if(m==="ptsh") return L.slice().sort((x,y)=>y.cv.max-x.cv.max||st(x,y));
+  if(m==="ptsl") return L.slice().sort((x,y)=>x.cv.max-y.cv.max||st(x,y));
+  if(m==="type") return L.slice().sort((x,y)=>exType(x).localeCompare(exType(y),"nl")||st(x,y));
+  return b; };
+KL.exPicker=function(C,_,cid,view){ let E=[]; try{ E=exData().qs.filter(q=>!q.own); }catch(e){ return; }
+  const STG=new Map(), F=(C&&C.stof)||null, X={lim:40}, el=i=>app.querySelector(i), nv=()=>el("#kxn").value;
+  const stofOn=()=>{ const c=el("#kxstof"); return !!(c&&c.checked&&F&&F.niv); };
+  const base=()=>E.filter(q=>exLvl(q)===nv()&&(!stofOn()||KL.exFit(q,F)));
+  const exList=()=>[...new Set(base().map(q=>q.ex))].sort((a,b)=>{ const A=tbExNum(a),B=tbExNum(b); return B[0]-A[0]||A[1]-B[1]; });
+  const vtList=()=>["Meerkeuze","Zonder bron","Met tekstbron","Met beeldbron","Chronologie"].filter(v=>base().some(q=>exType(q)===v));
+  const filt=()=>{ const ex=el("#kxe").value, vt=el("#kxv").value, pt=el("#kxp").value, w=el("#kxz").value.trim().toLowerCase();
+    return KL.exSort(base().filter(q=>(!ex||q.ex===ex)&&(!vt||exType(q)===vt)&&(!pt||(pt==="4"?q.cv.max>=4:q.cv.max===+pt))&&(!w||(q.ctx||[]).concat(q.q||[]).join(" ").toLowerCase().includes(w))),el("#kxs").value); };
+  const upd=()=>{ el("#kxsel").textContent=STG.size?STG.size+(STG.size===1?" vraag gekozen":" vragen gekozen"):"Nog geen vragen gekozen."; };
+  const drawQ=()=>{ const L=filt(), show=L.slice(0,X.lim), oneEx=!!el("#kxe").value;
+    el("#kxcnt").textContent=L.length?`${L.length} ${L.length===1?"vraag past":"vragen passen"} bij je keuze${L.length>show.length?`, hieronder staan de eerste ${show.length}`:""}.`:"Geen vragen bij deze keuze. Zet een filter uit of kies een ander examen.";
+    el("#kxq").innerHTML=show.map(q=>{ const k=KL.exKey(q); return `<label style="display:flex;gap:.4rem;align-items:flex-start;font-weight:400;margin:.35rem 0"><input type="checkbox" data-xq="${esc(k)}" ${STG.has(k)?"checked":""}><span><strong>Vraag ${esc(exNr(q))}</strong> <span class="small">· ${q.p}p · ${esc(exType(q))}${q.tv.length?" · tijdvak "+q.tv.join(", "):""}${oneEx?"":" · "+esc(exShort(q))}</span><br><span class="small">${esc(KL.strip(q.q).slice(0,120))}</span></span></label><details class="tbd" data-xk="${esc(k)}" style="margin:0 0 .5rem 1.6rem"><summary>Bekijk vraag, bronnen en correctiemodel</summary><div class="tbx"></div></details>`; }).join("")+(L.length>show.length?`<div class="row"><button class="btn ghost" id="kxmore">Meer vragen laten zien</button></div>`:"");
+    try{ tbCss(); }catch(e){}
+    el("#kxq").querySelectorAll("details[data-xk]").forEach(d=>d.addEventListener("toggle",()=>{ const x=d.querySelector(".tbx"); if(!d.open||x.dataset.done) return; const q=show.find(z=>KL.exKey(z)===d.dataset.xk); if(!q) return; x.dataset.done=1;
       x.innerHTML=exCtxHtml(q,true)+exParas(q.q||[])+(q.mc?q.mc.map(o=>`<p class="exli">${esc(o.l)}. ${esc(o.t)}</p>`).join(""):"")+(q.bron||[]).map(n=>exBron(q,n,"off")).join("")+tbCvHtml(q); }));
-    app.querySelectorAll("[data-xq]").forEach(b=>b.onchange=()=>{ const q=L.find(x=>KL.exKey(x)===b.dataset.xq); if(b.checked) STG.set(b.dataset.xq,{lb:KL.exLab(q),niv:nv()}); else STG.delete(b.dataset.xq); upd(); }); };
-  const drawE=()=>{ app.querySelector("#kxe").innerHTML=exams().map(x=>`<option value="${esc(x)}">${esc(exLabel(x))}</option>`).join(""); drawQ(); };
-  app.querySelector("#kxn").onchange=()=>{ drawE(); }; app.querySelector("#kxe").onchange=drawQ; drawE(); upd();
-  app.querySelector("#kxadd").onclick=async()=>{ const d=app.querySelector("#kxd").value.trim(); if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)) return KL.say("Schrijf de datum als jjjj-mm-dd, bijvoorbeeld 2026-12-18.",1);
+    el("#kxq").querySelectorAll("[data-xq]").forEach(b=>b.onchange=()=>{ const q=show.find(x=>KL.exKey(x)===b.dataset.xq); if(b.checked) STG.set(b.dataset.xq,{lb:KL.exLab(q),niv:nv()}); else STG.delete(b.dataset.xq); upd(); });
+    const mo=el("#kxmore"); if(mo) mo.onclick=()=>{ X.lim+=40; drawQ(); }; };
+  const drawE=()=>{ const ex=exList(), vt=vtList(), ce=el("#kxe").value, cv=el("#kxv").value;
+    el("#kxe").innerHTML=`<option value="">Alle examens</option>`+ex.map(x=>`<option value="${esc(x)}">${esc(exLabel(x))}</option>`).join(""); if(ce&&ex.includes(ce)) el("#kxe").value=ce;
+    el("#kxv").innerHTML=`<option value="">Alle soorten vragen</option>`+vt.map(v=>`<option value="${v}">${v}</option>`).join(""); if(cv&&vt.includes(cv)) el("#kxv").value=cv;
+    X.lim=40; drawQ(); };
+  el("#kxn").onchange=drawE; if(el("#kxstof")) el("#kxstof").onchange=drawE;
+  ["#kxe","#kxv","#kxp","#kxs"].forEach(i=>el(i).onchange=()=>{ X.lim=40; drawQ(); });
+  el("#kxz").oninput=()=>{ clearTimeout(X.t); X.t=setTimeout(()=>{ X.lim=40; drawQ(); },250); };
+  drawE(); upd();
+  el("#kxadd").onclick=async()=>{ const d=el("#kxd").value.trim(); if(d&&!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(d)) return KL.say("Kies de datum in de kalender.",1);
+    const V=KL.vanaf(el("#kxst").value); if(V.si&&d&&new Date(V.si).getTime()>KL.ts(d)) return KL.say("De opdracht komt pas open na de uiterste datum. Pas een van de twee aan.",1);
     if(!STG.size) return KL.say("Kies eerst een of meer examenvragen.",1); if((C.tasks||[]).length>=20) return KL.say("Maximaal 20 opdrachten per klas.",1);
-    const ks=[...STG.keys()], t=app.querySelector("#kxt").value.trim()||("Examenvragen ("+ks.length+")");
-    C.tasks=C.tasks||[]; C.tasks.push({t,kind:"exam",o:"exam",niv:[...STG.values()][0].niv,qs:ks,lb:[...STG.values()].map(x=>x.lb),n:ks.length,p:0,d,c:new Date().toISOString()});
+    const ks=[...STG.keys()], t=el("#kxt").value.trim()||("Examenvragen ("+ks.length+")");
+    C.tasks=C.tasks||[]; C.tasks.push({t,kind:"exam",o:"exam",niv:[...STG.values()][0].niv,qs:ks,lb:[...STG.values()].map(x=>x.lb),n:ks.length,p:0,d,s:V.s,si:V.si,c:new Date().toISOString()});
     try{ await KL.rpc("hb_class_settings_set",{p_token:KL.tok(),p_class_id:cid,p_settings:C}); KL.klas(cid,"taken"); }catch(err){ KL.say(KL.msg(err.message),1); } }; };
 /* detailscherm van een leerling */
 KL.leerling=async function(cid,D,sid){ const st=(D.students||[]).find(x=>x.id===sid); if(!st) return KL.klas(cid,"leerling");
-  const R=(D.results||[]).filter(r=>r.username===st.username), sc=r=>r.max>0, ok=r=>r.score>=r.max;
+  const RA=(D.resultsAll||D.results||[]).filter(r=>r.username===st.username), R=(D.results||[]).filter(r=>r.username===st.username), sc=r=>r.max>0, ok=r=>r.score>=r.max;
   const tot=R.filter(sc), good=tot.filter(ok).length, pct=tot.length?Math.round(good/tot.length*100):null;
   const day=r=>String(r.datum||"").slice(0,10), days=[...new Set(R.map(day))].filter(Boolean).sort();
   const pc=p=>p===null?"–":`<span class="${p<60?"low":p>=80?"hi":""}">${p}%</span> <span class="bar ${p<60?"l":""}" style="width:${Math.max(2,p*.6)}px"></span>`;
@@ -12987,9 +13147,11 @@ KL.leerling=async function(cid,D,sid){ const st=(D.students||[]).find(x=>x.id===
   const OI={sel:"",min:1,top:12,goodTop:8,perStudent:true};
   const recent=R.slice().sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).slice(0,25);
   let tasks=""; try{ const C=await KL.rpc("hb_class_settings_get",{p_token:KL.tok(),p_class_id:cid}); const T=(C&&C.tasks)||[];
-    if(T.length) tasks=`<h3>Opdrachten</h3>`+T.map(t=>{ const rs=R.filter(r=>sc(r)&&(r.oefening===t.o||String(r.oefening).startsWith(t.o+"-"))&&(!t.c||String(r.datum)>=String(t.c))); const d=rs.length, p=ps(rs), done=d>=t.n&&(p||0)>=t.p;
-      return `<div class="card"><strong>${done?"✓ ":""}${esc(t.t)}</strong><br><span class="small">${d} van ${t.n} antwoorden · ${d?p+"%":"–"} goed (doel ${t.p}%)${t.d?` · uiterlijk ${KL.dl(t.d)}`:""}</span></div>`; }).join(""); }catch(e){}
-  KL.shell(`<h2>${esc(st.username)}</h2><div id="klmsg" class="note" style="display:none"></div>
+    if(T.length) tasks=`<h3>Opdrachten</h3>`+T.map(t=>{ const OS=KL.taskOs(t), inT=r=>OS.some(k=>r.oefening===k||String(r.oefening).startsWith(k+"-")||String(r.oefening).endsWith("-"+k))&&(!t.c||String(r.datum)>=String(t.c));
+      if(t.kind==="ronde"){ const dn=RA.filter(r=>r.item==="Ronde afgerond"&&inT(r)).length; return `<div class="card" style="border-left:6px solid var(--${dn>=t.n?"ok":"line"})"><strong>${dn>=t.n?"\u2713 ":""}${esc(t.t)}</strong><br><span class="small">${dn} van de ${t.n} keer gedaan${t.d?` \u00b7 uiterlijk ${KL.dl(t.d)}`:""}</span></div>`; }
+      const rs=RA.filter(r=>(sc(r)||r.item==="Ronde afgerond")&&inT(r)); const d=rs.length, p=ps(rs), done=d>=t.n&&(p||0)>=t.p;
+      return `<div class="card" style="border-left:6px solid var(--${done?"ok":"line"})"><strong>${done?"✓ ":""}${esc(t.t)}</strong><br><span class="small">${d} van ${t.n} antwoorden${t.p||d?` · ${d?p+"%":"–"} goed${t.p?` (doel ${t.p}%)`:""}`:""}${t.d?` · uiterlijk ${KL.dl(t.d)}`:""}</span></div>`; }).join(""); }catch(e){}
+  KL.shell(`<h2>${esc(st.username)}</h2>${D.taskName?`<p class="small">Alleen de resultaten van de opdracht ${esc(D.taskName)}.</p>`:""}<div id="klmsg" class="note" style="display:none"></div>
   <div class="card"><table><tbody><tr><td>Antwoorden</td><td><strong>${R.length}</strong></td></tr><tr><td>Goed</td><td>${pc(pct)}</td></tr><tr><td>Actieve dagen</td><td><strong>${days.length}</strong>${days.length?` <span class="small">(${days[0].split("-").reverse().join("-")} t/m ${days[days.length-1].split("-").reverse().join("-")})</span>`:""}</td></tr><tr><td>Laatst actief</td><td>${KL.fmt(st.last_seen)}</td></tr></tbody></table></div>
   <h3>Laatste 14 dagen</h3>${act}
   ${tasks}
@@ -13007,7 +13169,7 @@ KL.leerling=async function(cid,D,sid){ const st=(D.students||[]).find(x=>x.id===
     const lab=se?(se.role==="docent"?"Mijn klassen":esc(se.username)):"Inloggen", tip=se?(se.role==="docent"?"Klassen en resultaten bekijken":"Je resultaten gaan naar je docent"):"Inloggen voor leerlingen en docenten";
     sec.innerHTML=`<button type="button" id="klgo" title="${tip}" aria-label="${lab}. ${tip}" style="all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;font:inherit;font-size:.88rem;font-weight:700;padding:.4rem .8rem;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/></svg>${lab}</button>`;
     const h1=app.querySelector("h1.logo"); const chip=sec.querySelector("#klgo"); const w=document.createElement("div"); w.className="klchipw"; w.appendChild(chip); sec.innerHTML=""; if(h1){ h1.parentNode.insertBefore(sec,h1); sec.appendChild(h1); } else app.insertBefore(sec,app.firstChild); sec.appendChild(w); chip.onclick=KL.menu;
-    if(se&&se.role==="leerling"){ const draw=()=>{ const o=app.querySelector(".kltasks"); if(o) o.remove(); const h=KL.taskHtml(); if(h){ const d=document.createElement("section"); d.className="section kltasks"; d.style.marginTop="1rem"; d.innerHTML=h; const first=app.querySelector("section.section"); app.insertBefore(d,first||null); const b=d.querySelector(".klstof"); if(b) b.onclick=()=>{ KL.applyStof(true); home(); }; KL.bindTasks(d); } }; draw(); KL.loadCfg().then(ch=>{ if(!sec.isConnected) return; if(ch) home(); else draw(); }); } }; }
+    if(se&&se.role==="leerling"){ const draw=()=>{ const o=app.querySelector(".kltasks"); if(o) o.remove(); const h=KL.taskHtml(); if(h){ const d=document.createElement("section"); d.className="section kltasks"+(KL.allDone?" alldone":""); d.style.marginTop="1rem"; d.innerHTML=h; const first=app.querySelector("section.section"); app.insertBefore(d,first||null); const b=d.querySelector(".klstof"); if(b) b.onclick=()=>{ KL.applyStof(true); home(); }; KL.bindTasks(d); } }; draw(); KL.loadCfg().then(ch=>{ if(!sec.isConnected) return; if(ch) home(); else draw(); }); } }; }
 
 /* terug in de browser (pagina opnieuw geladen): ga terug naar het oefenmenu waar je was; losse oefeningen beginnen opnieuw */
 function resumeOrHome(){ try{ const v=JSON.parse(localStorage.getItem("loc")||"null");
