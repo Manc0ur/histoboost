@@ -8666,7 +8666,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207175507"; let last=0, shown=false;
+  const BUILD="20261207204724"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12882,7 +12882,7 @@ KL.taskCss=()=>{ if(document.getElementById("kltaskcss")) return; const st=docum
 .kltask:last-child{margin-bottom:0}
 .kltask.done{background:var(--ok-bg);border-color:var(--ok)}
 .kltask.late{background:var(--bad-bg);border-color:var(--bad)}
-.kltask.soon{opacity:.85}
+.kltask.soon{opacity:.85} .kltask.klclick{cursor:pointer} .kltask.klclick:hover{border-color:var(--accent,var(--ink))} .klgo-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
 .kltask .kltt{display:block;font-weight:700}
 .kltask .klts{display:block;color:var(--muted);font-size:.92rem}
 `; document.head.appendChild(st); };
@@ -12913,12 +12913,22 @@ KL.taskHtml=()=>{ KL.taskCss();
     else if(t.kind==="ronde") line=`${dn} van de ${t.n} keer gedaan${dl}`;
     else if(!KL.taskOs(t).length) line=`Doe deze oefening${dl}`;
     else line=`${dn} van ${t.n} antwoorden${t.p||t.done?` \u00b7 ${t.done?t.pct+"%":"\u2013"} goed${t.p?` (doel ${t.p}%)`:""}`:""}${dl}`;
-    return `<div class="kltask${sn?" soon":ok?" done":late?" late":""}"><span class="kltt">${ok?"\u2713 ":""}${esc(t.t)}</span><span class="klts">${line}</span>${sn?"":mee}${btn}</div>`; };
+    if(!sn&&t.kind!=="exam"){ const MS=KL.taskMs(t); if(MS.length){ btn=`<div class="klgo-row">${MS.map(m=>`<button class="btn klgo" data-kx="${esc(t.c||"")}|${esc(t.t)}" data-km="${esc(m)}" style="padding:.4rem 1rem">${MS.length>1?"Start: "+esc(KL.mnm(m)):(ok?"Nog eens doen":"Start de oefening")}</button>`).join("")}</div>`; } }
+    const one=!sn&&(t.kind==="exam"||KL.taskMs(t).length===1);
+    return `<div class="kltask${sn?" soon":ok?" done":late?" late":""}${one?" klclick":""}" ${one?`data-kc="${esc(t.c||"")}|${esc(t.t)}"`:""}><span class="kltt">${ok?"\u2713 ":""}${esc(t.t)}</span><span class="klts">${line}</span>${sn?"":mee}${btn}</div>`; };
   const vak=(kl,lab,L,op)=>L.length?`<details class="kltg g-${kl}" ${op?"open":""}><summary>${lab} (${L.length})</summary><div class="klin">${L.map(card).join("")}</div></details>`:"";
   return `<h3 style="margin-top:0">Taken van je docent${rest.length?` (${open.length} open)`:""}</h3>${st?`<p style="margin:.3rem 0 .6rem"><strong>Stof van je klas:</strong> ${esc(st)} <button class="btn ghost klstof" style="padding:.35rem .8rem;margin-left:.3rem">Kies deze stof</button></p>`:""}`
     +vak("open","Nog te doen",open,true)+vak("klaar","Afgerond",klaar,false)+vak("soon","Binnenkort",soon,false); };
 KL.exStart=t=>{ let E; try{ E=exData().qs; }catch(e){ return; } const list=(t.qs||[]).map(k=>E.find(q=>KL.exKey(q)===k)).filter(Boolean); if(!list.length) return; if(t.niv) S.niveau=t.niv; try{ SYL=null; EXSCOPE=null; }catch(e){} EXRUN=new Set(); EXBACK=home; exRun(list,0); };
-KL.bindTasks=root=>{ root.querySelectorAll(".klex").forEach(b=>b.onclick=()=>{ const [c,t]=b.dataset.kx.split("|"); const T=((KL.cfg&&KL.cfg.tasks)||[]).find(x=>x.kind==="exam"&&(x.c||"")===c&&x.t===t); if(T) KL.exStart(T); }); };
+KL.taskFind=k=>{ const i=k.indexOf("|"), c=k.slice(0,i), t=k.slice(i+1); return ((KL.cfg&&KL.cfg.tasks)||[]).find(x=>(x.c||"")===c&&x.t===t); };
+KL.taskStart=(t,m)=>{ if(!t) return; if(t.kind==="exam") return KL.exStart(t);
+  m=m||KL.taskMs(t)[0]; if(!m) return;
+  try{ if(KL.cfg&&KL.cfg.stof) KL.applyStof(true); }catch(e){}
+  home(); const go=app.querySelector("#hcgo")||app.querySelector("#obgo"); if(!go||go.disabled) return; go.click();
+  const b=app.querySelector('[data-m="'+m+'"]'); if(b&&!b.disabled) b.click(); };
+KL.bindTasks=root=>{ root.querySelectorAll(".klex").forEach(b=>b.onclick=e=>{ e.stopPropagation(); KL.taskStart(KL.taskFind(b.dataset.kx)); });
+  root.querySelectorAll(".klgo").forEach(b=>b.onclick=e=>{ e.stopPropagation(); KL.taskStart(KL.taskFind(b.dataset.kx),b.dataset.km); });
+  root.querySelectorAll(".klclick").forEach(c=>c.onclick=e=>{ if(e.target.closest("button,a,summary")) return; KL.taskStart(KL.taskFind(c.dataset.kc)); }); };
 /* hoofdscherm van dit onderdeel */
 KL.menu=function(){ const se=KL.sess();
   if(se&&se.role==="docent") return KL.klassen();
