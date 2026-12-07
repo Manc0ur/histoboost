@@ -6602,7 +6602,7 @@ const TB_TYPES0=["Meerkeuze","Chronologie","Zonder bron","Met tekstbron","Met be
 const tbStoreKey=()=>"hb_tb_"+exNiv();
 function tbChrPool(have){ const tvs=tbScopeTvs(); if(!tvs.length) return [];
   const H=new Set(have.map(exKey));
-  return peNoSE(exData().qs.filter(q=>!q.own&&exOfNiv(q)&&tbDtth(q)&&!H.has(exKey(q))&&tbTvs(q).some(t=>tvs.includes(t))));
+  return peNoSE(exData().qs.filter(q=>!q.own&&exOfNiv(q)&&exType(q)==="Chronologie"&&!H.has(exKey(q))&&tbTvs(q).some(t=>tvs.includes(t))));
 }
 function tbInit(scope){ TB.scope=scope;
   /* dezelfde stof als bij Proefexamen: alleen de gekozen tijdvakken of contexten */
@@ -6700,18 +6700,32 @@ function tbWarn(L){ const w=[]; if(!L.length) return w;
   if(L.length>EXDL_MAX) w.push({t:"Je hebt "+L.length+" vragen. Een Word-bestand kan er maximaal "+EXDL_MAX+" bevatten.",warn:true});
   const T=peTargets(), tot=tbPts(L);
   if(tot){ const c={geen:0,tekst:0,beeld:0}; L.forEach(q=>{ c[peSrcKind(q)]+=q.cv.max; }); const f=x=>Math.round(100*x)+"%";
-    const nm={geen:"vragen zonder bron",tekst:"vragen met een tekstbron",beeld:"vragen met een beeldbron"};
-    const big=Object.keys(c).map(k=>({k,d:c[k]/tot-T.src[k]})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))[0];
-    const af=Math.abs(big.d)>=TB_AFW;
-    w.push({t:"Bronnen (aandeel van de punten). Jouw toets: "+f(c.geen/tot)+" zonder bron, "+f(c.tekst/tot)+" tekstbron, "+f(c.beeld/tot)+" beeldbron. Centraal examen vanaf 2018: "+f(T.src.geen)+", "+f(T.src.tekst)+", "+f(T.src.beeld)+"."+(af?" Je toets haalt duidelijk "+(big.d>0?"meer":"minder")+" punten uit "+nm[big.k]+" dan een echt examen.":""),warn:af}); }
+    const nm={geen:"vragen zonder bron",tekst:"vragen met een tekstbron",beeld:"vragen met een beeldbron"}, lb={geen:"Zonder bron",tekst:"Met tekstbron",beeld:"Met beeldbron"};
+    const d=Object.keys(lb).map(k=>({k,mijn:c[k]/tot,ce:T.src[k],d:c[k]/tot-T.src[k]}));
+    const big=d.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))[0], af=Math.abs(big.d)>=TB_AFW;
+    w.push({warn:af,kop:"Bronnen (aandeel van de punten)",
+      rows:d.map(x=>({l:lb[x.k],mijn:f(x.mijn),ce:f(x.ce),af:Math.abs(x.d)>=TB_AFW})),
+      note:af?"Je toets haalt duidelijk "+(big.d>0?"meer":"minder")+" punten uit "+nm[big.k]+" dan een centraal examen.":"",
+      t:"Bronnen (aandeel van de punten). Jouw toets: "+f(d[0].mijn)+" zonder bron, "+f(d[1].mijn)+" tekstbron, "+f(d[2].mijn)+" beeldbron. Centraal examen vanaf 2018: "+f(d[0].ce)+", "+f(d[1].ce)+", "+f(d[2].ce)+"."+(af?" Je toets haalt duidelijk "+(big.d>0?"meer":"minder")+" punten uit "+nm[big.k]+" dan een centraal examen.":"")}); }
   return w; }
 const TB_WARN_INTRO="HistoBoost vergelijkt je toets met de echte centrale examens van dit niveau vanaf 2018. Een oranje regel wijkt daarvan af of ontbreekt nog, de rest is ter informatie.";
 function tbWarnHtml(L){ const w=tbWarn(L); if(!w.length) return "";
-  return `<div class="note tbwb"><p class="tbwi">${esc(TB_WARN_INTRO)}</p>`+w.map(x=>`<p class="${x.warn?"tbw":"tbwn"}">${esc(x.t)}</p>`).join("")+`</div>`; }
+  const one=x=>x.rows?`<p class="${x.warn?"tbw":"tbwn"}" style="margin:.5rem 0 .25rem"><strong>${esc(x.kop)}</strong></p>`
+      +`<div class="tbtw"><table class="tbt tbwt"><thead><tr><th>Soort vraag</th><th>Jouw toets</th><th>Centraal examen vanaf 2018</th></tr></thead><tbody>`
+      +x.rows.map(r=>`<tr><td>${esc(r.l)}</td><td${r.af?' class="tbw"':""}>${esc(r.mijn)}</td><td>${esc(r.ce)}</td></tr>`).join("")
+      +`</tbody></table></div>`+(x.note?`<p class="tbw" style="margin:.3rem 0 0">${esc(x.note)}</p>`:"")
+    :`<p class="${x.warn?"tbw":"tbwn"}">${esc(x.t)}</p>`;
+  return `<div class="note tbwb"><p class="tbwi">${esc(TB_WARN_INTRO)}</p>`+w.map(one).join("")+`</div>`; }
+
 const tbSum=L=>{ const p=tbPts(L); return L.length+(L.length===1?" vraag":" vragen")+" · "+p+(p===1?" punt":" punten")+" · "+peFmtMin(peMin(p)); };
 const tbOpenGet=(k,d)=>(TB.openS&&k in TB.openS)?TB.openS[k]:d;
 function tbMatrixHtml(L){ return `<details class="tbmx" data-k="mx" ${tbOpenGet("mx",true)?"open":""}><summary><h3 style="display:inline;margin:0">Toetsmatrijs (live)</h3></summary>`+tbWarnHtml(L)+tbSections(L).map(s=>`<details class="tbsec" data-k="${esc("s:"+s.t)}" ${tbOpenGet("s:"+s.t,true)?"open":""}><summary><strong>${esc(s.t)}</strong></summary>${s.intro?`<p style="margin:.3rem 0">${esc(s.intro)}</p>`:""}${s.note?`<p class="note" style="margin:.2rem 0 .4rem">${esc(s.note)}</p>`:""}<div class="tbtw"><table class="tbt"><thead><tr><th>${esc(s.th||s.t)}</th><th>Aantal vragen</th><th>Punten</th><th>% van de punten</th></tr></thead><tbody>${s.rows.map(r=>`<tr class="${r[1]?"":"zero"}"><td>${esc(String(r[0]))}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></div>${(s.extra||[]).map(x=>`<p class="note" style="margin:.2rem 0">${esc(x)}</p>`).join("")}</details>`).join("")+`</details>`; }
-function tbWordXml(L,brk,nohead){ let b=nohead?"":(brk?wBreak():"")+wH("Toetsmatrijs (voor de docent)",1)+wP("HistoBoost · "+tbSum(L),{c:"666666"}); { const W=tbWarn(L); if(W.length){ b+=wP(TB_WARN_INTRO,{c:"666666"}); W.forEach(x=>{ b+=wP(x.t,x.warn?{c:"9A5B00"}:{}); }); } }
+function tbWordXml(L,brk,nohead){ let b=nohead?"":(brk?wBreak():"")+wH("Toetsmatrijs (voor de docent)",1)+wP("HistoBoost · "+tbSum(L),{c:"666666"}); { const W=tbWarn(L); if(W.length){ b+=wP(TB_WARN_INTRO,{c:"666666"});
+    W.forEach(x=>{ if(!x.rows){ b+=wP(x.t,x.warn?{c:"9A5B00"}:{}); return; }
+      const CW=[3200,1800,2600]; b+=wP(wRun(x.kop,x.warn?{b:1,c:"9A5B00"}:{b:1}));
+      b+=wTable([["Soort vraag","Jouw toets","Centraal examen vanaf 2018"].map((t,i)=>wCell(wP(wRun(t,{b:1})),CW[i],{box:1,fill:"E8F0FA"})),
+        ...x.rows.map(r=>[wCell(wP(r.l),CW[0],{box:1}),wCell(wP(r.af?wRun(r.mijn,{c:"9A5B00"}):r.mijn),CW[1],{box:1}),wCell(wP(r.ce),CW[2],{box:1})])],CW);
+      if(x.note) b+=wP(x.note,{c:"9A5B00"}); }); } }
   tbSections(L).forEach(s=>{ b+=wH(s.t,2); if(s.intro) b+=wP(s.intro); if(s.note) b+=wP(s.note,{c:"666666"}); const W=[4200,1500,1500,1800];
     b+=wTable([[s.th||s.t,"Aantal vragen","Punten","% van de punten"].map((t,i)=>wCell(wP(wRun(t,{b:1})),W[i],{box:1,fill:"E8F0FA"})),...s.rows.map(r=>r.map((t,i)=>wCell(wP(String(t)),W[i],{box:1})))],W); (s.extra||[]).forEach(x=>{ b+=wP(x,{after:40}); }); });
   return b; }
@@ -6733,7 +6747,7 @@ function tbCss(){ if(document.getElementById("tbcss")) return; const s=document.
 .tbr button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;min-width:2.2rem;min-height:2.2rem;cursor:pointer}
 .tbtw{overflow-x:auto}.tbt{border-collapse:collapse;width:100%;font-size:.92rem}.tbt th,.tbt td{border:1px solid var(--line);padding:.3rem .5rem;text-align:left}.tbt th:nth-child(n+2),.tbt td:nth-child(n+2){text-align:right;white-space:nowrap}.tbt tr.zero td{color:var(--muted)}
 :root{--tbw:#9A5B00}:root[data-theme="dark"]{--tbw:#ffb84d}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tbw:#ffb84d}}
-.tbw{color:var(--tbw);margin:.2rem 0}.tbwn{margin:.2rem 0}.tbwb{margin:.6rem 0}.tbwi{margin:0 0 .55rem;font-size:.9rem;color:var(--muted)}
+.tbw{color:var(--tbw);margin:.2rem 0}.tbwt{max-width:32rem;background:var(--bg)}.tbwn{margin:.2rem 0}.tbwb{margin:.6rem 0}.tbwi{margin:0 0 .55rem;font-size:.9rem;color:var(--muted)}
 .tbgrp{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.1rem;margin:.9rem 0}.tbgl{font-weight:700;min-width:9rem}.tbgrp .chips{gap:.6rem .7rem}
 .tbpill{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:.35rem .9rem;font-weight:700}
 .tbf{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--line);gap:1rem 1.6rem!important}.tbf label{display:flex;flex-direction:column;gap:.35rem}.tbf label.row{flex-direction:row}
@@ -8638,7 +8652,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207094958"; let last=0, shown=false;
+  const BUILD="20261207095626"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
