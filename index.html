@@ -196,7 +196,7 @@ button{font:inherit;color:inherit}
 .bron summary{cursor:pointer;font-weight:700;font-family:"Bricolage Grotesque",sans-serif}
 .bron img{display:block;max-width:100%;height:auto;margin:.6rem 0;border-radius:6px;background:#fff}
 .brontxt p{max-width:68ch}
-.noot{font-size:.88rem;color:var(--muted)}
+.noot{font-size:.88rem;color:var(--muted);font-style:italic}
 .exctx p{margin:.3rem 0 .6rem;max-width:70ch}
 .exq{display:flex;gap:.8rem;margin-top:.8rem;font-weight:700}
 .exq p{margin:.2rem 0}
@@ -4177,7 +4177,14 @@ let WZIP=null;
 function wZip(){ return WZIP||(WZIP=new Promise((ok,no)=>{ if(window.JSZip) return ok(window.JSZip); const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"; s.onload=()=>ok(window.JSZip); s.onerror=()=>{ WZIP=null; no(new Error("zip")); }; document.head.appendChild(s); })); }
 const wx=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const WFMT={font:"Calibri",sz:22,line:240,jc:"left"}; /* opmaak van het Word-bestand; de Toetsbouwer past dit aan */
-const wRun=(t,o)=>{ o=o||{}; return `<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.c?`<w:color w:val="${o.c}"/>`:""}${o.sz?`<w:sz w:val="${Math.round(o.sz*WFMT.sz/22)}"/>`:""}</w:rPr><w:t xml:space="preserve">${wx(t)}</w:t></w:r>`; };
+/* "Gebruik bron 3." hoort op een eigen regel, los van de rest van de vraag */
+const exSplitBron=arr=>[].concat(...(arr||[]).map(t=>{ const m=/^(Gebruik bron(?:nen)? [\d, en]+\.)\s+(\S[\s\S]*)$/.exec(t); return m?[m[1],m[2]]:[t]; }));
+const wRun=(t,o)=>{ o=o||{}; return `<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.sup?'<w:vertAlign w:val="superscript"/>':""}${o.c?`<w:color w:val="${o.c}"/>`:""}${o.sz?`<w:sz w:val="${Math.round(o.sz*WFMT.sz/22)}"/>`:""}</w:rPr><w:t xml:space="preserve">${wx(t)}</w:t></w:r>`; };
+/* een voetnootmarkering als Jezuieten1) wordt een klein cijfer rechtsboven het woord */
+const BRONSUP=/([A-Za-z\u00c0-\u017f])(\d)\)/g;
+const wSup=(t,o)=>{ o=o||{}; t=String(t); let out="",last=0,m; BRONSUP.lastIndex=0;
+  while((m=BRONSUP.exec(t))!==null){ out+=wRun(t.slice(last,m.index)+m[1],o)+wRun(m[2],Object.assign({},o,{sup:1})); last=BRONSUP.lastIndex; }
+  return out?out+(last<t.length?wRun(t.slice(last),o):""):wRun(t,o); };
 const wP=(runs,o)=>{ o=o||{}; if(typeof runs==="string"&&!runs.startsWith("<w:")) runs=wRun(runs,o);
   return `<w:p><w:pPr>${o.style?`<w:pStyle w:val="${o.style}"/>`:""}${o.keep?"<w:keepNext/>":""}${o.line?'<w:tabs><w:tab w:val="right" w:leader="underscore" w:pos="9300"/></w:tabs>':""}<w:spacing w:before="${o.before||0}" w:after="${o.after==null?100:o.after}"/>${o.ind?`<w:ind w:left="${o.ind}"/>`:""}${o.jc?`<w:jc w:val="${o.jc}"/>`:""}</w:pPr>${runs}</w:p>`; };
 const wLine=()=>wP('<w:r><w:tab/></w:r>',{line:1,before:240,after:0});
@@ -4281,17 +4288,17 @@ async function peWord(scope,list,n,opt,easy){
     if(showQ&&!(opt&&opt.nosec)&&q.sec&&q.sec!==sec){ sec=q.sec; b+=wH(sec,2); }
     if(showQ) b+=wP(wRun("Vraag "+(i+1),{b:1,sz:26})+wRun("   ("+q.cv.max+" "+(q.cv.max===1?"punt":"punten")+")",{c:"666666"}),{keep:1,before:240,after:80});
     if(showQ&&q.own) b+=wP(wRun("Let op: de chronologievraag is zelf gemaakt op basis van de gebeurtenissen uit de stofomschrijving. De vraag komt niet uit een echt centraal examen.",{i:1,c:"666666"}),{keep:1,after:80});
-    if(showQ) (q.ctx||[]).forEach(t=>{ b+=wP(t,{keep:1}); });
+    if(showQ) exSplitBron(q.ctx||[]).forEach(t=>{ b+=wP(t,{keep:1}); });
     for(const bn of (showB?(q.bron||[]):[])){ const s=B[q.ex]&&B[q.ex][q.pbo[bn]]; if(!s) continue;
       if(q.pbdup.includes(bn)){ if(showQ) b+=wP(wRun("Bron "+bn,{b:1})+wRun(" staat bij vraag "+q.pbfirst[bn]+".",{i:1,c:"666666"}),{after:80}); continue; }
       b+=wP("Bron "+bn,{keep:1,after:60,b:1});
       const ez=easy&&s.t&&hertaal()[q.ex+"|"+q.pbo[bn]];
-      if(ez){ const L=s.t.map(t=>{ t=peRw(t,q.pbm); return wP(wRun(t,{i:/^noot\s/i.test(t)}),{after:60}); }).join(""), R=ez.map(t=>wP(wRun(t),{after:60})).join("");
+      if(ez){ const L=s.t.map(t=>{ t=peRw(t,q.pbm); return wP(wSup(t,{i:/^noot\s/i.test(t)}),{after:60}); }).join(""), R=ez.map(t=>wP(wSup(t,{i:/^noot\s/i.test(t)}),{after:60})).join("");
         b+=wTable([[wCell(wP("Origineel",{b:1,c:"666666",after:60})+L,4650,{box:1,top:1}),wCell(wP("Makkelijker lezen",{b:1,c:"666666",after:40})+wP(wRun("Hertaald in eenvoudiger Nederlands. Gebruik voor je antwoord en voor citaten altijd de originele bron.",{i:1,c:"666666"}),{after:60})+R,4650,{box:1,top:1})]],[4650,4650]); }
-      else if(s.t) s.t.forEach(t=>{ t=peRw(t,q.pbm); b+=wP(wRun(t,{i:/^noot\s/i.test(t)}),{ind:240,after:60}); });
+      else if(s.t) s.t.forEach(t=>{ t=peRw(t,q.pbm); b+=wP(wSup(t,{i:/^noot\s/i.test(t)}),{ind:240,after:60}); });
       else if(s.img){ const m=await wImg(s.img); if(m){ imgs.push(m); const k=imgs.length-1, cx=Math.min(5400000,m.w*9525), cy=Math.round(cx*m.h/m.w), id=k+1;
         b+=`<w:p><w:pPr><w:keepNext/><w:spacing w:after="100"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Bron ${bn}" descr="Bron ${bn}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="i${k}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdI${k}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`; } else { fail.push(bn); b+=wP("(Bron "+bn+" kon niet worden geladen.)",{c:"999999"}); } } }
-    if(showQ) (q.q||[]).forEach((t,j)=>{ b+=para(t); });
+    if(showQ) exSplitBron(q.q||[]).forEach((t,j)=>{ b+=para(t); });
     if(showQ&&q.mc) q.mc.forEach(o=>{ b+=wP(wRun(o.l+".  ",{b:1})+wRun(o.t),{ind:360,after:60}); });
     if(split&&showQ&&opt.doe==="inline") b+=doeTbl(q); }
   /* hints per vraag, per onderdeel (alleen bij vragen waarvoor hints bestaan) */
@@ -4862,14 +4869,16 @@ const BRONKOPPEL = [
 /* ---------- Tekstbronnen in eenvoudiger Nederlands ---------- */
 let HTX=null; const hertaal=()=>HTX||(HTX=(()=>{ try{ return JSON.parse(document.getElementById("hertaal").textContent||"{}"); }catch(e){ return {}; } })());
 function hbMode(){ try{ const m=localStorage.getItem("bronVersie"); return m==="s"||m==="b"?m:"o"; }catch(e){ return "o"; } }
+const bronSup=t=>esc(t).replace(BRONSUP,"$1<sup>$2</sup>");
 function bronTekst(key,t,cls,pe){
-  const o=`<div class="${cls}">${t.map(p=>/^noot\s/i.test(p)?`<p class="noot">${esc(p)}</p>`:`<p>${esc(p)}</p>`).join("")}</div>`;
+  const li=p=>/^noot\s/i.test(p)?`<p class="noot">${bronSup(p)}</p>`:`<p>${bronSup(p)}</p>`;
+  const o=`<div class="${cls}">${t.map(li).join("")}</div>`;
   if(pe==="off") return o;
   const h=hertaal()[key]; if(!h) return o;
   const m=pe==="on"?"b":hbMode(), tab=(v,l)=>`<button type="button" data-hv="${v}" aria-pressed="${m===v}">${l}</button>`;
   return `<div class="hb" data-hb="${m}"${pe?' data-pe="1"':""}><div class="hbtabs" role="group" aria-label="Versie van de bron">${tab("o","Originele bron")}${tab("s","Makkelijker lezen")}${tab("b","Naast elkaar")}</div>
     <div class="hbbody"><div class="hbo"><p class="hblbl">Origineel</p>${o}</div>
-    <div class="hbs"><p class="hblbl">Makkelijker lezen</p><p class="hbnote">Deze bron is hertaald in eenvoudiger Nederlands. Gebruik voor je antwoord en voor citaten altijd de originele bron.</p><div class="${cls} hbsimpel">${h.map(p=>`<p>${esc(p)}</p>`).join("")}</div></div></div></div>`;
+    <div class="hbs"><p class="hblbl">Makkelijker lezen</p><p class="hbnote">Deze bron is hertaald in eenvoudiger Nederlands. Gebruik voor je antwoord en voor citaten altijd de originele bron.</p><div class="${cls} hbsimpel">${h.map(li).join("")}</div></div></div></div>`;
 }
 document.addEventListener("click",e=>{ const b=e.target.closest(".hbtabs [data-hv]"); if(!b) return;
   const m=b.dataset.hv; if(!b.closest("[data-pe]")) try{ localStorage.setItem("bronVersie",m); }catch(err){}
@@ -6830,11 +6839,13 @@ function tbFillX(d,key){ const x=d.querySelector(".tbx"); if(!x||x.dataset.done)
 function tbCvHtml(q){ const ok=q.mc&&q.mc.find(o=>o.l===q.cv.mc);
   const rows=q.cv.mc?`<p>Goed antwoord: <strong>${esc(q.cv.mc)}</strong>${ok?`: ${esc(ok.t)}`:""}</p>`:(q.cv.items||[]).map(i=>`<p class="${/^Opmerking/.test(i.t)?"cvnote":/^(–|•)/.test(i.t)?"exli":""}" style="margin:.25rem 0">${esc(i.t).replace(/^Opmerking\s*/,"<strong>Opmerking</strong> ")}${i.s?` <strong class="tbsc">[${i.s} ${i.s===1?"punt":"punten"}]</strong>`:""}</p>`).join("");
   return `<div class="tbcv"><h4 style="margin:.9rem 0 .3rem">Correctiemodel (${q.cv.max} ${q.cv.max===1?"punt":"punten"})</h4>${rows||"<p class=\"note\">Geen correctiemodel beschikbaar.</p>"}</div>`; }
+/* waarom een vraag niet bij de gekozen stof hoort, in de woorden van het scherm waar je vandaan komt */
+const TB_BUITEN=()=>TB.scope==="hc"?"geen vraag uit deze historische context":TB.scope==="ka"?"niet bij je gekozen kenmerkende aspecten":"buiten je gekozen stof";
 function tbRenderMine(){ const L=tbList(), el=document.getElementById("tbmine"), bar=document.getElementById("tbbar"); if(!el) return;
   bar.innerHTML=`<span><strong>Mijn toets:</strong> ${esc(tbSum(L))}</span><a href="#tbmine" class="linkbtn" id="tbgo">Bekijk toetsselectie</a>`;
   bar.querySelector("#tbgo").onclick=e=>{ e.preventDefault(); el.scrollIntoView({block:"start"}); };
   el.innerHTML=`<h3>Mijn toets</h3>
-  ${L.length?`<ol style="list-style:none;padding:0;margin:.4rem 0">${L.map((q,i)=>`<li class="tbr" data-i="${i}"><span class="tbh" title="Sleep om de vraag te verplaatsen" aria-hidden="true">⠿</span><span class="tbn">${i+1}</span><span class="tbt1">${esc(exLabel(q.ex))}, vraag ${esc(exNr(q))} · ${q.cv.max} p · ${esc(exType(q))}${tbTvs(q).length?" · tijdvak "+tbTvs(q).join(", "):""}${TB.pset.has(exKey(q))?"":" · buiten je gekozen stof"}</span><button data-up="${i}" aria-label="Zet vraag ${i+1} hoger" ${i?"":"disabled"}>▲</button><button data-dn="${i}" aria-label="Zet vraag ${i+1} lager" ${i<L.length-1?"":"disabled"}>▼</button><button data-rm="${esc(exKey(q))}" aria-label="Verwijder vraag ${i+1}">✕</button><details class="tbd" data-k="m:${esc(exKey(q))}" data-q="${esc(exKey(q))}" ${tbOpenGet("m:"+exKey(q),false)?"open":""}><summary>Bekijk vraag, bronnen en correctiemodel</summary><div class="tbx"></div></details></li>`).join("")}</ol>
+  ${L.length?`<ol style="list-style:none;padding:0;margin:.4rem 0">${L.map((q,i)=>`<li class="tbr" data-i="${i}"><span class="tbh" title="Sleep om de vraag te verplaatsen" aria-hidden="true">⠿</span><span class="tbn">${i+1}</span><span class="tbt1">${esc(exLabel(q.ex))}, vraag ${esc(exNr(q))} · ${q.cv.max} p · ${esc(exType(q))}${tbTvs(q).length?" · tijdvak "+tbTvs(q).join(", "):""}${TB.pset.has(exKey(q))?"":" · "+TB_BUITEN()}</span><button data-up="${i}" aria-label="Zet vraag ${i+1} hoger" ${i?"":"disabled"}>▲</button><button data-dn="${i}" aria-label="Zet vraag ${i+1} lager" ${i<L.length-1?"":"disabled"}>▼</button><button data-rm="${esc(exKey(q))}" aria-label="Verwijder vraag ${i+1}">✕</button><details class="tbd" data-k="m:${esc(exKey(q))}" data-q="${esc(exKey(q))}" ${tbOpenGet("m:"+exKey(q),false)?"open":""}><summary>Bekijk vraag, bronnen en correctiemodel</summary><div class="tbx"></div></details></li>`).join("")}</ol>
   <p class="note" style="margin:.3rem 0">Sleep een vraag aan het blokje ⠿ om de volgorde te veranderen, of gebruik de pijltjes.</p>
   <div class="row" style="gap:.6rem;margin:.6rem 0"><button class="btn ghost" id="tbtime">Zet in tijdsvolgorde</button><button class="btn ghost" id="tbclear">${TB.clr?"Zeker weten? Tik nog eens":"Alles verwijderen"}</button></div>
   <label>Titel van de toets <input type="text" id="tbtitle" class="sel" style="min-width:14rem" value="${esc(TB.title)}"></label>
@@ -7342,7 +7353,7 @@ function exCtxHtml(q,noKlad){
   const key=q.ex+"#"+(q.pbnr||q.nr); let n=0;
   return q.ctx.map(t=>{ const m=/^(\d+)\s+([\s\S]*)$/.exec(t); if(!m) return exParas([t]); n++; return `<p class="exev"><span class="exevt">${esc(t)}</span>${kladBox(key,m[1])}</p>`; }).join("")+`<p class="note" style="margin:.2rem 0 0">Het vakje naast elke gebeurtenis is voor je kladwerk (een jaartal of volgnummer). Je antwoord typ je hieronder.</p>`;
 }
-function exParas(arr){ arr=[].concat(...arr.map(t=>{ const m=/^(Gebruik bron(?:nen)? [\d, en]+\.)\s+(\S[\s\S]*)$/.exec(t); return m?[m[1],m[2]]:[t]; })); return arr.map(t=>t.startsWith("•")||t.startsWith("– ")?`<p class="exli">${esc(t)}</p>`:`<p>${esc(t)}</p>`).join(""); }
+function exParas(arr){ arr=exSplitBron(arr); return arr.map(t=>t.startsWith("•")||t.startsWith("– ")?`<p class="exli">${esc(t)}</p>`:`<p>${esc(t)}</p>`).join(""); }
 function exBron(q,n,mm){
   const o=(q.pbo&&q.pbo[n])||n, b=exData().bron[q.ex][o];
   if(!b) return "";
@@ -8652,7 +8663,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207095626"; let last=0, shown=false;
+  const BUILD="20261207101213"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
