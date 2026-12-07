@@ -7122,7 +7122,10 @@ const EX_BUITEN=new Set(["h2016-2#9","h2015-1#12","2015-2#7","2018-2#11","2022-3
    havo vanaf 2021, vwo vanaf 2022, gl/tl vanaf 2018. Oudere examens gaan over andere (of nog geen) contexten; die vragen
    blijven gewoon bereikbaar via tijdvakken en kenmerkende aspecten. */
 const HC_EXAMEN={havo:{brits:2021,duitsland:2021,nederland:2021},vwo:{steden:2022,verlichting:2022,china:2022,duitsland:2022},tl:{staats:2018,wo1:2018,interbellum:2018,wo2:2018,koudeoorlog:2018,wereldorde:2018}};
-function exHcTrim(q){ if(!q.hc||!q.hc.length) return; const lv=exLvl(q), jaar=+q.ex.replace(/^[ht]/,"").split("-")[0], ok=HC_EXAMEN[lv]||{};
+/* Vragen die over twee deelcontexten gaan, waarbij er in de brondata maar één stond (nagelopen tegen de syllabustekst). */
+const EX_DVEXTRA={"2026-2#19|duitsland":[3],"2022-2#21|duitsland":[3]};
+function exHcTrim(q){ const xk=q.ex+"#"+q.nr;
+  if(q.dvx) Object.keys(q.dvx).forEach(id=>{ const ex=EX_DVEXTRA[xk+"|"+id]; if(ex) q.dvx[id]=[...new Set(q.dvx[id].concat(ex))].sort((a,b)=>a-b); }); if(!q.hc||!q.hc.length) return; const lv=exLvl(q), jaar=+q.ex.replace(/^[ht]/,"").split("-")[0], ok=HC_EXAMEN[lv]||{};
   const keep=q.hc.filter(id=>ok[id]&&jaar>=ok[id]);
   if(keep.length===q.hc.length) return;
   q.hc=keep; if(q.dvx){ const d={}; keep.forEach(id=>{ if(q.dvx[id]) d[id]=q.dvx[id]; }); q.dvx=Object.keys(d).length?d:null; }
@@ -8594,7 +8597,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207091922"; let last=0, shown=false;
+  const BUILD="20261207092610"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
