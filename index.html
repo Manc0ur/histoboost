@@ -2754,7 +2754,7 @@ function startPractice(ids,tvs){ let w=false; try{ w=!KL.sess()&&!sessionStorage
   if(!w) return _startPractice(ids,tvs);
   try{ sessionStorage.setItem("kl-warned","1"); }catch(e){}
   const o=document.createElement("div"); o.setAttribute("role","dialog"); o.setAttribute("aria-modal","true"); o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem";
-  o.innerHTML=`<div style="background:var(--surface,#fff);color:var(--text,#111);border-radius:14px;max-width:360px;width:100%;padding:1.2rem 1.3rem;box-shadow:0 8px 30px rgba(0,0,0,.3)"><h3 style="margin:0 0 .5rem">Let op: je bent niet ingelogd</h3><p style="margin:0 0 1rem">Je voortgang wordt niet bijgehouden en je docent ziet je resultaten niet.</p><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn" id="kwgo">Toch doorgaan</button><button class="btn ghost" id="kwin">Inloggen</button></div></div>`;
+  o.innerHTML=`<div style="background:var(--surface,#fff);color:var(--ink,#111);border:1px solid var(--line,#d9dfe8);border-radius:14px;max-width:360px;width:100%;padding:1.2rem 1.3rem;box-shadow:0 8px 30px rgba(0,0,0,.3)"><h3 style="margin:0 0 .5rem">Let op: je bent niet ingelogd</h3><p style="margin:0 0 1rem;color:var(--ink,#111)">Je voortgang wordt niet bijgehouden en je docent ziet je resultaten niet.</p><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn" id="kwgo">Toch doorgaan</button><button class="btn ghost" id="kwin">Inloggen</button></div></div>`;
   document.body.appendChild(o); o.querySelector("#kwgo").focus();
   o.querySelector("#kwgo").onclick=()=>{ o.remove(); _startPractice(ids,tvs); };
   o.querySelector("#kwin").onclick=()=>{ o.remove(); try{ KL.menu(); }catch(e){ _startPractice(ids,tvs); } };
@@ -8582,7 +8582,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261206180354"; let last=0, shown=false;
+  const BUILD="20261207085748"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
