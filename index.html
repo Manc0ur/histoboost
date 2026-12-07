@@ -6628,7 +6628,10 @@ const tbPts=L=>L.reduce((a,q)=>a+q.cv.max,0);
 /* chronologievraag binnen of buiten de gekozen stof: binnen = alle tijdvakken (of contexten) van de vraag horen bij je keuze */
 function tbChrIn(q){ const tvs=tbScopeTvs().filter(t=>!TB.f.tv.has(t)), qt=tbTvs(q);
   if(tvs.length&&qt.length) return qt.every(t=>tvs.includes(t));
-  const cs=TB.stof.ctx.filter(c=>!TB.f.hc.has(c.key)); if(cs.length&&(q.hc||[]).length) return cs.some(c=>tbCtxHit(q,c));
+  const cs=TB.stof.ctx.filter(c=>!TB.f.hc.has(c.key));
+  /* alleen contexten gekozen: gebruik de tijdvakken van de aangezette deelvragen als bereik */
+  if(cs.length&&qt.length){ const T=new Set(); cs.forEach(c=>c.ids.forEach(id=>{ const H=HCDATA[id]; if(!H) return; (H.dv||[]).forEach(d=>{ const on=c.dvs.length?c.dvs.some(x=>x.nr===d.nr&&!TB.f.dv.has(c.key+"|"+x.nr)):true; if(on&&typeof d.c==="number") T.add(d.c); }); })); if(T.size) return qt.every(t=>T.has(t)); }
+  if(cs.length&&(q.hc||[]).length) return cs.some(c=>tbCtxHit(q,c));
   return true; }
 function tbFiltered(){ const f=TB.f, w=f.q.trim().toLowerCase(), S_=new Set(TB.sel);
   const R=TB.all.filter(q=>{
@@ -8582,7 +8585,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207085748"; let last=0, shown=false;
+  const BUILD="20261207090450"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
