@@ -8666,7 +8666,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207161144"; let last=0, shown=false;
+  const BUILD="20261207161459"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12679,7 +12679,9 @@ KL.nm=o=>{ o=String(o||""); if(/^vh?-/.test(o)) return "Vaardigheden: "+o.replac
 KL.ds=d=>{ d=String(d||""); const [n,h]=d.split("/"); const t=(n||"").toUpperCase(); const hc=h&&h!=="algemeen"&&typeof HCDATA!=="undefined"&&HCDATA[h]?HCDATA[h].titel:(h&&h!=="algemeen"?h:"algemeen"); return t?t+": "+hc:hc; };
 KL.fmt=t=>{ if(!t) return "nog niet"; const d=new Date(t); return isNaN(d)?"":d.toLocaleDateString("nl-NL",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}); };
 KL.csv=(name,rows)=>{ const c=rows.map(r=>r.map(v=>{ v=String(v==null?"":v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(";")).join("\r\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+c],{type:"text/csv;charset=utf-8"})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },3000); };
-KL.IC={bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',check:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12 3 3 5-6"/>',cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',plus:'<path d="M12 5v14M5 12h14"/>',down:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c1.8.8 3 2.4 3 5.2"/>',out:'<path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/>',key:'<circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M18 12v3M15 12v2.2"/>'};
+KL.IC={bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',check:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12 3 3 5-6"/>',cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',plus:'<path d="M12 5v14M5 12h14"/>',down:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',pen:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c1.8.8 3 2.4 3 5.2"/>',out:'<path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/>',key:'<circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M18 12v3M15 12v2.2"/>',kleur:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>'}
+KL.KLEUR=[["t8","Rood"],["t2","Oranje"],["t3","Olijf"],["t4","Groen"],["t10","Turquoise"],["t5","Blauw"],["t6","Indigo"],["t7","Paars"],["t1","Bruin"],["t9","Grijs"]];
+KL.kl=v=>KL.KLEUR.some(x=>x[0]===v)?v:"";;
 KL.svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${KL.IC[n]}</svg>`;
 KL.ib=(n,t)=>`${KL.svg(n)}${t}`;
 KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.createElement("style"); s.id="klcss"; s.textContent=`
@@ -12694,6 +12696,12 @@ KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.creat
 :root[data-theme="dark"]{--r0:#44241C;--r1:#3E3319;--r2:#23361F;--r3:#1E4327;--rn:#1B2634;--rt0:#FBD5C8;--rt1:#F7E3B8;--rt2:#D4E9CC;--rt3:#CDEBCF;--line2:#223044}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--r0:#44241C;--r1:#3E3319;--r2:#23361F;--r3:#1E4327;--rn:#1B2634;--rt0:#FBD5C8;--rt1:#F7E3B8;--rt2:#D4E9CC;--rt3:#CDEBCF;--line2:#223044}}
 .kl .ktfil{margin:.5rem 0 .3rem;color:var(--muted);font-size:.9rem}
+.kl .kkl{display:flex;flex-wrap:wrap;gap:.5rem}
+.kl .kkb{display:inline-flex;align-items:center;gap:.5rem;font:inherit;font-size:.9rem;padding:.45rem .85rem;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}
+.kl .kkb.on{border-color:var(--ink);border-width:2.5px;font-weight:700}
+.kl .kkb:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.kl .kkd{width:1.05rem;height:1.05rem;border-radius:50%;border:1px solid var(--line);background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px);flex:none}
+.kl h2 .kkd{display:inline-block;vertical-align:-.1em;margin-right:.5rem;width:.95rem;height:.95rem}
 .kl .rasbar{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .6rem;font-size:.88rem;color:var(--muted)}
 .kl .rasw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .kl table.ras{border-collapse:separate;border-spacing:0;width:100%;font-size:.85rem;margin:0}
@@ -12875,7 +12883,7 @@ KL.klassen=async function(){ const se=KL.sess();
   app.querySelector("#kuit").onclick=async()=>{ await KL.logout(); home(); };
   app.querySelector("#kmk").onclick=e=>KL.busyBtn(e.target,async()=>{ try{ const r=await KL.rpc("hb_class_create",{p_token:KL.tok(),p_name:app.querySelector("#knm").value,p_count:+app.querySelector("#kn").value}); KL.cards(r.name,r.students,"Klas aangemaakt",()=>KL.klas(r.class_id)); }catch(err){ KL.say(KL.msg(err.message),1); } });
   try{ const L=await KL.rpc("hb_class_list",{p_token:KL.tok()}); const el=app.querySelector("#kllist"); if(!el) return;
-    el.outerHTML=L.length?`<div id="kllist">${`<h3 class="hcsub" style="margin:.8rem 0 .2rem">Jouw klassen</h3><div class="list">${L.map(c=>`<button class="item" data-ico="1" data-k="${c.id}"><span class="ico" aria-hidden="true">${KL.svg("users")}</span><span class="txt"><strong>${esc(c.name)}</strong><span class="sub">${c.leerlingen} leerlingen · ${c.resultaten} resultaten · laatst actief: ${KL.fmt(c.laatste_activiteit)}</span></span></button>`).join("")}</div>`}</div>`:`<p id="kllist">Je hebt nog geen klassen.</p>`;
+    el.outerHTML=L.length?`<div id="kllist">${`<h3 class="hcsub" style="margin:.8rem 0 .2rem">Jouw klassen</h3><div class="list">${L.map(c=>`<button class="item" data-ico="1" data-k="${c.id}" ${KL.kl(c.kleur)?`style="border-left:6px solid var(--${KL.kl(c.kleur)})"`:""}><span class="ico" aria-hidden="true" ${KL.kl(c.kleur)?`style="color:var(--${KL.kl(c.kleur)})"`:""}>${KL.svg("users")}</span><span class="txt"><strong>${esc(c.name)}</strong><span class="sub">${c.leerlingen} leerlingen · ${c.resultaten} resultaten · laatst actief: ${KL.fmt(c.laatste_activiteit)}</span></span></button>`).join("")}</div>`}</div>`:`<p id="kllist">Je hebt nog geen klassen.</p>`;
     app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>KL.klas(b.dataset.k)); }catch(err){ KL.fail(err); } };
 /* inlogkaartjes: pincodes zijn alleen bij het aanmaken te zien */
 KL.cards=function(naam,studs,titel,back){ document.body.classList.add("klp");
@@ -12997,6 +13005,10 @@ KL.klas=async function(cid,view){ view=view||"home";
       app.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>{ const t=app.querySelector(`[data-helptxt="${b.dataset.help}"]`); t.hidden=!t.hidden; b.setAttribute("aria-expanded",!t.hidden); }); };
     KL._syncOff=()=>{ syncOff(); return [...OFF]; };
     setTimeout(()=>{ const sn=app.querySelector("#ksn"); if(sn){ drawStof(); drawModes(); sn.onchange=()=>{ drawStof(); drawModes(); }; app.querySelector("#kstof").addEventListener("change",e=>{ if(e.target.matches("[data-stv],[data-shc]")) drawModes(); }); } },0);
+  } else if(view==="kleur"){
+    const K=KL.kl(CS&&CS.kleur);
+    body=`<h3>Kleur van de klas</h3><p class="small">Met een kleur herken je je klassen sneller in het overzicht. Leerlingen zien deze kleur niet.</p>
+    <div class="card"><div class="kkl">${[["","Geen kleur"]].concat(KL.KLEUR).map(([v,l])=>`<button type="button" class="kkb${K===v?" on":""}" data-kl="${v}" aria-pressed="${K===v}"><span class="kkd" style="${v?`background:var(--${v});border-color:var(--${v})`:""}"></span>${esc(l)}</button>`).join("")}</div></div>`;
   } else if(view==="codes"){
     body=`<h3>Gebruikersnamen en codes</h3>
     <p class="small">De codes staan versleuteld opgeslagen, zodat niemand ze kan uitlezen. Daardoor kun je een code die je eerder kreeg niet opnieuw bekijken. Je kunt wel een nieuwe code maken: de oude werkt dan niet meer en de leerling wordt uitgelogd.</p>
@@ -13007,9 +13019,9 @@ KL.klas=async function(cid,view){ view=view||"home";
   } else {
     const O=KL._inz=(KL._inz&&KL._inz.cid===cid)?KL._inz:{cid,sel:"",min:2}; body=`<div id="kinz">${KL.inzicht(R,O).html}</div>`;
   }
-  KL.shell(`<h2>${esc(D.name)}</h2><p class="small">${Sx.length} leerlingen · ${R.length} resultaten</p><div id="klmsg" class="note" style="display:none"></div>
+  KL.shell(`<h2>${KL.kl(CS&&CS.kleur)?`<span class="kkd" style="background:var(--${KL.kl(CS.kleur)});border-color:var(--${KL.kl(CS.kleur)})"></span>`:""}${esc(D.name)}</h2><p class="small">${Sx.length} leerlingen · ${R.length} resultaten</p><div id="klmsg" class="note" style="display:none"></div>
   ${INZ?`<div class="ktfil">${TASKS.length?`<label for="kftask" style="display:inline;font-weight:400;margin:0">Bekijk </label><select id="kftask" class="ksel" style="width:auto;font:inherit;padding:.3rem .45rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"><option value="">Alle resultaten</option>${TASKS.map((t,i)=>`<option value="${i}" ${String(TSEL)===String(i)?"selected":""}>${esc(t.t)}</option>`).join("")}</select> `:""}<label for="kfper" style="display:inline;font-weight:400;margin:0">Periode </label><select id="kfper" class="ksel" style="width:auto;font:inherit;padding:.3rem .45rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">${[["","Alles"],["7","Laatste 7 dagen"],["30","Laatste 30 dagen"]].map(([v,l])=>`<option value="${v}" ${PSEL===v?"selected":""}>${l}</option>`).join("")}</select>${TASK||PSEL?`<p class="small" style="margin:.35rem 0 0">${[TASK?`Alleen resultaten van ${esc(KL.taskWat(TASK))}, van na ${esc(KL.dl(TASK.si||TASK.c)||"het klaarzetten")}`:"",PSEL?`Alleen de laatste ${PSEL} dagen`:""].filter(Boolean).join(". ")}.</p>`:""}</div>`:""}${["raster","lastig","leerling","oefening"].includes(view)?`<div class="tabs">${[["raster","Raster"],["lastig","Wat is lastig"],["leerling","Per leerling"],["oefening","Per oefening"]].map(([k,t])=>`<button class="btn ghost" data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join("")}</div>`:""}${["taken","instel"].includes(view)?`<div class="klq">${body}</div>`:body}
-  ${view!=="home"?"":`<div class="card"><strong>Beheer</strong><div class="row"><button class="btn ghost" id="kadd">${KL.ib("plus","Leerling erbij")}</button><button class="btn ghost" id="kcode">${KL.ib("key","Gebruikersnamen en codes")}</button><button class="btn ghost" id="kcsv">${KL.ib("down","Download alle resultaten")}</button><button class="btn ghost" id="kren">${KL.ib("pen","Naam wijzigen")}</button><button class="btn ghost" id="kdel">${KL.ib("trash","Klas verwijderen")}</button></div>
+  ${view!=="home"?"":`<div class="card"><strong>Beheer</strong><div class="row"><button class="btn ghost" id="kadd">${KL.ib("plus","Leerling erbij")}</button><button class="btn ghost" id="kcode">${KL.ib("key","Gebruikersnamen en codes")}</button><button class="btn ghost" id="kcsv">${KL.ib("down","Download alle resultaten")}</button><button class="btn ghost" id="kren">${KL.ib("pen","Naam wijzigen")}</button><button class="btn ghost" id="kkleur">${KL.ib("kleur","Kleur van de klas")}</button><button class="btn ghost" id="kdel">${KL.ib("trash","Klas verwijderen")}</button></div>
   <div id="kadds" style="display:none"><label for="kna">Aantal extra leerlingen</label><input type="number" id="kna" min="1" max="60" value="1"><div class="row"><button class="btn" id="kaddgo">Toevoegen</button></div></div></div>`}`,view==="home"?KL.klassen:()=>KL.klas(cid));
   app.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>KL.klas(cid,b.dataset.v));
   { const kf=app.querySelector("#kftask"); if(kf) kf.onchange=()=>{ KL._tsel={cid,i:kf.value}; KL.klas(cid,view); };
@@ -13057,6 +13069,9 @@ KL.klas=async function(cid,view){ view=view||"home";
   (app.querySelector("#kadd")||{}).onclick=()=>{ const e=app.querySelector("#kadds"); e.style.display=e.style.display?"":"none"; };
   (app.querySelector("#kaddgo")||{}).onclick=e=>KL.busyBtn(e.target,async()=>{ try{ const r=await KL.rpc("hb_student_add",{p_token:KL.tok(),p_class_id:cid,p_count:+app.querySelector("#kna").value}); KL.cards(D.name,r.students,"Leerlingen toegevoegd",()=>KL.klas(cid,view)); }catch(err){ KL.say(KL.msg(err.message),1); } });
   (app.querySelector("#kcode")||{}).onclick=()=>KL.klas(cid,"codes");
+  (app.querySelector("#kkleur")||{}).onclick=()=>KL.klas(cid,"kleur");
+  app.querySelectorAll("[data-kl]").forEach(b=>b.onclick=async()=>{ const C=CS||{}; const v=KL.kl(b.dataset.kl); if(v) C.kleur=v; else delete C.kleur;
+    try{ await KL.rpc("hb_class_settings_set",{p_token:KL.tok(),p_class_id:cid,p_settings:C}); KL.klas(cid,"kleur"); }catch(err){ KL.say(KL.msg(err.message),1); } });
   (app.querySelector("#kucsv")||{}).onclick=()=>KL.csv("Gebruikersnamen "+D.name+".csv",[["Naam leerling (zelf invullen)","Gebruikersnaam"],...Sx.map(x=>["",x.username])]);
   (app.querySelector("#kallpin")||{}).onclick=e=>{ if(!confirm("Nieuwe codes maken voor alle "+Sx.length+" leerlingen van "+D.name+"? De oude codes werken daarna niet meer en leerlingen die ingelogd zijn, worden uitgelogd.")) return;
     KL.busyBtn(e.target,async()=>{ try{ const r=await KL.rpc("hb_class_pin_reset",{p_token:KL.tok(),p_class_id:cid}); KL.cards(D.name,r.students,"Nieuwe codes",()=>KL.klas(cid,"codes")); }catch(err){ KL.say(KL.msg(err.message),1); } }); };
