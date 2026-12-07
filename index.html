@@ -6595,6 +6595,7 @@ const TBF0=()=>({sort:"jaar",tv:new Set(),chr:"",type:"",ex:"",pt:"",q:"",hide:f
 const TB={f:TBF0(),sel:[],lim:25,niv:null,all:null,by:null,title:"Toets geschiedenis",clr:false,back:null};
 const TB_OPT0=()=>({doe:"none",hints:false,instr:"",naam:false,bron:"bij",easy:false}), TB_FMT0=()=>({font:"Calibri",sz:22,line:240,jc:"left"});
 const TB_FONTS=["Calibri","Arial","Verdana","Tahoma","Georgia","Cambria","Times New Roman"], TB_SIZES=[[22,"11"],[24,"12"],[26,"13"]], TB_LINES=[[240,"Enkel"],[276,"1,15"],[360,"1,5"],[480,"2,0"]];
+const TB_AFW=.15; /* vanaf 15 procentpunt verschil met het centraal examen kleurt een regel oranje */
 const TB_INSTR="Lees elke vraag goed. Schrijf je antwoorden op een apart antwoordblad en zet het nummer van de vraag erbij. Bij een vraag met een bron gebruik je de bron die bij de vraag hoort. Je mag geen hulpmiddelen gebruiken, tenzij je docent anders zegt. Heb je tijd over? Lees je antwoorden dan nog een keer door.";
 const tbOptSave=()=>{ try{ localStorage.setItem("hb_tb_opts",JSON.stringify({opt:TB.opt,fmt:TB.fmt})); }catch(e){} };
 const TB_TYPES0=["Meerkeuze","Chronologie","Zonder bron","Met tekstbron","Met beeldbron"], tbTypes=()=>exNiv()==="tl"?TB_TYPES0:TB_TYPES0.slice(1); /* meerkeuze alleen bij gl/tl */
@@ -6694,16 +6695,23 @@ function tbSections(L){
   return out; }
 function tbWarn(L){ const w=[]; if(!L.length) return w;
   if(exNiv()!=="tl"){ const have=new Set(); L.filter(q=>!tbDtth(q)).forEach(q=>tbTvs(q).forEach(t=>have.add(t)));
-    const miss=tbScopeTvs().filter(n=>!have.has(n)); if(miss.length) w.push("Nog geen vragen bij tijdvak "+miss.join(", ")+"."); }
-  const mcz=L.filter(q=>exType(q)==="Chronologie").length; if(!mcz) w.push("Er zit nog geen chronologievraag in.");
-  if(L.length>EXDL_MAX) w.push("Je hebt "+L.length+" vragen. Een Word-bestand kan maximaal "+EXDL_MAX+" vragen bevatten.");
-  const T=peTargets(), tot=tbPts(L); if(tot){ const c={geen:0,tekst:0,beeld:0}; L.forEach(q=>{ c[peSrcKind(q)]+=q.cv.max; }); const f=x=>Math.round(100*x)+"%";
-    w.push("Bronnen (aandeel punten): jouw toets "+f(c.geen/tot)+" zonder bron, "+f(c.tekst/tot)+" tekstbron, "+f(c.beeld/tot)+" beeldbron. Echte examens vanaf 2018: "+f(T.src.geen)+", "+f(T.src.tekst)+", "+f(T.src.beeld)+"."); }
+    const miss=tbScopeTvs().filter(n=>!have.has(n)); if(miss.length) w.push({t:"Nog geen vragen bij tijdvak "+miss.join(", ")+" van je gekozen stof.",warn:true}); }
+  if(!L.filter(q=>exType(q)==="Chronologie").length) w.push({t:"Er zit nog geen chronologievraag in. Vrijwel elk centraal examen bevat er minstens \u00e9\u00e9n, onder het kopje Door de tijd heen.",warn:true});
+  if(L.length>EXDL_MAX) w.push({t:"Je hebt "+L.length+" vragen. Een Word-bestand kan er maximaal "+EXDL_MAX+" bevatten.",warn:true});
+  const T=peTargets(), tot=tbPts(L);
+  if(tot){ const c={geen:0,tekst:0,beeld:0}; L.forEach(q=>{ c[peSrcKind(q)]+=q.cv.max; }); const f=x=>Math.round(100*x)+"%";
+    const nm={geen:"vragen zonder bron",tekst:"vragen met een tekstbron",beeld:"vragen met een beeldbron"};
+    const big=Object.keys(c).map(k=>({k,d:c[k]/tot-T.src[k]})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))[0];
+    const af=Math.abs(big.d)>=TB_AFW;
+    w.push({t:"Bronnen (aandeel van de punten). Jouw toets: "+f(c.geen/tot)+" zonder bron, "+f(c.tekst/tot)+" tekstbron, "+f(c.beeld/tot)+" beeldbron. Centraal examen vanaf 2018: "+f(T.src.geen)+", "+f(T.src.tekst)+", "+f(T.src.beeld)+"."+(af?" Je toets haalt duidelijk "+(big.d>0?"meer":"minder")+" punten uit "+nm[big.k]+" dan een echt examen.":""),warn:af}); }
   return w; }
+const TB_WARN_INTRO="HistoBoost vergelijkt je toets met de echte centrale examens van dit niveau vanaf 2018. Een oranje regel wijkt daarvan af of ontbreekt nog, de rest is ter informatie.";
+function tbWarnHtml(L){ const w=tbWarn(L); if(!w.length) return "";
+  return `<div class="note tbwb"><p class="tbwi">${esc(TB_WARN_INTRO)}</p>`+w.map(x=>`<p class="${x.warn?"tbw":"tbwn"}">${esc(x.t)}</p>`).join("")+`</div>`; }
 const tbSum=L=>{ const p=tbPts(L); return L.length+(L.length===1?" vraag":" vragen")+" · "+p+(p===1?" punt":" punten")+" · "+peFmtMin(peMin(p)); };
 const tbOpenGet=(k,d)=>(TB.openS&&k in TB.openS)?TB.openS[k]:d;
-function tbMatrixHtml(L){ return `<details class="tbmx" data-k="mx" ${tbOpenGet("mx",true)?"open":""}><summary><h3 style="display:inline;margin:0">Toetsmatrijs (live)</h3></summary>`+tbWarn(L).map(x=>`<p class="note tbw">${esc(x)}</p>`).join("")+tbSections(L).map(s=>`<details class="tbsec" data-k="${esc("s:"+s.t)}" ${tbOpenGet("s:"+s.t,true)?"open":""}><summary><strong>${esc(s.t)}</strong></summary>${s.intro?`<p style="margin:.3rem 0">${esc(s.intro)}</p>`:""}${s.note?`<p class="note" style="margin:.2rem 0 .4rem">${esc(s.note)}</p>`:""}<div class="tbtw"><table class="tbt"><thead><tr><th>${esc(s.th||s.t)}</th><th>Aantal vragen</th><th>Punten</th><th>% van de punten</th></tr></thead><tbody>${s.rows.map(r=>`<tr class="${r[1]?"":"zero"}"><td>${esc(String(r[0]))}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></div>${(s.extra||[]).map(x=>`<p class="note" style="margin:.2rem 0">${esc(x)}</p>`).join("")}</details>`).join("")+`</details>`; }
-function tbWordXml(L,brk,nohead){ let b=nohead?"":(brk?wBreak():"")+wH("Toetsmatrijs (voor de docent)",1)+wP("HistoBoost · "+tbSum(L),{c:"666666"}); tbWarn(L).forEach(x=>{ b+=wP(x,{c:"9A5B00"}); });
+function tbMatrixHtml(L){ return `<details class="tbmx" data-k="mx" ${tbOpenGet("mx",true)?"open":""}><summary><h3 style="display:inline;margin:0">Toetsmatrijs (live)</h3></summary>`+tbWarnHtml(L)+tbSections(L).map(s=>`<details class="tbsec" data-k="${esc("s:"+s.t)}" ${tbOpenGet("s:"+s.t,true)?"open":""}><summary><strong>${esc(s.t)}</strong></summary>${s.intro?`<p style="margin:.3rem 0">${esc(s.intro)}</p>`:""}${s.note?`<p class="note" style="margin:.2rem 0 .4rem">${esc(s.note)}</p>`:""}<div class="tbtw"><table class="tbt"><thead><tr><th>${esc(s.th||s.t)}</th><th>Aantal vragen</th><th>Punten</th><th>% van de punten</th></tr></thead><tbody>${s.rows.map(r=>`<tr class="${r[1]?"":"zero"}"><td>${esc(String(r[0]))}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></div>${(s.extra||[]).map(x=>`<p class="note" style="margin:.2rem 0">${esc(x)}</p>`).join("")}</details>`).join("")+`</details>`; }
+function tbWordXml(L,brk,nohead){ let b=nohead?"":(brk?wBreak():"")+wH("Toetsmatrijs (voor de docent)",1)+wP("HistoBoost · "+tbSum(L),{c:"666666"}); { const W=tbWarn(L); if(W.length){ b+=wP(TB_WARN_INTRO,{c:"666666"}); W.forEach(x=>{ b+=wP(x.t,x.warn?{c:"9A5B00"}:{}); }); } }
   tbSections(L).forEach(s=>{ b+=wH(s.t,2); if(s.intro) b+=wP(s.intro); if(s.note) b+=wP(s.note,{c:"666666"}); const W=[4200,1500,1500,1800];
     b+=wTable([[s.th||s.t,"Aantal vragen","Punten","% van de punten"].map((t,i)=>wCell(wP(wRun(t,{b:1})),W[i],{box:1,fill:"E8F0FA"})),...s.rows.map(r=>r.map((t,i)=>wCell(wP(String(t)),W[i],{box:1})))],W); (s.extra||[]).forEach(x=>{ b+=wP(x,{after:40}); }); });
   return b; }
@@ -6724,7 +6732,8 @@ function tbCss(){ if(document.getElementById("tbcss")) return; const s=document.
 .tbr .tbn{font-weight:700;min-width:1.6rem}.tbr .tbt1{flex:1}
 .tbr button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;min-width:2.2rem;min-height:2.2rem;cursor:pointer}
 .tbtw{overflow-x:auto}.tbt{border-collapse:collapse;width:100%;font-size:.92rem}.tbt th,.tbt td{border:1px solid var(--line);padding:.3rem .5rem;text-align:left}.tbt th:nth-child(n+2),.tbt td:nth-child(n+2){text-align:right;white-space:nowrap}.tbt tr.zero td{color:var(--muted)}
-.tbw{color:#9A5B00;margin:.2rem 0}
+:root{--tbw:#9A5B00}:root[data-theme="dark"]{--tbw:#ffb84d}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tbw:#ffb84d}}
+.tbw{color:var(--tbw);margin:.2rem 0}.tbwn{margin:.2rem 0}.tbwb{margin:.6rem 0}.tbwi{margin:0 0 .55rem;font-size:.9rem;color:var(--muted)}
 .tbgrp{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.1rem;margin:.9rem 0}.tbgl{font-weight:700;min-width:9rem}.tbgrp .chips{gap:.6rem .7rem}
 .tbpill{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:.35rem .9rem;font-weight:700}
 .tbf{margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--line);gap:1rem 1.6rem!important}.tbf label{display:flex;flex-direction:column;gap:.35rem}.tbf label.row{flex-direction:row}
@@ -8609,7 +8618,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207093920"; let last=0, shown=false;
+  const BUILD="20261207094553"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
