@@ -6866,9 +6866,29 @@ function tbRenderMine(){ const L=tbList(), el=document.getElementById("tbmine"),
   const dl=(id,mode,suf,kopsuf)=>wBind(el.querySelector(id),msg,()=>withFmt(async()=>{ const l=tbList(), t=TB.title||"Toets geschiedenis", q=mode==="all"||mode==="vragen"; await peWord("ex",l,tbPts(l),{kop:t+kopsuf,fn:"Toets-"+(isTL?"tl":exNiv())+"-"+l.length+"-vragen"+suf,mode,bron:O.bron,doe:q?O.doe:"none",hints:q&&O.hints,instr:q?O.instr:"",naam:q&&O.naam,nosec:true,post:mode==="all"?tbWordXml(l,true):""},!!O.easy); }),()=>exDlPre(tbList()));
   dl("#tbw","all","",""); dl("#tbwq","vragen","-vragen"," (vragen)"); if(el.querySelector("#tbwb")) dl("#tbwb","bronnen","-bronnen"," (bronnenboekje)"); dl("#tbwc","cv","-correctievoorschrift"," (correctievoorschrift)");
   wBind(el.querySelector("#tbmw"),msg,()=>withFmt(()=>tbMatrixWord())); }
+/* Niets gevonden? Zoek uit welk filter de vragen wegfiltert, zodat je niet hoeft te raden. */
+const TB_GRP=[["tv",f=>{f.tv=new Set();},"de tijdvakken die je hebt uitgezet","Zet je die weer aan"],
+  ["hc",f=>{f.hc=new Set();},"de contexten die je hebt uitgezet","Zet je die weer aan"],
+  ["dv",f=>{f.dv=new Set();},"de deelvragen die je hebt uitgezet","Zet je die weer aan"],
+  ["per",f=>{f.per=new Set();},"de perioden die je hebt uitgezet","Zet je die weer aan"],
+  ["type",f=>{f.type="";f.chr="";},"het filter Soort vraag","Zet je dat op Alle"],
+  ["chr",f=>{f.chr="";},"het filter Chronologievragen","Zet je dat op Alle"],
+  ["ex",f=>{f.ex="";},"het filter Examen","Zet je dat op Alle"],
+  ["pt",f=>{f.pt="";},"het filter Punten","Zet je dat op Alle"],
+  ["q",f=>{f.q="";},"je zoekterm","Wis je die"],
+  ["hide",f=>{f.hide=false;},"het vinkje Verberg vragen die al in mijn toets zitten","Haal je dat weg"]];
+function tbWhyNone(){ const f0=TB.f;
+  const has={tv:f0.tv.size,hc:f0.hc.size,dv:f0.dv.size,per:f0.per.size,type:!!f0.type,chr:!!f0.chr,ex:!!f0.ex,pt:!!f0.pt,q:!!f0.q.trim(),hide:f0.hide};
+  const act=[]; let any=false;
+  try{ TB_GRP.forEach(([k,fn,label,verb])=>{ if(!has[k]) return; any=true;
+    const c=Object.assign({},f0,{tv:new Set(f0.tv),hc:new Set(f0.hc),dv:new Set(f0.dv),per:new Set(f0.per)}); fn(c);
+    TB.f=c; const n=tbFiltered().length; TB.f=f0; if(n) act.push({label,verb,n}); }); }catch(e){ TB.f=f0; return ""; }
+  if(!act.length) return any?"Geen enkele vraag past bij deze combinatie van filters. Zet er een paar weer aan.":"";
+  act.sort((a,b)=>b.n-a.n); const a=act[0], r=act.slice(1).map(x=>x.label);
+  return "Dat komt door "+a.label+". "+a.verb+", dan passen er "+a.n+(a.n===1?" vraag":" vragen")+"."+(r.length?" Ook "+r.join(" of ")+" aanpassen helpt.":""); }
 function tbRenderList(keep){ const el=document.getElementById("tblist"); if(!el) return; const L=tbFiltered(), S_=new Set(TB.sel), show=L.slice(0,TB.lim);
   const snip=q=>{ const c=(q.ctx||[]).slice(); if(c.length) c[0]=c[0].replace(/^Gebruik bron(nen)? [\d, en]+\.\s*/i,""); let t=c.concat(q.q||[]).join(" ").replace(/\s+/g," ").trim(); if(!t) t=(q.q||[]).join(" "); return t.length>240?t.slice(0,237).replace(/\s+\S*$/,"")+"…":t; };
-  el.innerHTML=`<p><strong>${L.length} ${L.length===1?"vraag":"vragen"}</strong> passen bij je filters.</p>`+show.map(q=>{ const k=exKey(q), on=S_.has(k), tv=tbTvs(q);
+  el.innerHTML=`<p><strong>${L.length} ${L.length===1?"vraag":"vragen"}</strong> passen bij je filters.</p>`+(L.length?"":(x=>x?`<p class="note tbw" style="margin:.4rem 0 1rem">${esc(x)}</p>`:"")(tbWhyNone()))+show.map(q=>{ const k=exKey(q), on=S_.has(k), tv=tbTvs(q);
     return `<article class="tbq ${on?"on":""}"><div><strong>${esc(exLabel(q.ex))} · vraag ${esc(exNr(q))}</strong></div><div><span class="tbtag">${q.cv.max} ${q.cv.max===1?"punt":"punten"}</span><span class="tbtag">${esc(exType(q))}</span>${tv.length?`<span class="tbtag">tijdvak ${tv.join(", ")}</span>`:""}${q.ka&&q.ka.length?`<span class="tbtag">KA ${q.ka.join(", ")}</span>`:""}${exSE(q)?`<span class="tbtag warn">geen CE-stof (havo)</span>`:""}</div><p class="tbs">${esc(snip(q))}</p><details class="tbd" data-k="${esc(k)}"><summary>Bekijk vraag en bronnen</summary><div class="tbx"></div></details><div class="row"><button class="btn ${on?"ghost":""}" data-add="${esc(k)}">${on?"✓ In toets (verwijder)":"+ Voeg toe"}</button></div></article>`; }).join("")+(L.length>show.length?`<div class="row" style="margin:1rem 0"><button class="btn ghost" id="tbmore">Toon meer (nog ${L.length-show.length})</button></div>`:""); }
 function proefMenu(scope){
   if(PE&&PE.iv) clearInterval(PE.iv); peToastOff(); PE=null; SYL=null;
@@ -8618,7 +8638,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207094553"; let last=0, shown=false;
+  const BUILD="20261207094958"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
