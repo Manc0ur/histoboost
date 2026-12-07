@@ -8666,7 +8666,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207163012"; let last=0, shown=false;
+  const BUILD="20261207163347"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12973,7 +12973,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     <div class="row ktg">${GRP.map(([t],i)=>`<button type="button" class="btn ghost" data-tg="${i}">${esc(t)}</button>`).join("")}<button type="button" class="btn ghost" data-tg="all">Alles</button><button type="button" class="btn ghost" data-tg="none">Niets</button></div>
     <div class="ktlist">${MODL.map(([k,t])=>`<label style="display:flex;gap:.45rem;align-items:flex-start;font-weight:400;margin:.15rem 0"><input type="checkbox" data-tm="${k}" style="width:auto;margin-top:.25rem"><span>${esc(t)}</span></label>`).join("")||`<span class="small">Geen oefeningen bij deze stof.</span>`}</div>
     <p class="small" id="ktsel" style="margin:.55rem 0 0">Nog geen oefening gekozen.</p>
-    <div id="ktm"><label for="ktn">Minimaal aantal antwoorden</label><input type="number" id="ktn" min="1" max="500" value="20"><label for="ktp">Minimaal percentage goed</label><input type="number" id="ktp" min="0" max="100" value="70"></div><div id="ktr" style="display:none"><label for="ktrn">Hoe vaak moet een leerling dit maken?</label><input type="number" id="ktrn" min="1" max="50" value="3"></div><p class="small" id="ktnm" style="display:none">Bij deze oefening wordt de voortgang niet automatisch bijgehouden. Leerlingen zien de opdracht wel.</p><label for="kts">Zichtbaar vanaf (mag leeg)</label><input type="datetime-local" id="kts" step="60"><label for="ktd">Uiterste datum en tijd (mag leeg)</label><input type="datetime-local" id="ktd" step="60">
+    <div id="ktm"><label for="ktn">Minimaal aantal antwoorden</label><input type="number" id="ktn" min="1" max="500" value="20"><label for="ktp">Minimaal percentage goed</label><input type="number" id="ktp" min="0" max="100" value="70"></div><div id="ktr" style="display:none"><label for="ktrn">Hoe vaak moet een leerling dit maken?</label><input type="number" id="ktrn" min="1" max="50" value="3"></div><p class="small" id="ktnm" style="display:none">Bij deze oefening wordt de voortgang niet automatisch bijgehouden. Leerlingen zien de opdracht wel.</p><label for="kts">Zichtbaar vanaf (mag leeg)</label><input type="datetime-local" id="kts" step="900"><label for="ktd">Uiterste datum en tijd (mag leeg)</label><input type="datetime-local" id="ktd" step="900">
     <label for="ktt">Titel (mag leeg)</label><input type="text" id="ktt" maxlength="80" placeholder="bijvoorbeeld Flashcards tijdvak 5"><div class="row"><button class="btn ghost" id="ktadd">Opdracht toevoegen</button></div></div></section>
     ${F.niv==="ob"?"":`<section class="klsec"><h3>Examenvragen klaarzetten</h3><p class="small">Kies vragen uit echte examens, bijvoorbeeld voor een week.${OFF.has("exam")?" Let op: Examenvragen staat uit bij Instellingen, leerlingen kunnen deze opdracht dan niet openen.":""}</p>
     <div class="card"><div class="kxf"><label for="kxn">Niveau</label><select id="kxn" class="ksel">${[["havo","HAVO"],["vwo","VWO"],["tl","GL/TL"]].map(([v,t])=>`<option value="${v}" ${F.niv===v?"selected":""}>${t}</option>`).join("")}</select>
@@ -12985,7 +12985,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     ${F.niv?`<label for="kxstof" style="display:flex;gap:.45rem;align-items:flex-start;font-weight:400;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--ink);margin:1rem 0 0"><input type="checkbox" id="kxstof" checked style="width:auto;margin-top:.2rem"><span>Alleen vragen die bij de stof van de klas passen</span></label>`:`<p class="small" style="margin:1rem 0 0">Stel bij Instellingen de stof van de klas in, dan kun je hier ook op die stof filteren.</p>`}
     <p class="small" id="kxcnt" style="margin:.6rem 0 0"></p><div id="kxq" style="margin:.5rem 0"></div>
     <p class="small" id="kxsel"></p><label for="kxt">Titel (mag leeg)</label><input type="text" id="kxt" maxlength="80" placeholder="bijvoorbeeld Examenvragen week 3">
-    <label for="kxst">Zichtbaar vanaf (mag leeg)</label><input type="datetime-local" id="kxst" step="60"><label for="kxd">Uiterste datum en tijd (mag leeg)</label><input type="datetime-local" id="kxd" step="60"><div class="row"><button class="btn ghost" id="kxadd">Examenopdracht toevoegen</button></div></div></section>`}
+    <label for="kxst">Zichtbaar vanaf (mag leeg)</label><input type="datetime-local" id="kxst" step="900"><label for="kxd">Uiterste datum en tijd (mag leeg)</label><input type="datetime-local" id="kxd" step="900"><div class="row"><button class="btn ghost" id="kxadd">Examenopdracht toevoegen</button></div></div></section>`}
 `;
     KL._C=C;
   } else if(view==="instel"){
