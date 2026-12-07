@@ -8666,7 +8666,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207172143"; let last=0, shown=false;
+  const BUILD="20261207173245"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12747,6 +12747,10 @@ KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.creat
 .kl .ktk-chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.08rem .65rem;margin:.1rem .3rem .1rem 0;font-size:.9rem;background:rgba(127,127,127,.13)}
 .kl .ktk-w{margin:.7rem 0 0;color:var(--bad);font-size:.9rem;font-weight:700}
 .kl .ktk .row{margin-top:.9rem;padding-top:.75rem;border-top:1px solid var(--line)}
+.kl .ktk-ed{margin-top:.4rem}
+.kl .ktk-ed label{display:block;color:var(--muted);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:.8rem 0 .15rem}
+.kl .ktk-ed input{font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:9px;background:var(--bg,transparent);color:var(--ink);width:100%;max-width:340px}
+.kl .ktk-ed .row .btn:not(.ghost){background:var(--ok);border:1px solid var(--ok);color:#06140c;font-weight:800;padding:.55rem 1.3rem;border-radius:9px}
 .kl .klnew{margin:3.2rem 0 0;padding:1.3rem 1.1rem 1.5rem;border:2px dashed var(--line);border-radius:20px;background:rgba(38,95,138,.08)}
 .kl .klnew-h{font-size:1.7rem;font-weight:800;color:var(--ink);line-height:1.2}
 .kl .klnew>p.small{margin:.3rem 0 0}
@@ -12808,7 +12812,7 @@ KL.taskCards=(tasks,OFF)=>{ const L={open:"Open",soon:"Gepland",late:"Verlopen"}
     const ms=t.kind==="exam"?["Examenvragen"]:KL.taskMs(t).map(m=>KL.mnm(m));
     const uit=(t.kind==="exam"?["exam"]:KL.taskMs(t)).filter(m=>OFF.has(m)).map(m=>KL.mnm(m));
     const weg=t.d&&KL.ts(t.d)&&Date.now()-KL.ts(t.d)>KL.TWEG;
-    return `<div class="ktk ${st}"><div class="ktk-h"><strong>${esc(t.t)}</strong><span class="ktk-st">${L[st]}</span></div><dl class="ktk-d"><dt>Opdracht</dt><dd>${esc(wat)}</dd>${ms.length?`<dt>Telt mee</dt><dd>${ms.map(x=>`<span class="ktk-chip">${esc(x)}</span>`).join("")}</dd>`:""}${t.s?`<dt>Open vanaf</dt><dd>${esc(KL.dl(t.s))}</dd>`:(t.c?`<dt>Telt vanaf</dt><dd>${esc(KL.dl(t.c))}</dd>`:"")}<dt>Uiterlijk</dt><dd>${t.d?esc(KL.dl(t.d)):"geen uiterste datum"}</dd></dl>${uit.length?`<p class="ktk-w">Let op: ${esc(uit.join(", "))} ${uit.length===1?"staat":"staan"} uit bij Instellingen</p>`:""}${weg?`<p class="ktk-w">Niet meer zichtbaar voor leerlingen</p>`:""}<div class="row"><button class="btn ghost" data-tres="${i}">Opnieuw beginnen</button><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`; }).join(""); };
+    return `<div class="ktk ${st}"><div class="ktk-h"><strong>${esc(t.t)}</strong><span class="ktk-st">${L[st]}</span></div><dl class="ktk-d"><dt>Opdracht</dt><dd>${esc(wat)}</dd>${ms.length?`<dt>Telt mee</dt><dd>${ms.map(x=>`<span class="ktk-chip">${esc(x)}</span>`).join("")}</dd>`:""}${t.s?`<dt>Open vanaf</dt><dd>${esc(KL.dl(t.s))}</dd>`:(t.c?`<dt>Telt vanaf</dt><dd>${esc(KL.dl(t.c))}</dd>`:"")}<dt>Uiterlijk</dt><dd>${t.d?esc(KL.dl(t.d)):"geen uiterste datum"}</dd></dl>${uit.length?`<p class="ktk-w">Let op: ${esc(uit.join(", "))} ${uit.length===1?"staat":"staan"} uit bij Instellingen</p>`:""}${weg?`<p class="ktk-w">Niet meer zichtbaar voor leerlingen</p>`:""}<div class="row"><button class="btn ghost" data-ted="${i}">Bewerken</button><button class="btn ghost" data-tres="${i}">Opnieuw beginnen</button><button class="btn ghost" data-tdel="${i}">Verwijderen</button></div></div>`; }).join(""); };
 KL.vanaf=v=>{ v=String(v||"").trim(); if(!v) return {s:"",si:""}; const d=new Date(v.length>10?v:v+"T00:00"); return isNaN(d)?{s:"",si:""}:{s:v,si:d.toISOString()}; };
 KL.taskWat=t=>t.kind==="exam"?"de gekozen examenvragen":(KL.taskNm(t)||"deze oefening");
 KL.taskTypes=["flash","koppelb","koppel","begrip","galgje","tijdlijn","tm","map","gk","eend","memory","wbi","hitster","kruiswoord","lezen"];
@@ -13087,6 +13091,21 @@ KL.klas=async function(cid,view){ view=view||"home";
     app.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tdel, t=C.tasks[i]; if(!t) return;
       if(!confirm("Opdracht \u201c"+t.t+"\u201d verwijderen? Leerlingen zien hem dan niet meer. Hun resultaten blijven bewaard.")) return;
       C.tasks.splice(i,1); if(await save()) KL.klas(cid,"taken"); });
+    app.querySelectorAll("[data-ted]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.ted, t=C.tasks[i]; if(!t) return; const card=b.closest(".ktk"); if(!card) return;
+      const isEx=t.kind==="exam", isRo=t.kind==="ronde", isNo=!isEx&&!isRo&&KL.taskOs(t).length>0;
+      const dtv=x=>!x?"":(String(x).length>10?x:x+"T23:59");
+      card.innerHTML=`<div class="ktk-h"><strong>Taak bewerken</strong></div><div class="ktk-ed"><label for="etn">Titel</label><input type="text" id="etn" maxlength="80">${isNo?`<label for="etN">Minimaal aantal antwoorden</label><input type="number" id="etN" min="1" max="500"><label for="etP">Minimaal percentage goed (0 = geen eis)</label><input type="number" id="etP" min="0" max="100">`:""}${isRo?`<label for="etN">Aantal keer maken</label><input type="number" id="etN" min="1" max="50">`:""}<label for="etS">Zichtbaar vanaf (mag leeg)</label><input type="datetime-local" id="etS" step="900"><label for="etD">Uiterste datum en tijd (mag leeg)</label><input type="datetime-local" id="etD" step="900"><p class="small" id="etm" style="display:none;color:var(--bad);font-weight:700"></p><p class="small">Welke oefeningen of vragen meetellen kun je niet wijzigen. Verwijder daarvoor de taak en maak een nieuwe.</p><div class="row"><button class="btn" id="etok">Opslaan</button><button class="btn ghost" id="etno">Annuleren</button></div></div>`;
+      card.querySelector("#etn").value=t.t||""; card.querySelector("#etS").value=dtv(t.s); card.querySelector("#etD").value=dtv(t.d);
+      if(isNo){ card.querySelector("#etN").value=t.n||1; card.querySelector("#etP").value=t.p||0; } if(isRo) card.querySelector("#etN").value=t.n||1;
+      card.querySelector("#etno").onclick=()=>KL.klas(cid,"taken");
+      card.querySelector("#etok").onclick=async()=>{ const m=card.querySelector("#etm"), bad=x=>{ m.textContent=x; m.style.display=""; };
+        const d=card.querySelector("#etD").value.trim(); if(d&&!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(d)) return bad("Kies de datum in de kalender.");
+        const V=KL.vanaf(card.querySelector("#etS").value); if(V.si&&d&&new Date(V.si).getTime()>KL.ts(d)) return bad("De taak komt pas open na de uiterste datum. Pas een van de twee aan.");
+        const nt=Object.assign({},t,{t:card.querySelector("#etn").value.trim()||t.t,d}); 
+        if(isNo){ nt.n=Math.max(1,Math.min(500,+card.querySelector("#etN").value||1)); nt.p=Math.max(0,Math.min(100,+card.querySelector("#etP").value||0)); }
+        if(isRo) nt.n=Math.max(1,Math.min(50,+card.querySelector("#etN").value||1));
+        if(V.s){ nt.s=V.s; nt.si=V.si; } else { delete nt.s; delete nt.si; }
+        C.tasks[i]=nt; if(await save()) KL.klas(cid,"taken"); }; });
     app.querySelectorAll("[data-tres]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tres, t=C.tasks[i]; if(!t) return;
       if(!confirm("De telling van \u201c"+t.t+"\u201d opnieuw laten beginnen? Wat leerlingen tot nu toe deden, telt dan niet meer mee voor deze opdracht.")) return;
       C.tasks[i]=Object.assign({},t,{c:new Date().toISOString()}); if(await save()) KL.klas(cid,"taken"); });
