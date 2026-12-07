@@ -1,0 +1,30 @@
+name: Supabase wakker houden
+
+# Een gratis Supabase-project wordt gepauzeerd als het een week lang te weinig
+# database-activiteit krijgt. Deze taak tikt de database elke dag even aan, zodat
+# dat niet gebeurt in een vakantie waarin geen leerling inlogt.
+# De sleutel hieronder is de publishable key: die staat ook in index.html en is
+# bedoeld om openbaar te zijn. De service key en het wachtwoord staan hier niet.
+
+on:
+  schedule:
+    - cron: "23 6 * * *"   # elke dag, 06:23 UTC
+  workflow_dispatch:        # en met de hand vanaf het tabblad Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Database aantikken
+        run: |
+          antwoord=$(curl -sS -f -X POST \
+            "https://cvtqdxzdytjosasfeecm.supabase.co/rest/v1/rpc/hb_ping" \
+            -H "apikey: sb_publishable_bLRfuWRWxJNBjBXhHvw9yQ_z4LeRufi" \
+            -H "Authorization: Bearer sb_publishable_bLRfuWRWxJNBjBXhHvw9yQ_z4LeRufi" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          echo "Antwoord: $antwoord"
+          case "$antwoord" in
+            *ok*) echo "Project is wakker." ;;
+            *) echo "Onverwacht antwoord, controleer het project."; exit 1 ;;
+          esac
