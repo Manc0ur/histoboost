@@ -297,7 +297,7 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .star.sp{pointer-events:none;cursor:inherit}
 .star{position:relative;display:inline-block;color:var(--muted);opacity:.75;font-size:.85em;line-height:1;cursor:help;vertical-align:.05em}
 .star.show::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:14rem;background:var(--ink);color:var(--surface);font-size:.75rem;font-weight:500;line-height:1.3;padding:.35rem .55rem;border-radius:6px;z-index:5;white-space:normal}
-.starnote{font-size:.82rem;color:var(--muted);margin:.2rem 0 .8rem}
+.starnote{font-size:.82rem;color:var(--muted);margin:.2rem 0 .8rem;grid-column:1/-1}
 .starnote .star{cursor:default}
 .hscur-wrap{margin:.4rem 0 1rem}
 .hscard{display:flex;gap:.8rem;align-items:baseline;background:var(--surface);border:2px solid var(--line);border-left:6px solid var(--c);border-radius:8px;padding:.55rem .75rem;line-height:1.35;color:var(--ink)}
@@ -356,8 +356,7 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .kwplay:has(#kwfb .feedback) .kwclues{max-height:max(7rem,calc(100dvh - var(--rows)*(var(--kw) + 2px) - 14.9rem))}
 .kwplay .kwclues h3{position:sticky;top:0;background:var(--bg);margin:0;padding:.15rem 0;z-index:1}
 }
-.kwclues{display:grid;gap:1.2rem}
-@media(min-width:760px){.kwclues{grid-template-columns:1fr 1fr}}
+.kwclues{display:grid;gap:1.2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));align-items:start}
 .kwclues h3{margin:.2rem 0 .5rem}
 .kwclues ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.35rem}
 .kwclues li{display:flex;gap:.55rem;padding:.4rem .5rem;border-radius:6px;cursor:pointer;line-height:1.4}
@@ -443,7 +442,10 @@ input[type=checkbox]{width:1.25rem;height:1.25rem;accent-color:var(--ink);flex:n
 .ovh{font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem;margin:1.1rem 0 .3rem}
 .ovdl{margin:0}.ovdl dt{font-weight:800;margin-top:.55rem}.ovdl dd{margin:.1rem 0 0;max-width:68ch}
 .ovul{margin:.2rem 0;padding-left:1.1rem;max-width:68ch}.ovul li{margin:.4rem 0}
-.ovtl{list-style:none;margin:.2rem 0;padding:0}.ovtl li{display:grid;grid-template-columns:5rem 1fr;gap:.6rem;padding:.35rem 0;border-top:1px solid var(--line)}.ovtl li:first-child{border-top:0}.ovtl .yc{color:var(--c);font-variant-numeric:tabular-nums}.ovu{color:var(--muted)}
+.ovtl{list-style:none;margin:.2rem 0;padding:0}.ovtl li{display:grid;grid-template-columns:5rem 1fr;gap:.6rem;padding:.35rem 0;border-top:1px solid var(--line)}.ovtl li:first-child{border-top:0}.ovtl .yc{color:var(--c);font-variant-numeric:tabular-nums}
+.ovtl li:has(.ycp){grid-template-columns:7.6rem 1fr}
+.ovtl .ycp{font-size:.88rem;font-weight:700;line-height:1.3}
+@media(max-width:520px){.ovtl li:has(.ycp){grid-template-columns:6.2rem 1fr}.ovtl .ycp{font-size:.8rem}}.ovu{color:var(--muted)}
 .hscard .ht,.hslist .ht{overflow-wrap:anywhere;hyphens:auto;min-width:0}
 
 h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
@@ -846,18 +848,29 @@ const STEDEN = {
    [3,"Grachtengordel","Halvemaanvormige uitbreiding van Amsterdam met grachten en herenhuizen, aangelegd in de 17e eeuw voor de snelgroeiende stad en haar rijke kooplieden."],
    [3,"Absolutisme","Regeringsvorm waarin de vorst alle macht heeft en die niet hoeft te delen met een volksvertegenwoordiging, zoals Lodewijk XIV in Frankrijk."],
   ].map(a=>({dv:a[0],b:a[1],d:a[2]})),
+  /* ontwikkelingen uit de stofomschrijving zonder jaartal: alleen in de tijdlijn van Lezen en bestuderen */
+  perioden:[
+   {dv:1,j:1050,l:"In de 11e eeuw",t:"De landbouw verandert, de bevolking groeit, de handel bloeit op en geld wordt weer belangrijk",u:"Door deze veranderingen groeide Europa sterk en ontstond er ruimte voor steden en ambachten."},
+   {dv:2,j:1300.5,l:"In de 14e eeuw",t:"Amsterdam wordt een gespecialiseerde haven voor de graanhandel met het Oostzeegebied",u:"De Vlaamse steden konden zelf niet genoeg graan verbouwen. Het graan kwam uit het Oostzeegebied."},
+   {dv:2,j:1400,l:"In de 15e eeuw",t:"De Bourgondische hertogen proberen grip te krijgen op het bestuur en de rechtspraak in de Nederlandse gebieden",u:"Het particularisme van de Brabantse en Vlaamse steden botste met dat streven naar centralisatie."},
+   {dv:2,j:1500,l:"In de 16e eeuw",t:"Karel V en Filips II zetten de centralisatiepolitiek door en breiden die uit naar de godsdienst",u:"De Habsburgse vorsten wilden het protestantisme terugdringen, dat zich vooral in de steden concentreerde."},
+   {dv:3,j:1600.5,l:"In de 17e eeuw",t:"In Holland en Utrecht ontstaat een ring van steden met een netwerk van openbaar vervoer",u:"Trekschuiten verbonden de steden in de zeegewesten met elkaar."}
+  ],
   tijdlijn:[
+   [1,1300,"Brugge neemt de rol van Atrecht over als centrum van handel en nijverheid"],
    [1,1302,"Vlaamse ambachtslieden en boeren verslaan de ridders van Filips IV in de Guldensporenslag"],
    [2,1555,"De Vrede van Augsburg: religievrede in het Duitse Rijk (wiens gebied, diens godsdienst), waarna Karel V aftreedt"],
    [2,1565.99,"Edelen bieden het Smeekschrift der Edelen aan landvoogdes Margaretha van Parma"],
    [2,1565.995,"Margaretha van Parma versoepelt de vervolgingen van protestanten"],
    [2,1566,"Hagenpreken leiden tot de Beeldenstorm"],
    [2,1567,"Alva komt naar de Nederlanden en richt de Raad van Beroerten op om Beeldenstormers te bestraffen"],
+   [2,1568,"De Opstand tegen het Spaanse gezag breekt uit onder leiding van Willem van Oranje"],
    [2,1572,"De inname van Den Briel is het eerste succes van de opstand"],
    [2,1576,"Na de Spaanse Furie sluiten de gewesten de Pacificatie van Gent"],
    [2,1578.99,"Zuidelijke gewesten vormen de Unie van Atrecht en sluiten zich weer aan bij Spanje"],
    [2,1579,"De noordelijke gewesten vormen de Unie van Utrecht"],
    [2,1581,"De opstandige gewesten verwerpen Filips II als heerser"],
+   [2,1584,"Willem van Oranje wordt in Delft vermoord"],
    [2,1585,"Antwerpen valt in Spaanse handen"],
    [2,1588,"De Republiek der Zeven Verenigde Nederlanden ontstaat"],
    [2,1602,"De VOC wordt opgericht"],
@@ -1008,6 +1021,9 @@ const KOPX = [
 ];
 // Gebeurtenissen tijdlijn: jaar -> [uitleg, hint]
 const TLX = {
+1300:["Atrecht verloor zijn centrale plaats in de handel en de lakennijverheid aan Vlaamse steden als Brugge. Brugge lag aan het Zwin en was daardoor goed bereikbaar voor zeeschepen uit Engeland, het Oostzeegebied en Italië.","Deze verschuiving gebeurde vlak voor de Guldensporenslag."],
+1568:["Na de Beeldenstorm en het harde optreden van Alva kwamen de gewesten in opstand tegen Filips II. Dit is het begin van de Tachtigjarige Oorlog.","De gebeurtenis vond plaats na de komst van Alva en voor de inname van Den Briel."],
+1584:["Willem van Oranje was stadhouder en leidde de opstand tegen Spanje. Na de dood van Willem van Oranje zetten de gewesten de strijd voort zonder hem en zonder landsheer.","De gebeurtenis vond plaats na de Unie van Utrecht en voor de val van Antwerpen."],
 1302:["De Vlaamse autonomie werd versterkt en het patriciaat, dat de Franse koning steunde, verloor macht aan de gilden. Met deze slag eindigt deelvraag 1.","Deze slag sluit de eerste periode van de context af."],
 1565.99:["Edelen vroegen landvoogdes Margaretha van Parma om de vervolging van protestanten te verminderen.","De gebeurtenis vond plaats eerder dan de versoepeling, de hagenpreken en de Beeldenstorm."],
 1565.995:["Margaretha van Parma versoepelde de vervolging van protestanten. Door de mildere vervolging kwamen er meer hagenpreken. Dat liep uiteindelijk uit de hand in de Beeldenstorm.","De gebeurtenis vond plaats na het Smeekschrift en voor de hagenpreken en de Beeldenstorm."],
@@ -2810,7 +2826,7 @@ function mkMix(ids){
   const nums=parts.flatMap(P=>String(P.jaren||"").match(/\d{3,4}/g)||[]).map(Number);
   const mapIds=[...new Set(parts.map(P=>P.mapId||"nl"))];
   const H={id,parts:ids,niveau:parts[0].niveau,titel:and(parts.map(P=>P.titel)),jaren:nums.length?Math.min(...nums)+"–"+Math.max(...nums):"",
-    dv:[],begrippen:[],tijdlijn:[],tlx:{},ketens:[],koppel:[],map:[],gk:[],bext:{},lijkt:{},
+    dv:[],begrippen:[],tijdlijn:[],perioden:[],tlx:{},ketens:[],koppel:[],map:[],gk:[],bext:{},lijkt:{},
     mapId:mapIds.length===1?mapIds[0]:"world",mapSub:mapIds.length===1&&parts[0].mapSub?parts[0].mapSub:"Klik op de kaart aan waar iets gebeurde"};
   const nr={}, seenB=new Set(), seenK=new Set(), seenM=new Set(), seenG=new Set(), evY=new Map();
   parts.forEach(P=>{ const m=nr[P.id]={};
@@ -2824,6 +2840,7 @@ function mkMix(ids){
       for(const o of list){ if(nt(e.t).includes(nt(o.e.t))){ hit=o; kind=1; break; } if(nt(o.e.t).includes(nt(e.t))||nearDup(o.e.t,e.t)||aliasDup(o.e.t,e.t)){ hit=o; kind=2; break; } }
       if(hit){ if(kind===1){ hit.e.t=e.t; hit.x=[x[0]||hit.x[0],x[1]||hit.x[1]]; } else hit.x=[hit.x[0]||x[0]||"",hit.x[1]||x[1]||""]; H.tlx[hit.e.j]=hit.x; }
       else { const ne=R(e); if(list.length){ ne.j=e.j+0.001*list.length; ne.nt=1; list.forEach(o=>o.e.nt=1); } while(H.tlx[ne.j]!==undefined){ ne.j=Math.round((ne.j+0.001)*1000)/1000; ne.nt=1; } const o={e:ne,x:[x[0]||"",x[1]||""]}; list.push(o); evY.set(e.j,list); H.tlx[ne.j]=o.x; H.tijdlijn.push(ne); } });
+    (P.perioden||[]).forEach(x=>H.perioden.push(R(x)));
     (P.ketens||[]).forEach(k=>{ if(!seenK.has(k.titel)){ seenK.add(k.titel); H.ketens.push(R(k)); } });
     (P.koppel||[]).forEach(k=>H.koppel.push(R(k)));
     if(P.id==="steden"&&typeof BRONKOPPEL!=="undefined") BRONKOPPEL.forEach(k=>H.koppel.push(R(k)));
@@ -4358,13 +4375,13 @@ function leesOverzicht(){
   const pers=d=>WBI.filter(p=>p.u&&p.hc&&p.hc[H.id]&&p.hc[H.id].includes(d.nr));
   const pHtml=p=>{ const u=esc(String(p.u).replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,"")), n=esc(p.n); return u.startsWith(n)?`<strong>${n}</strong>${u.slice(n.length)}`:`<strong>${n}</strong>: ${u}`; };
   const body=dvs.map((d,i)=>{
-    const B=H.begrippen.filter(b=>b.dv===d.nr&&b.d).sort((a,b)=>a.b.localeCompare(b.b,"nl")), P=pers(d).sort((a,b)=>a.n.localeCompare(b.n,"nl")), E=H.tijdlijn.filter(e=>e.dv===d.nr).sort((a,b)=>a.j-b.j);
+    const B=H.begrippen.filter(b=>b.dv===d.nr&&b.d).sort((a,b)=>a.b.localeCompare(b.b,"nl")), P=pers(d).sort((a,b)=>a.n.localeCompare(b.n,"nl")), E=H.tijdlijn.filter(e=>e.dv===d.nr).concat((H.perioden||[]).filter(e=>e.dv===d.nr)).sort((a,b)=>a.j-b.j);
     const grp=H.parts&&(i===0||dvs[i-1].src!==d.src)?`<p class="dvgrp">${esc(d.srcT||"")}</p>`:"";
     return grp+`<article class="dv ovdv" style="--c:${col(d.c)}">
       <h3>${d.nr}. ${esc(d.vraag)} (${d.periode})</h3>
       ${B.length?`<h4 class="ovh">Begrippen</h4><dl class="ovdl">${B.map(b=>`<dt>${esc(b.b)}${verplicht(b.b)?" "+starHtml():""}</dt><dd>${esc(b.d)}</dd>`).join("")}</dl>`:""}
       ${P.length?`<h4 class="ovh">Personen</h4><ul class="ovul">${P.map(p=>`<li>${pHtml(p)}${verplicht(p.n)?" "+starHtml():""}</li>`).join("")}</ul>`:""}
-      ${E.length?`<h4 class="ovh">Gebeurtenissen</h4><ol class="ovtl">${E.map(e=>{ const u=((X[e.j]||[])[0]||"").trim(); return `<li><span class="yc">${fmtY(e.j)}</span><span><strong>${esc(e.t)}</strong>${verplicht(e.t)?" "+starHtml():""}${u?`<span class="ovu"> ${esc(u)}</span>`:""}</span></li>`; }).join("")}</ol>`:""}
+      ${E.length?`<h4 class="ovh">Gebeurtenissen</h4><ol class="ovtl">${E.map(e=>{ const u=(e.l?e.u||"":((X[e.j]||[])[0]||"")).trim(); return `<li><span class="yc${e.l?" ycp":""}">${e.l?esc(e.l):fmtY(e.j)}</span><span><strong>${esc(e.t)}</strong>${(e.l||verplicht(e.t))?" "+starHtml():""}${u?`<span class="ovu"> ${esc(u)}</span>`:""}</span></li>`; }).join("")}</ol>`:""}
     </article>`; }).join("");
   app.innerHTML=`<div class="lnk tll" id="ovp"><button class="back" id="back">‹ Terug naar oefeningen</button>
   <h2>${H.parts?"De examenstof van je onderwerpen":esc(H.titel)}</h2>
@@ -8749,7 +8766,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261208114451"; let last=0, shown=false;
+  const BUILD="20261208131304"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12682,6 +12699,8 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
   const load=()=>{ try{ const v=JSON.parse(localStorage.getItem(KEY)); if(v&&v.c&&v.l) return v; }catch(e){} return mem; };
   const save=v=>{ mem=v; try{ localStorage.setItem(KEY,JSON.stringify(v)); }catch(e){} };
   const isTile=id=>id&&!/^g\d+$/.test(id)&&N[id]!==undefined;
+  /* staat de oefening in een taak die nog niet af is? dan geldt het slot niet */
+  const vrijTaak=id=>{ try{ return typeof KL!=="undefined"&&!!KL.taskOpen&&KL.taskOpen(id); }catch(e){ return false; } };
   const tiles=()=>[...app.querySelectorAll("[data-m]")].filter(x=>isTile(x.dataset.m));
   const need=id=>{ const ids=new Set(tiles().map(x=>x.dataset.m).filter(m=>!NOUNLOCK.has(m))); if(!ids.size) return wantU(id); ids.delete(id); return Math.min(wantU(id),ids.size); };
   const nm=id=>{ const t=tiles().find(x=>x.dataset.m===id); return t?((t.querySelector("strong")||{}).textContent||id):id; };
@@ -12699,7 +12718,7 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
   const css=document.createElement("style"); css.textContent=`.item.lockd{opacity:.6}.item.lockd .lockb{display:block;font-weight:800;font-size:.85rem;margin-top:.2rem}.lockn{border:2px solid var(--line);border-radius:10px;padding:.6rem .8rem;margin:.6rem 0;font-weight:700}#locktoast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:min(32rem,92vw);background:var(--ink);color:var(--bg);padding:.8rem 1rem;border-radius:12px;font-weight:700;z-index:99;display:none;box-shadow:0 6px 24px rgba(0,0,0,.35)}#locktoast.on{display:block}`; document.head.appendChild(css);
   app.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-m]"); if(!t||!app.contains(t)) return; const id=t.dataset.m; if(/^g\d+$/.test(id)) return;
     if(!isTile(id)) return; /* knoppen binnen een oefening met data-m wisselen de oefening niet; alle menutegels staan in LOCK_N */
-    const v=unlockCheck(); if(v.l[id]){ e.stopImmediatePropagation(); e.preventDefault(); const n=need(id), d=v.l[id].d.length; toast(`🔒 ${nm(id)} staat op slot. Maak eerst nog ${Math.max(1,n-d)} andere ${n-d>1?"oefeningen":"oefening"} helemaal af (${d} van ${n} gedaan).`); return; }
+    const v=unlockCheck(); if(v.l[id]&&!vrijTaak(id)){ e.stopImmediatePropagation(); e.preventDefault(); const n=need(id), d=v.l[id].d.length; toast(`🔒 ${nm(id)} staat op slot. Maak eerst nog ${Math.max(1,n-d)} andere ${n-d>1?"oefeningen":"oefening"} helemaal af (${d} van ${n} gedaan).`); return; }
     cur=id; armed=true; shown=false; },true);
   /* een nieuwe ronde starten (Nieuw spel, Opnieuw spelen, Volgend woord...) zet het tellen weer aan */
   app.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#show,#giveup")) shown=true; /* oplossing laten zien telt niet als een afgemaakte ronde */
@@ -12714,11 +12733,11 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
         if(shown||!active()){ /* oplossing getoond of buiten lestijd: geen ronde */ }
         else if(PERROUND[cur]>1){ const v0=load(); v0.pr=v0.pr||{}; v0.pr[cur]=(v0.pr[cur]||0)+1; save(v0); if(v0.pr[cur]%PERROUND[cur]===0) complete(cur); } else complete(cur); }
       const v=unlockCheck();
-      tiles().forEach(x=>{ const id=x.dataset.m, L=v.l[id], tx=x.querySelector(".txt")||x; let b=x.querySelector(".lockb");
+      tiles().forEach(x=>{ const id=x.dataset.m, L=vrijTaak(id)?null:v.l[id], tx=x.querySelector(".txt")||x; let b=x.querySelector(".lockb");
         if(L){ const n=need(id), txt=`🔒 Op slot. Maak eerst nog ${Math.max(1,n-L.d.length)} andere ${n-L.d.length>1?"oefeningen":"oefening"} helemaal af (${L.d.length} van ${n}).`;
           x.classList.add("lockd"); x.setAttribute("aria-disabled","true"); if(!b){ b=document.createElement("span"); b.className="lockb"; tx.appendChild(b); } if(b.textContent!==txt) b.textContent=txt; }
         else if(x.classList.contains("lockd")){ x.classList.remove("lockd"); x.removeAttribute("aria-disabled"); if(b) b.remove(); } });
-      const sel=ORDERX.has(cur)?"#next,#again":(BLOCKB[cur]||ENDX[cur]||END), bts=ag&&cur?[...app.querySelectorAll(sel)]:[], bt=bts[0]||null; if(bt&&cur&&v.l[cur]&&!bt.dataset.locked){ const ag2=bt; const n=need(cur); bts.forEach(x=>{ x.dataset.locked="1"; x.disabled=true; x.textContent="🔒 Op slot"; });
+      const sel=ORDERX.has(cur)?"#next,#again":(BLOCKB[cur]||ENDX[cur]||END), bts=ag&&cur?[...app.querySelectorAll(sel)]:[], bt=bts[0]||null; if(bt&&cur&&v.l[cur]&&!vrijTaak(cur)&&!bt.dataset.locked){ const ag2=bt; const n=need(cur); bts.forEach(x=>{ x.dataset.locked="1"; x.disabled=true; x.textContent="🔒 Op slot"; });
         const p=document.createElement("p"); p.className="lockn"; p.textContent=`Deze oefening staat nu op slot. Maak eerst ${n} andere ${n>1?"oefeningen":"oefening"} helemaal af. Kies hiervoor een andere oefening in het menu.`; ag2.parentElement.insertBefore(p,ag2); }
     }finally{ busy=false; obs.observe(app,{childList:true,subtree:true}); } }
   const obs=new MutationObserver(()=>{ if(pend) return; pend=true; requestAnimationFrame(()=>{ pend=false; pass(); }); });
@@ -12904,6 +12923,7 @@ KL.groepen=[["Volgorde van tijd",["tijd","chrono","tijdlijn","tl","hitster","tij
   ["Kenmerkende aspecten",["ka2tv","vb2ka","koppel"]],
   ["Oorzaak en gevolg",["keten","vc"]]];
 KL.msOs=ms=>[...new Set(ms.map(m=>KL.recKey[m]||(KL.ronKey[m]?m:"")).filter(Boolean))];
+KL.taskOpen=id=>{ try{ return ((KL.cfg&&KL.cfg.tasks)||[]).some(t=>!KL.taskWeg(t)&&!KL.taskSoon(t)&&!KL.taskDone(t)&&(t.kind==="exam"?(id==="exam"||id==="proef"):KL.taskMs(t).includes(id))); }catch(e){ return false; } };
 KL.taskMs=t=>t.ms&&t.ms.length?t.ms:(t.m?[t.m]:[]);
 KL.taskOs=t=>t.os&&t.os.length?t.os:(t.o?[t.o]:[]);
 KL.taskNm=t=>KL.taskMs(t).map(m=>KL.mnm(m)).join(", ");
