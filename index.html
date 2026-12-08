@@ -5121,7 +5121,7 @@ function mapGame({key,items,mapId,back,title,prev,tm,vc}){ const ARGS=arguments[
     app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
     <div class="meta"><span>${esc(title)}</span><span>Vraag ${i+1} van ${round.length} · ${total} punten</span></div>
     <div class="progress"><i style="width:${i/round.length*100}%"></i></div>
-    <div class="qcard" ${q.tv?`style="--c:${col(q.tv)}"`:""}><p class="ask">${tm?"Je staat in het heden en wilt met de tijdmachine naar de volgende gebeurtenis. Typ het jaartal in en klik op de kaart op de plek waar je heen wilt.":"Klik op de kaart aan waar dit gebeurde."}</p><p class="q" data-k="${esc(q.plaats||"")}">${esc(q.t)}</p></div>
+    <div class="qcard" ${q.tv?`style="--c:${col(q.tv)}"`:""}><p class="ask">${tm?"Je staat in het heden en wilt met de tijdmachine naar de volgende gebeurtenis. Typ het jaartal in en klik op de kaart op de plek waar je heen wilt.":"Klik op de kaart aan waar dit gebeurde."}</p><p class="q" data-k="${esc(q.plaats||"")}" data-term="${esc(q.t)}" data-ev="1">${esc(q.t)}</p></div>
     ${tm?`<div class="jaarin tmjaar"><label for="jaar"><strong>Jaartal</strong></label><input id="jaar" type="text" inputmode="numeric" autocomplete="off" placeholder="${S.hc&&S.hc.ob?"bijv. 300":"bijv. 1648"}" value="${esc(val)}" ${checked?"disabled":""}>${vc?`<label class="vcbox"><input type="checkbox" id="bc" ${bc?"checked":""} ${checked?"disabled":""}> v.C.</label>`:""}<span class="tmgo" style="margin-left:auto">${checked?`<button class="btn" id="next">${i+1<round.length?"Volgende vraag":"Bekijk je score"}</button>`:`<button class="btn" id="check" ${canCheck()?"":"disabled"}>Controleer</button>`}</span></div>`:""}
     ${mapId==="world"?`<div class="mapreg" role="group" aria-label="Kaartgebied">${MAP_REG.map(r=>`<button type="button" data-r="${r[0]}">${r[1]}</button>`).join("")}</div>`:""}
     <div class="mapwrap">
@@ -7679,12 +7679,46 @@ for(const k of [...KA_KETENS,...Object.values(HCDATA).flatMap(H=>H.ketens)]) k.s
 
 /* ---------- Sterretjes (verplichte stof) en symbooltjes bij oefeningen ---------- */
 let SYL=null; // genormaliseerde tekst van de stofomschrijving in de huidige oefenomgeving
+let SYLW=[];  // diezelfde tekst als losse woorden
+let SYLID="";  // id van de oefenomgeving (voor de uitzonderingen hieronder)
+let SYLV=null; // begrippen en personen van deze oefenomgeving
+let SYLSTAR=null; // die begrippen en personen die in de stofomschrijving staan
 const synorm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’'`]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ");
 const SYSTOP=new Set("deze werd worden wordt hebben heeft hadden onder tegen tussen steeds door naar zich over voor zijn haar hier daar waar welke wanneer andere grote groot nieuwe nieuw eerste tweede jaren eeuw zoals wilde wilden kwamen komen begon begint maakt maken krijgt kregen ontstaat ontstond gebeurde land stad deel".split(" "));
 const sywords=s=>synorm(s).split(" ").filter(w=>w.length>=4&&!SYSTOP.has(w));
 const system=w=>w.slice(0,Math.max(5,w.length-2));
-function sylKA(){ SYL=" "+synorm(KA.map(k=>k.t).join(" ")+" "+TV.map(t=>t.naam+" "+(t.per||"")).join(" "))+" "; }
-function sylHC(H){ SYL=" "+synorm(H.dv.flatMap(d=>d.tekst).join(" ")+" "+H.dv.map(d=>d.vraag).join(" ")+" "+H.dv.flatMap(d=>d.ka).map(i=>KA.find(k=>k.n===i).t).join(" "))+" "; }
+/* ---- woorden vergelijken, ook als ze verbogen zijn (droogmakerij / droogmakerijen) ---- */
+const SSUF=["ingen","ing","heden","heid","ers","er","en","s","e","n"];
+const sstrip=w=>{ for(const f of SSUF) if(w.length-f.length>=4&&w.endsWith(f)) return w.slice(0,w.length-f.length); return w; };
+const sstem=w=>{ let x=sstrip(w); const n=x.length; if(n>=5&&x[n-1]===x[n-2]&&"aeiou".indexOf(x[n-1])<0) x=x.slice(0,n-1); return x.replace(/([aeiou])\1/g,"$1"); };
+const ssame=(a,b)=>{ if(a===b) return true; if(a.length<4||b.length<4) return false; const x=sstem(a), y=sstem(b); return x===y||sstrip(x)===y||x===sstrip(y); };
+/* zelfde woordfamilie: absolutisme / absolutistische, patriciaat / patriciers, loopgraven / loopgravenoorlog */
+const sfam=(a,b)=>{ let n=0; while(n<a.length&&n<b.length&&a[n]===b[n]) n++; return n>=6&&n/Math.min(a.length,b.length)>=0.6; };
+const smatch=(a,b,loose)=>ssame(a,b)||(!!loose&&sfam(a,b));
+/* staat dit woord in de stoftekst? ook als de tekst het aan elkaar schrijft (E EG = EEG) */
+function sylWord(w,loose){ if(!w) return false;
+  if(w.indexOf(" ")>=0) return sylNear(w.split(" ").filter(Boolean),loose);
+  for(let i=0;i<SYLW.length;i++){ if(smatch(SYLW[i],w,loose)) return true; if(i+1<SYLW.length&&ssame(SYLW[i]+SYLW[i+1],w)) return true; }
+  return false; }
+/* staan al deze woorden bij elkaar in de buurt in de stoftekst? */
+function sylNear(ws,loose){ if(ws.length===1) return sylWord(ws[0],loose);
+  const P=ws.map(w=>{ const a=[]; for(let i=0;i<SYLW.length;i++) if(smatch(SYLW[i],w,loose)) a.push(i); return a; });
+  if(P.some(a=>!a.length)) return false;
+  const win=Math.max(6,2*ws.length+2);
+  for(const i of P[0]){ let lo=i, hi=i, ok=true;
+    for(let k=1;k<P.length;k++){ let c=P[k][0]; for(const j of P[k]) if(Math.abs(j-i)<Math.abs(c-i)) c=j; lo=Math.min(lo,c); hi=Math.max(hi,c); if(hi-lo>win){ ok=false; break; } }
+    if(ok) return true; }
+  return false; }
+/* ook proberen met woorden aan elkaar: Vrije Vrouwen Vereeniging = Vrije Vrouwenvereniging */
+function sylJoin(ws,loose){ if(sylNear(ws,loose)) return true;
+  if(ws.length<2||ws.length>4) return false;
+  for(let m=1;m<(1<<(ws.length-1));m++){ const v=[ws[0]];
+    for(let k=1;k<ws.length;k++){ if(m&(1<<(k-1))) v[v.length-1]+=ws[k]; else v.push(ws[k]); }
+    if(sylNear(v,false)) return true; }
+  return false; }
+/* ---- woorden die te algemeen zijn om een gebeurtenis mee te herkennen ---- */
+const VGEN=new Set("verdrag verdragen conferentie oorlog slag opstand revolutie crisis vrede akkoord pact plan wet politiek staking bezetting inval muur strijd aanslag overeenkomst verklaring congres unie".split(" "));
+const VLAND=new Set("nederland nederlandse nederlanders duitsland duitse duitsers frankrijk franse fransen engeland engelse engelsen brits britse britten brittannie amerika amerikaanse amerikanen europa europese japan japanse china chinese rusland russische sovjet spanje spaanse italie italiaanse belgie belgische".split(" "));
 let VSETS=null;
 function vsets(){ if(VSETS) return VSETS;
   const nk=x=>synorm(String(x||"").replace(/\(.*?\)/g,"")).trim();
@@ -7698,28 +7732,73 @@ function vsets(){ if(VSETS) return VSETS;
     const last=w[w.length-1]; if(last.length>=4&&!/^[ivx]+$/.test(last)&&!EPI.has(last)) c.add(last);
     per.set(k,[...c]); });
   return VSETS={beg,per,evt}; }
-const VGEN=new Set("verdrag verdragen conferentie oorlog slag opstand revolutie crisis vrede akkoord pact plan wet politiek staking bezetting inval muur strijd aanslag overeenkomst verklaring congres".split(" "));
-function verplicht(t){
-  if(!SYL||!t) return false; const raw=String(t).replace(/\(.*?\)/g,""), key=synorm(raw).trim(), V=vsets();
-  const lit=p=>SYL.includes(" "+p+" ");
-  if(V.beg.has(key)) return lit(key);
-  if(V.per.has(key)) return V.per.get(key).some(lit);
-  if(!V.evt.has(key)) return false;
-  const toks=raw.split(/[^A-Za-zÀ-ÿ0-9'’-]+/).filter(Boolean);
-  const hitW=w=>{ const n=synorm(w).trim(); return n.length>=3 && SYL.includes(n.length<4?" "+n+" ":system(n)); };
-  const ws=toks.filter(w=>/^[A-Z]{2,}$/.test(w)||sywords(w).length);
-  if(!ws.length) return false;
-  const hits=ws.filter(hitW);
-  if(ws.length===1) return hits.length===1;
-  /* bij een gelijke stand telt het onderscheidende woord (Locarno), niet het algemene woord (verdrag) */
-  const sp=ws.filter(w=>!VGEN.has(synorm(w).trim())), cand=sp.length?sp:ws;
-  const longest=cand.reduce((a,b)=>b.length>a.length?b:a);
-  return hits.length/ws.length>=0.5 && hits.includes(longest);
-}
-/* ★ bij losse woorden (3 x 4 puzzel, sudoku): het woord staat letterlijk (of met dezelfde stammen) in de stoftekst van deze oefenomgeving */
-function litStof(t){ if(!SYL||!t) return false; const key=synorm(String(t).replace(/\(.*?\)/g,"")).trim(); if(!key) return false;
+/* de stoftekst van de oefenomgeving klaarzetten */
+function sylSet(txt,id,beg,per){ SYL=" "+synorm(txt)+" "; SYLW=SYL.trim().split(" ").filter(Boolean); SYLID=id||""; SYLV={beg:beg||[],per:per||[]}; SYLSTAR=null; }
+function sylKA(){ sylSet(KA.map(k=>k.t).join(" ")+" "+TV.map(t=>t.naam+" "+(t.per||"")).join(" "),"ka",
+  (KW_EVENTS.ka||[]).map(e=>e[1]), WBI.filter(p=>p.u&&p.tv).map(p=>p.n)); }
+function sylHC(H){ sylSet(H.dv.flatMap(d=>d.tekst).join(" ")+" "+H.dv.map(d=>d.vraag).join(" ")+" "+H.dv.flatMap(d=>d.ka).map(i=>KA.find(k=>k.n===i).t).join(" "),H.id,
+  (H.begrippen||[]).map(b=>b.b).concat((KW_EVENTS[H.id]||[]).map(e=>e[1])), WBI.filter(p=>p.u&&p.hc&&p.hc[H.id]).map(p=>p.n)); }
+/* begrippen en personen van deze omgeving die in de stofomschrijving staan: gebeurtenissen erover krijgen ook een ster */
+function sylStar(){ if(SYLSTAR) return SYLSTAR; SYLSTAR=[];
+  if(!SYLV) return SYLSTAR;
+  const V=vsets();
+  SYLV.beg.forEach(b=>{ const k=synorm(String(b).replace(/\(.*?\)/g,"")).trim(); if(k&&!VGEN.has(k)&&!VLAND.has(k)&&vBegrip(k)) SYLSTAR.push(k); });
+  SYLV.per.forEach(p=>{ const k=synorm(String(p).replace(/\(.*?\)/g,"")).trim(); if(k&&vPersoon(k,V)) SYLSTAR.push(k); });
+  return SYLSTAR; }
+/* ---- de drie soorten ---- */
+function vBegrip(key){ if(!key) return false;
   if(SYL.includes(" "+key+" ")) return true;
-  const ws=key.split(" ").filter(w=>w.length>=5); return ws.length>0&&ws.every(w=>{ const st=/us$/.test(w)?w:w.slice(0,Math.max(5,w.length-2)); let i=SYL.indexOf(" "+st); while(i>=0){ const j=SYL.indexOf(" ",i+1); if(j-i-1-st.length<=(w.length-st.length)+2) return true; i=SYL.indexOf(" "+st,i+1); } return false; }); }
+  let ws=key.split(" ").filter(w=>w.length>=4&&!SYSTOP.has(w)); if(!ws.length) ws=key.split(" ").filter(Boolean);
+  return ws.length===1?sylWord(ws[0],true):sylJoin(ws,true); }
+function vPersoon(key,V){ const c=V.per.get(key); return c?c.some(p=>SYL.includes(" "+p+" ")):SYL.includes(" "+key+" "); }
+function vEvent(raw){
+  const tk=raw.replace(/\(.*?\)/g,"").split(/[^A-Za-zÀ-ÿ0-9'’-]+/).filter(Boolean);
+  if(!tk.length) return false;
+  const C=[];
+  tk.forEach(w=>{ const n=synorm(w).trim(); if(!n) return;
+    if(/^[A-Z]{2,}$/.test(w)||(n.replace(/ /g,"").length>=4&&!SYSTOP.has(n))) C.push([w,n]); });
+  if(!C.length) return false;
+  /* gaat de gebeurtenis over een begrip of persoon die in de stofomschrijving staat? */
+  const T=synorm(raw).split(" ").filter(Boolean), old=SYLW;
+  SYLW=T; let inh=false;
+  try{ inh=sylStarCache.some(k=>{ const ws=k.split(" ").filter(Boolean); return ws.length===1?sylWord(ws[0]):sylJoin(ws); }); }catch(e){}
+  SYLW=old;
+  if(inh) return true;
+  const hits=C.filter(x=>sylWord(x[1]));
+  if(!hits.length) return false;
+  const first=tk[0];
+  const D=C.filter(([w,n])=>!VGEN.has(n)&&!VLAND.has(n)&&(/^[A-Z]{2,}$/.test(w)||(w[0]===w[0].toUpperCase()&&w[0]!==w[0].toLowerCase()&&w!==first)));
+  if(!D.length) return hits.length>=2&&hits.length/C.length>=0.5;
+  const dh=D.filter(x=>sylWord(x[1]));
+  if(!dh.length) return false;
+  if(dh.length===D.length) return true;
+  return hits.length>=2&&hits.length/C.length>=0.5; }
+let sylStarCache=[];
+/* uitzonderingen: hier wijkt het automatisch zoeken af van de stofomschrijving */
+const VFIX={
+ "wo1|duitsland wordt een staat":0,
+ "wo1|von schlieffen bedenkt zijn plan":1,
+ "china|japan capituleert":1,
+ "staats|politiek onschendbaar":1,
+ "ka|burgeroorlog":0,
+ "staats|rooms katholieke staatspartij":1
+};
+/* een gebeurtenis die niet in de lijsten staat (zoals bij de kaartoefeningen): alleen langs de regel voor gebeurtenissen */
+function verplichtEv(t){ if(!SYL||!t) return false;
+  const raw=String(t).replace(/\(.*?\)/g,""), key=synorm(raw).trim();
+  const fix=VFIX[SYLID+"|"+key]; if(fix!==undefined) return !!fix;
+  sylStarCache=sylStar(); return vEvent(raw); }
+function verplicht(t){
+  if(!SYL||!t) return false;
+  const raw=String(t).replace(/\(.*?\)/g,""), key=synorm(raw).trim(), V=vsets();
+  const fix=VFIX[SYLID+"|"+key]; if(fix!==undefined) return !!fix;
+  if(V.beg.has(key)) return vBegrip(key);
+  if(V.per.has(key)) return vPersoon(key,V);
+  if(!V.evt.has(key)) return false;
+  sylStarCache=sylStar();
+  return vEvent(raw); }
+/* ★ bij losse woorden (3 x 4 puzzel, sudoku): het woord staat in de stoftekst van deze oefenomgeving */
+function litStof(t){ if(!SYL||!t) return false; const key=synorm(String(t).replace(/\(.*?\)/g,"")).trim(); return key?vBegrip(key):false; }
 /* stof eerst, dan aanvullen: items die in de stofomschrijving staan (met ★) komen eerst aan bod */
 const stofFirst=(arr,txt)=>{ if(!SYL||!arr.length) return arr; const a=[],b=[]; arr.forEach(x=>(verplicht(txt(x))?a:b).push(x)); return a.concat(b); };
 const pickLit=(L,txt)=>{ if(!SYL||!L.length) return L[Math.floor(Math.random()*L.length)]; const lit=L.filter(x=>verplicht(txt(x))); const P=lit.length&&Math.random()<.85?lit:L; return P[Math.floor(Math.random()*P.length)]; };
@@ -7735,13 +7814,17 @@ function decorate(){
   if(!SYL) return;
   let any=false;
   const mark=(el,txt)=>{ if(el.dataset.st) return; el.dataset.st="1"; if(verplicht(txt)){ el.insertAdjacentHTML("beforeend"," "+starHtml()); any=true; } };
-  app.querySelectorAll(".qcard .q").forEach(el=>mark(el,el.dataset.k||el.textContent));
+  const markT=el=>{ if(el.dataset.ev){ if(el.dataset.st) return; el.dataset.st="1"; if(verplichtEv(el.dataset.term||el.textContent)){ el.insertAdjacentHTML("beforeend"," "+starHtml()); any=true; } return; }
+    mark(el,el.dataset.term||el.dataset.k||el.textContent); };
+  app.querySelectorAll(".qcard .q").forEach(markT);
+  app.querySelectorAll(".vbword[data-term],.dtw .w,.bgc,.pcterm[data-term]").forEach(markT);
   app.querySelectorAll(".orow > .txt").forEach(el=>mark(el,el.firstChild?el.firstChild.textContent:""));
   app.querySelectorAll(".ecard").forEach(el=>mark(el,el.textContent));
   app.querySelectorAll(".hscard .ht").forEach(el=>mark(el,el.textContent));
   app.querySelectorAll(".vbpt,.sudchip,.sudg .sc.full").forEach(el=>{ if(el.dataset.st) return; el.dataset.st="1"; if(litStof(el.dataset.w||el.textContent)){ el.insertAdjacentHTML("beforeend",' <span class="star sp" role="img" aria-label="verplichte stof" title="Staat in de stofomschrijving">★</span>'); any=true; } });
   if((any||app.querySelector(".star"))&&!app.querySelector(".starnote")){
-    const anchor=app.querySelector(".qcard,.order,.tl,.pool,.hscur-wrap,.hslist,.vbpg,.sudpool");
+    const first=app.querySelector(".star"), blok=first&&first.closest(".qcard,.order,.tl,.pool,.hscur-wrap,.hslist,.vbpg,.sudpool,.vbcard,.dtwords,.bgg,.memgrid,.bkrow,.kwclues,.flashcard,.galinfo,section,div");
+    const anchor=app.querySelector(".qcard,.order,.tl,.pool,.hscur-wrap,.hslist,.vbpg,.sudpool")||blok;
     if(anchor) anchor.insertAdjacentHTML("beforebegin",`<p class="starnote"><span class="star" aria-hidden="true">★</span> = staat in de stofomschrijving, dit moet je kennen. Zonder sterretje: wel handig om te weten, geen verplichte stof.</p>`);
   }
 }
@@ -8666,7 +8749,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261207221837"; let last=0, shown=false;
+  const BUILD="20261208114451"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -8703,9 +8786,14 @@ const VTIT={"svlQFPMVLuM":"Regenten en de stadhouder","C0Ws2XaRQRU":"Oorlogsecon
 const YTC=(()=>{ try{ return JSON.parse(localStorage.getItem("yt1")||"{}"); }catch(e){ return {}; } })();
 const ytSave=()=>{ try{ localStorage.setItem("yt1",JSON.stringify(YTC)); }catch(e){} };
 const ytClean=t=>String(t).replace(/^\s*\d+\.\s*/,"").replace(/\s*\([^)]*\)\s*$/,"").trim();
+/* video's bij de kenmerkende aspecten van de gekozen tijdvakken */
+function kaSecs(dvs){ return (dvs||[]).filter(d=>d.kaPart).map(d=>{
+    const items=(d.ka||[]).map(n=>kaOf(n)).filter(k=>k&&kaOk(k)).map(k=>{ const v=(KAMAP.vid||[])[k.n-1]||[];
+      return v[0]?{id:v[0],l:v[1],nr:"Kenmerkend aspect "+k.n,t:k.t}:null; }).filter(Boolean);
+    return items.length?{t:`${d.vraag} (${d.periode})`,c:d.c,items}:null; }).filter(Boolean); }
 function vidGroups(){ const H=S.hc; return leesGroups(H).map(g=>{ const hid=g.P.id||H.id, nrs=new Set(g.dvs.map(d=>d.nr));
-    const secs=VSEC.filter(v=>v.h===hid&&v.d.some(n=>nrs.has(n)));
-    return {P:g.P,dvs:g.dvs,secs}; }).filter(g=>g.secs.length); }
+    const secs=VSEC.filter(v=>v.h===hid&&v.d.some(n=>nrs.has(n))).map(v=>Object.assign({},v,{items:v.v.map((id,n)=>({id,l:v.l,nr:"Video "+(n+1)}))}));
+    return {P:g.P,dvs:g.dvs,secs:secs.concat(kaSecs(g.dvs))}; }).filter(g=>g.secs.length); }
 function hasVids(){ try{ return !!S.hc&&vidGroups().length>0; }catch(e){ return false; } }
 async function ytTitles(root){
   const ids=[...new Set([...root.querySelectorAll("[data-yt]")].map(e=>e.dataset.yt))].filter(id=>!YTC[id]&&!VTIT[id]);
@@ -8717,12 +8805,12 @@ async function ytTitles(root){
 function leesVideos(){
   const H=S.hc, G=vidGroups(); let body="";
   G.forEach(g=>g.secs.forEach(sc=>{
-    const d=g.dvs.find(x=>sc.d.includes(x.nr))||g.dvs[0];
+    const d=sc.d?(g.dvs.find(x=>sc.d.includes(x.nr))||g.dvs[0]):null;
     const head=sc.t?esc(sc.t):`${d.nr}. ${esc(d.vraag)} (${d.periode})`;
-    body+=`<article class="dv" style="--c:${col(d.c)}"><h3>${head}</h3><div class="vgrid">${sc.v.map((id,n)=>{ const t=ytClean(YTC[id]||VTIT[id]||"");
-      return `<a class="vcard" href="https://www.youtube.com/watch?v=${id}&list=${sc.l}" target="_blank" rel="noopener">
-      <span class="vthumb"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" referrerpolicy="no-referrer" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='https://img.youtube.com/vi/${id}/0.jpg';}else this.remove()"><span class="vplay" aria-hidden="true">▶</span></span>
-      <span class="vtxt"><span class="vnr">Video ${n+1}</span><strong data-yt="${id}">${t?esc(t):"Uitleg bij dit onderdeel"}</strong><span class="vgo">${YT_EMBED?"Bekijk hier ▶":"Bekijk op YouTube ↗"}</span></span></a>`; }).join("")}</div></article>`; }));
+    body+=`<article class="dv" style="--c:${col(sc.c!==undefined?sc.c:(d?d.c:1))}"><h3>${head}</h3><div class="vgrid">${sc.items.map(it=>{ const t=it.t||ytClean(YTC[it.id]||VTIT[it.id]||"");
+      return `<a class="vcard" href="https://www.youtube.com/watch?v=${it.id}&list=${it.l}" target="_blank" rel="noopener">
+      <span class="vthumb"><img src="https://i.ytimg.com/vi/${it.id}/hqdefault.jpg" alt="" referrerpolicy="no-referrer" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='https://img.youtube.com/vi/${it.id}/0.jpg';}else this.remove()"><span class="vplay" aria-hidden="true">▶</span></span>
+      <span class="vtxt"><span class="vnr">${esc(it.nr)}</span><strong${it.t?"":` data-yt="${it.id}"`}>${t?esc(t):"Uitleg bij dit onderdeel"}</strong><span class="vgo">${YT_EMBED?"Bekijk hier ▶":"Bekijk op YouTube ↗"}</span></span></a>`; }).join("")}</div></article>`; }));
   app.innerHTML=`<div class="lnk tll" id="vidp"><button class="back" id="back">‹ Terug naar oefeningen</button>
   <h2>${H.parts?"De examenstof van je onderwerpen":esc(H.titel)}</h2>
   ${ovToggle()}
@@ -12291,7 +12379,7 @@ function verboden(scope){
     ${C.mode==="tijd"?`<p class="note" style="margin:.2rem 0">Speeltijd over: <strong id="vbtot">${fmt(G.end-Date.now())}</strong></p>`:C.mode==="doel"?`<p class="note" style="margin:.2rem 0">Eerste bij <strong>${C.doel}</strong> punten wint.</p>`:`<p class="note" style="margin:.2rem 0">Laatste speler met levens wint.</p>`}
     ${over?`<div class="dtbanner" role="alert"><strong>${C.mode==="tijd"&&G.fin==="tijd"?"⏰ Tijd is om!":"Het spel is afgelopen"}</strong>${G.fin==="tijd"?"De speeltijd is voorbij. Je kunt nog punten aanpassen en daarna de uitslag bekijken.":esc(G.fin)}<div style="margin-top:.6rem"><button class="btn" id="vbend">Bekijk de uitslag</button></div></div>`:""}
     <div class="vbcard"><div class="vbtimer ${G.tOut?"out":""}" id="vbturn" role="timer" aria-label="Tijd voor deze beurt">${G.tOut?"Tijd is om":fmt(G.tEnd-Date.now())}</div>
-      ${hide?`<div class="vbword">Tijd is om!</div><p class="note">Deze beurt: <strong>${G.tn||0}</strong> ${G.tn===1?"woord":"woorden"} goed.</p></div>`:`<div class="vbword">${esc(w.a)} <span class="vbcat">(Categorie: ${w.tag.toLowerCase()})</span></div>
+      ${hide?`<div class="vbword">Tijd is om!</div><p class="note">Deze beurt: <strong>${G.tn||0}</strong> ${G.tn===1?"woord":"woorden"} goed.</p></div>`:`<div class="vbword" data-term="${esc(w.a)}">${esc(w.a)} <span class="vbcat">(Categorie: ${w.tag.toLowerCase()})</span></div>
       <div class="vbfl">Verboden:</div><ul class="vbforb">${(G.vis||w.f.slice(0,5)).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
       <p class="dtrules" style="margin:.6rem 0 0">Noem ook geen deel van het woord zelf. Een ander kijkt mee en drukt op de knoppen.</p></div>`}
     <p class="note" style="margin:.4rem 0">Omschrijft: <strong>${esc(d.n)}</strong>${door&&!hide?` · goed deze beurt: <strong>${G.tn||0}</strong>`:""}</p>
@@ -12417,7 +12505,7 @@ function pictionary(scope){
   function toon(){
     const w=G.word;
     app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
-    <div class="pcbig"><div class="ct">Je moet tekenen (categorie: ${esc(String(w.tag||"").toLowerCase())})</div><div class="wd">${esc(w.a)}</div>
+    <div class="pcbig"><div class="ct">Je moet tekenen (categorie: ${esc(String(w.tag||"").toLowerCase())})</div><div class="wd pcterm" data-term="${esc(w.a)}">${esc(w.a)}</div>
       <p class="note" style="margin:.2rem 0">Niet praten, geen letters of cijfers. Je hebt ${C.sec} seconden.</p></div>
     <div class="pcact"><button class="btn" id="pcgo2">Start het tekenen</button>
     ${!G.swap?`<button class="btn ghost" id="pcswap">Ander woord pakken (1× per beurt)</button>`:""}</div>`;
@@ -12439,7 +12527,8 @@ function pictionary(scope){
     <div class="pcpick"><button class="btn" id="pcyes">Goed geraden</button><button class="btn ghost" id="pcno">Niet geraden</button></div>`;
     app.querySelector("#back").onclick=ex;
     const t=app.querySelector("#pct"), ww=app.querySelector("#pcw"), tg=app.querySelector("#pctog");
-    tg.onclick=()=>{ hidden=!hidden; const bw=app.querySelector("#pcbw"); if(bw) bw.textContent=hidden?"• • • • •":w.a; ww.textContent=hidden?"• • • • •":w.a; ww.classList.toggle("hid",hidden); tg.textContent=hidden?"Toon woord":"Verberg woord"; };
+    tg.onclick=()=>{ hidden=!hidden; const st=(!hidden&&typeof verplicht==="function"&&verplicht(w.a))?" "+starHtml():"";
+       const bw=app.querySelector("#pcbw"); if(bw) bw.innerHTML=hidden?"• • • • •":esc(w.a)+st; ww.innerHTML=hidden?"• • • • •":esc(w.a)+st; ww.classList.toggle("hid",hidden); tg.textContent=hidden?"Toon woord":"Verberg woord"; };
     window.__dtI=setInterval(()=>{ const l=tEnd-Date.now(); if(!document.getElementById("pct")) return clearInterval(window.__dtI); if(l<=0){ if(!out){ out=true; t.textContent="Tijd is om"; t.classList.add("out"); } } else t.textContent=fmt(l); },250);
     app.querySelector("#pcyes").onclick=()=>{ clearInterval(window.__dtI); goed(); };
     app.querySelector("#pcno").onclick=()=>{ clearInterval(window.__dtI); uitslag(false); };
