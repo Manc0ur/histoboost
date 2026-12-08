@@ -8766,7 +8766,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261208132006"; let last=0, shown=false;
+  const BUILD="20261208144727"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13113,7 +13113,7 @@ KL.cards=function(naam,studs,titel,back){ document.body.classList.add("klp");
   KL.shell(`<h2 class="klnp">${esc(titel)}</h2><p class="note klnp">De codes zijn alleen nu zichtbaar. Download of print ze voordat je dit scherm verlaat. Je kunt later wel een nieuwe code maken voor een leerling.</p>
   <div class="row klnp"><button class="btn" id="kcsv">Download (Excel)</button><button class="btn ghost" id="kpr">Printen</button><button class="btn ghost" id="kdone">Klaar</button></div>
   <h3>${esc(naam)}</h3><div class="card"><table class="cardsl"><thead><tr><th>Gebruikersnaam</th><th>Code</th></tr></thead><tbody>${studs.map(s=>`<tr><td>${esc(s.username)}</td><td>${esc(s.pin)}</td></tr>`).join("")}</tbody></table></div><p class="small">Inloggen kan via histoboost.nl, onder "Inloggen voor klassen".</p>`,()=>{ document.body.classList.remove("klp"); back(); });
-  (app.querySelector("#kcsv")||{}).onclick=()=>KL.csv("Inloggegevens "+naam+".csv",[["Naam leerling (zelf invullen)","Gebruikersnaam","Code"],...studs.map(s=>["",s.username,s.pin])]);
+  (app.querySelector("#kcsv")||{}).onclick=()=>KL.csv("Inloggegevens "+naam+".csv",[["Gebruikersnaam","Code"],...studs.map(s=>[s.username,s.pin])]);
   app.querySelector("#kpr").onclick=()=>window.print();
   app.querySelector("#kdone").onclick=()=>{ document.body.classList.remove("klp"); back(); }; };
 /* een klas: resultaten en beheer */
