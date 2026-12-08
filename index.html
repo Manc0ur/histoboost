@@ -8766,7 +8766,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261208144727"; let last=0, shown=false;
+  const BUILD="20261208145140"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12862,6 +12862,9 @@ KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.creat
 .kl .ktk-ed .row .btn:not(.ghost){background:var(--ok);border:1px solid var(--ok);color:#06140c;font-weight:800;padding:.55rem 1.3rem;border-radius:9px}
 .kl .ktk-bar{display:inline-block;vertical-align:middle;width:7rem;height:.55rem;border-radius:5px;background:rgba(127,127,127,.25);margin-left:.7rem;overflow:hidden}
 .kl .ktk-bar i{display:block;height:100%;background:var(--ok)}
+.kl .kov{margin:.7rem 0;border:1px solid var(--line);border-radius:12px;padding:.5rem .8rem;background:var(--surface)}.kl .kov>summary{cursor:pointer;font-weight:800}
+.kl .kov-w{overflow-x:auto;margin:.4rem 0}.kl .kov-tb{border-collapse:collapse;font-size:.88rem;width:100%}.kl .kov-tb th,.kl .kov-tb td{border-bottom:1px solid var(--line);padding:.3rem .45rem;text-align:center;white-space:nowrap}.kl .kov-tb th[scope=row],.kl .kov-tb thead th:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+.kl .kov-t{display:block;max-width:7rem;overflow:hidden;text-overflow:ellipsis}.kl .kov-tijd{color:var(--ok);font-weight:800}.kl .kov-laat{color:#a35a00;font-weight:800}.kl .kov-niet{color:var(--bad);font-weight:800}.kl .kov-open{color:var(--muted)}.kl .kov-sum{font-weight:700;border-left:1px solid var(--line)}
 .kl .ktk-pl{margin:.6rem 0 0}.kl .ktk-pl summary{cursor:pointer;color:var(--muted);font-size:.9rem;font-weight:700}
 .kl .ktk-pl ul{list-style:none;margin:.4rem 0 0;padding:0}
 .kl .ktk-pl li{display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
@@ -12946,16 +12949,36 @@ KL.taskMs=t=>t.ms&&t.ms.length?t.ms:(t.m?[t.m]:[]);
 KL.taskOs=t=>t.os&&t.os.length?t.os:(t.o?[t.o]:[]);
 KL.taskNm=t=>KL.taskMs(t).map(m=>KL.mnm(m)).join(", ");
 KL.taskProg=(t,D)=>{ const S=(D&&D.students)||[], R=(D&&D.results)||[], st=Date.parse(t.si||t.c||"")||0;
-  const by=new Map(S.map(x=>[x.username,{u:x.username,cnt:0,sc:0,mx:0,it:new Set()}]));
+  const by=new Map(S.map(x=>[x.username,{u:x.username,ev:[],fi:new Map()}]));
   const ex=t.kind==="exam", ro=t.kind==="ronde", OS=KL.taskOs(t), L=new Set(t.lb||[]);
   const match=r=>OS.some(k=>r.oefening===k||String(r.oefening).startsWith(k+"-")||String(r.oefening).endsWith("-"+k));
-  for(const r of R){ const p=by.get(r.username); if(!p) continue; if(st&&Date.parse(r.datum)<st) continue;
-    if(ex){ if(r.max>0&&L.has(r.item)) p.it.add(r.item); }
+  for(const r of R){ const p=by.get(r.username); if(!p) continue; const dt=Date.parse(r.datum)||0; if(st&&dt<st) continue;
+    if(ex){ if(r.max>0&&L.has(r.item)){ const o=p.fi.get(r.item); if(o===undefined||dt<o) p.fi.set(r.item,dt); } }
     else if(!OS.length) continue;
-    else if(ro){ if(r.item==="Ronde afgerond"&&match(r)) p.cnt++; }
-    else if((r.max>0||r.item==="Ronde afgerond")&&match(r)){ p.cnt++; p.sc+=r.score||0; p.mx+=r.max||0; } }
+    else if(ro){ if(r.item==="Ronde afgerond"&&match(r)) p.ev.push({dt,sc:0,mx:0}); }
+    else if((r.max>0||r.item==="Ronde afgerond")&&match(r)) p.ev.push({dt,sc:r.score||0,mx:r.max||0}); }
   const track=ex||ro||OS.length>0;
-  return {track,list:[...by.values()].map(p=>{ const cnt=ex?p.it.size:p.cnt, pct=p.mx>0?Math.round(p.sc/p.mx*100):0; return {u:p.u,cnt,pct,done:track&&cnt>=t.n&&(ex||ro||pct>=(t.p||0))}; })}; };
+  return {track,list:[...by.values()].map(p=>{ let cnt,pct=0,sc=0,mx=0,at=0;
+    if(ex){ const a=[...p.fi.values()].sort((x,y)=>x-y); cnt=a.length; if(cnt>=t.n) at=a[t.n-1]; }
+    else { const a=p.ev.slice().sort((x,y)=>x.dt-y.dt); cnt=a.length; a.forEach((e,k)=>{ sc+=e.sc; mx+=e.mx; if(!at&&k+1>=t.n&&(ro||(mx>0?Math.round(sc/mx*100):0)>=(t.p||0))) at=e.dt; }); pct=mx>0?Math.round(sc/mx*100):0; }
+    return {u:p.u,cnt,pct,at,done:track&&cnt>=t.n&&(ex||ro||pct>=(t.p||0))}; })}; };
+/* overzicht: per leerling per taak op tijd / te laat / niet / open */
+KL.taskStat=(t,x)=>{ const dl=t.d?KL.ts(t.d):0;
+  if(x.done) return (dl&&x.at&&x.at>dl)?"laat":"tijd";
+  return (dl&&dl<Date.now())?"niet":"open"; };
+/* bij verwijderen van een taak gaat de uitkomst per leerling mee in de blijvende telling */
+KL.archief=(C,t,D)=>{ try{ if(KL.taskSoon(t)) return; const P=KL.taskProg(t,D); if(!P.track) return; C.hist=C.hist||{}; let n=0;
+  P.list.forEach(x=>{ const k=KL.taskStat(t,x); if(k==="open") return; const h=C.hist[x.u]=C.hist[x.u]||{tijd:0,laat:0,niet:0}; h[k]++; n++; });
+  if(n) C.histN=(C.histN||0)+1; }catch(e){} };
+KL.overzicht=(tasks,D,H,HN)=>{ H=H||{}; const T=tasks.filter(t=>!KL.taskSoon(t)).map(t=>({t,P:KL.taskProg(t,D)})).filter(x=>x.P.track&&x.P.list.length);
+  if(!T.length&&!HN) return ""; const S=(D&&D.students)||[]; if(!S.length) return "";
+  const rows=S.map(s=>{ const hh=H[s.username]||{}; const c={tijd:hh.tijd||0,laat:hh.laat||0,niet:hh.niet||0,open:0}; const cells=T.map(({t,P})=>{ const x=P.list.find(y=>y.u===s.username)||{done:false}; const k=KL.taskStat(t,x); if(k!=="tijd"&&k!=="laat"&&k!=="niet") c.open++; else c[k]++; return k; }); return {u:s.username,cells,c}; });
+  rows.sort((a,b)=>(b.c.niet-a.c.niet)||(b.c.open-a.c.open)||(b.c.laat-a.c.laat)||a.u.localeCompare(b.u,"nl",{numeric:true}));
+  const SY={tijd:["✓","Op tijd klaar"],laat:["✓ laat","Klaar, maar te laat"],niet:["✗","Niet gedaan en verlopen"],open:["…","Nog open"]};
+  const head=T.map(({t})=>`<th scope="col" title="${esc(t.t)}"><span class="kov-t">${esc(t.t)}</span></th>`).join("");
+  const body=rows.map(r=>`<tr><th scope="row">${esc(r.u)}</th>${r.cells.map(k=>`<td class="kov-${k}" title="${SY[k][1]}">${SY[k][0]}</td>`).join("")}<td class="kov-sum">${r.c.tijd}</td><td class="kov-sum">${r.c.laat}</td><td class="kov-sum">${r.c.niet}</td></tr>`).join("");
+  const tot={tijd:0,laat:0,niet:0,open:0}; rows.forEach(r=>{ for(const k in tot) tot[k]+=r.c[k]; });
+  return `<details class="kov" open><summary>Wie is klaar?</summary><p class="small">Per leerling en taak. ✓ = op tijd, ✓ laat = klaar maar na de uiterste datum, ✗ = niet gedaan en verlopen, … = nog open. Wie het meest achterloopt staat bovenaan. De totalen blijven bewaard ${HN?`en tellen ook ${HN} verwijderde ${HN===1?"taak":"taken"} mee`:"als je een taak verwijdert"}.</p><div class="kov-w"><table class="kov-tb"><thead><tr><th scope="col">Leerling</th>${head}<th scope="col" title="Aantal taken op tijd">Op tijd</th><th scope="col" title="Aantal taken te laat gedaan">Te laat</th><th scope="col" title="Aantal taken niet gedaan">Niet</th></tr></thead><tbody>${body}</tbody></table></div><p class="small">Klas samen: ${tot.tijd} op tijd, ${tot.laat} te laat, ${tot.niet} niet gedaan, ${tot.open} nog open.</p></details>`; };
 KL.progHtml=(t,D)=>{ if(KL.taskSoon(t)) return ""; const P=KL.taskProg(t,D); if(!P.track||!P.list.length) return "";
   const nd=P.list.filter(x=>x.done).length, tot=P.list.length, pc=Math.round(nd/tot*100);
   const li=P.list.slice().sort((a,b)=>(a.done-b.done)||a.u.localeCompare(b.u,"nl",{numeric:true})).map(x=>`<li class="${x.done?"ok":""}"><span>${esc(x.u)}</span><span>${x.done?"klaar":`${Math.min(x.cnt,t.n)} van ${t.n}${t.kind!=="exam"&&t.kind!=="ronde"&&t.p&&x.cnt?`, ${x.pct}% goed`:""}`}</span></li>`).join("");
@@ -13182,7 +13205,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     const OFF=new Set(C.off||[]);
     const MODL=KL.modesFor(F.niv||"",F.tv||[],F.hc||[]).filter(([k])=>k!=="exam"&&k!=="proef"&&!OFF.has(k)).sort((x,y)=>x[1].localeCompare(y[1],"nl",{sensitivity:"base"}));
     const MSET=new Set(MODL.map(([k])=>k)); const GRP=KL.groepen.map(([t,ms])=>[t,ms.filter(m=>MSET.has(m))]).filter(([,ms])=>ms.length>1); KL._grp=GRP; KL._tg="";
-    body=`    <section class="klopen"><h2>Openstaande taken</h2><p class="small">Bij de leerling verdwijnt een taak vijf dagen nadat hij af is, of zeven dagen nadat de uiterste datum voorbij is. Hier blijft hij staan voor Inzicht.</p>${KL.openSum(C.tasks)}<div id="ktasks">${KL.taskCards(C.tasks,OFF,D)}</div></section>
+    body=`    <section class="klopen"><h2>Openstaande taken</h2><p class="small">Bij de leerling verdwijnt een taak vijf dagen nadat hij af is, of zeven dagen nadat de uiterste datum voorbij is. Hier blijft hij staan voor Inzicht.</p>${KL.openSum(C.tasks)}${KL.overzicht(C.tasks,D,C.hist,C.histN)}<div id="ktasks">${KL.taskCards(C.tasks,OFF,D)}</div></section>
     <div class="klnew"><div class="klnew-h">Nieuwe taak klaarzetten</div><p class="small">Kies hieronder een oefening of examenvragen, en stel in wanneer de taak open komt en wanneer hij af moet zijn.</p>
     <details class="klsec"><summary><h3>Oefening klaarzetten</h3></summary><p class="small">Kies één oefening, of meer oefeningen die allemaal meetellen voor dezelfde opdracht.</p><div class="card"><label>Oefeningen die meetellen</label>
     <div class="row ktg">${GRP.map(([t],i)=>`<button type="button" class="btn ghost" data-tg="${i}">${esc(t)}</button>`).join("")}<button type="button" class="btn ghost" data-tg="all">Alles</button><button type="button" class="btn ghost" data-tg="none">Niets</button></div>
@@ -13268,7 +13291,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     (app.querySelector("#ksave")||{}).onclick=e=>KL.busyBtn(e.target,async()=>{ if(await save()) KL.say("Opgeslagen. Leerlingen zien de wijziging bij hun volgende bezoek aan het beginscherm."); });
     app.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tdel, t=C.tasks[i]; if(!t) return;
       if(!confirm("Opdracht \u201c"+t.t+"\u201d verwijderen? Leerlingen zien hem dan niet meer. Hun resultaten blijven bewaard.")) return;
-      C.tasks.splice(i,1); if(await save()) KL.klas(cid,"taken"); });
+      KL.archief(C,t,D); C.tasks.splice(i,1); if(await save()) KL.klas(cid,"taken"); });
     app.querySelectorAll("[data-tans]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.tans, t=C.tasks[i], box=app.querySelector("#tans"+i); if(!t||!box) return;
       if(box.style.display===""){ box.style.display="none"; b.textContent="Antwoorden bekijken"; b.closest(".ktk").style.gridColumn=""; return; }
       box.style.display=""; b.textContent="Antwoorden verbergen"; b.closest(".ktk").style.gridColumn="1/-1"; box.innerHTML=`<p class="small">Even laden…</p>`;
