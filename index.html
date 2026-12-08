@@ -8766,7 +8766,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261208131304"; let last=0, shown=false;
+  const BUILD="20261208132006"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12923,6 +12923,24 @@ KL.groepen=[["Volgorde van tijd",["tijd","chrono","tijdlijn","tl","hitster","tij
   ["Kenmerkende aspecten",["ka2tv","vb2ka","koppel"]],
   ["Oorzaak en gevolg",["keten","vc"]]];
 KL.msOs=ms=>[...new Set(ms.map(m=>KL.recKey[m]||(KL.ronKey[m]?m:"")).filter(Boolean))];
+/* alle taken af en op tijd: confetti met "Taken afgerond!", eenmalig per set taken */
+KL.feest=()=>{ try{
+  if(!KL.allDone) return;
+  const T=((KL.cfg&&KL.cfg.tasks)||[]).filter(t=>!KL.taskWeg(t)&&!KL.taskSoon(t));
+  if(!T.length||T.some(t=>!KL.taskDone(t))) return;
+  if(T.some(t=>t.d&&KL.ts(t.d)&&KL.ts(t.d)<Date.now())) return;
+  const sig=T.map(t=>(t.c||"")+"|"+t.t).sort().join("~"), k="kl-feest-"+(((KL.sess()||{}).username)||"");
+  if(localStorage.getItem(k)===sig) return;
+  localStorage.setItem(k,sig);
+  KL.feestTonen();
+}catch(e){} };
+KL.feestTonen=()=>{ const o=document.querySelector(".klfeest"); if(o) o.remove();
+  const d=document.createElement("div"); d.className="klfeest"; d.setAttribute("role","status");
+  d.innerHTML=`<div class="klfeest-in"><strong>Taken afgerond!</strong><span>Alle taken van je docent zijn op tijd af.</span></div>`;
+  document.body.appendChild(d);
+  try{ if(typeof pswParty==="function") pswParty(true); }catch(e){}
+  const weg=()=>{ d.classList.add("klfweg"); setTimeout(()=>d.remove(),600); };
+  d.onclick=weg; setTimeout(weg,6000); };
 KL.taskOpen=id=>{ try{ return ((KL.cfg&&KL.cfg.tasks)||[]).some(t=>!KL.taskWeg(t)&&!KL.taskSoon(t)&&!KL.taskDone(t)&&(t.kind==="exam"?(id==="exam"||id==="proef"):KL.taskMs(t).includes(id))); }catch(e){ return false; } };
 KL.taskMs=t=>t.ms&&t.ms.length?t.ms:(t.m?[t.m]:[]);
 KL.taskOs=t=>t.os&&t.os.length?t.os:(t.o?[t.o]:[]);
@@ -12991,7 +13009,14 @@ KL.taskCss=()=>{ if(document.getElementById("kltaskcss")) return; const st=docum
 .kltask:last-child{margin-bottom:0}
 .kltask.done{background:var(--ok-bg);border-color:var(--ok)}
 .kltask.late{background:var(--bad-bg);border-color:var(--bad)}
-.kltask.soon{opacity:.85} .kltop>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .8rem;padding:.1rem 0} .kltop>summary::-webkit-details-marker{display:none} .kltop>summary::before{content:"\\25b8";font-size:1.1rem;color:var(--muted);transition:transform .15s} .kltop[open]>summary::before{transform:rotate(90deg)} .kltop-t{font-weight:800;font-size:1.15rem} .kltop-s{color:var(--muted);font-weight:600} .kltasks:not(.alldone) .kltop:not([open]) .kltop-s{color:var(--ink)} .kltop-in{margin-top:.6rem} .kltop>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px} .kltask.klclick{cursor:pointer} .kltask.klclick:hover{border-color:var(--accent,var(--ink))} .klgo-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.kltask.soon{opacity:.85}
+.klfeest{position:fixed;inset:0;display:grid;place-items:center;z-index:60;pointer-events:none;animation:klfin .25s ease-out}
+.klfeest-in{pointer-events:auto;cursor:pointer;background:var(--surface);border:3px solid var(--ok);border-radius:18px;padding:1.3rem 2.2rem;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);max-width:min(26rem,88vw)}
+.klfeest-in strong{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:2rem;line-height:1.1;color:var(--ok)}
+.klfeest-in span{display:block;margin-top:.4rem;color:var(--muted)}
+.klfeest.klfweg{opacity:0;transition:opacity .6s}
+@keyframes klfin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.klfeest{animation:none}} .kltop>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .8rem;padding:.1rem 0} .kltop>summary::-webkit-details-marker{display:none} .kltop>summary::before{content:"\\25b8";font-size:1.1rem;color:var(--muted);transition:transform .15s} .kltop[open]>summary::before{transform:rotate(90deg)} .kltop-t{font-weight:800;font-size:1.15rem} .kltop-s{color:var(--muted);font-weight:600} .kltasks:not(.alldone) .kltop:not([open]) .kltop-s{color:var(--ink)} .kltop-in{margin-top:.6rem} .kltop>summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px} .kltask.klclick{cursor:pointer} .kltask.klclick:hover{border-color:var(--accent,var(--ink))} .klgo-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
 .kltask .kltt{display:block;font-weight:700}
 .kltask .klts{display:block;color:var(--muted);font-size:.92rem}
 `; document.head.appendChild(st); };
@@ -13038,7 +13063,7 @@ KL.taskStart=(t,m)=>{ if(!t) return; if(t.kind==="exam") return KL.exStart(t);
   try{ if(KL.cfg&&KL.cfg.stof) KL.applyStof(true); }catch(e){}
   home(); const go=app.querySelector("#hcgo")||app.querySelector("#obgo"); if(!go||go.disabled) return; go.click();
   const b=app.querySelector('[data-m="'+m+'"]'); if(b&&!b.disabled) b.click(); };
-KL.bindTasks=root=>{ const tp=root.querySelector("details.kltop"); if(tp) tp.addEventListener("toggle",()=>{ KL._topen=tp.open; try{ localStorage.setItem("kl-topen",tp.open?"1":"0"); }catch(e){} }); root.querySelectorAll(".klex").forEach(b=>b.onclick=e=>{ e.stopPropagation(); KL.taskStart(KL.taskFind(b.dataset.kx)); });
+KL.bindTasks=root=>{ KL.feest(); const tp=root.querySelector("details.kltop"); if(tp) tp.addEventListener("toggle",()=>{ KL._topen=tp.open; try{ localStorage.setItem("kl-topen",tp.open?"1":"0"); }catch(e){} }); root.querySelectorAll(".klex").forEach(b=>b.onclick=e=>{ e.stopPropagation(); KL.taskStart(KL.taskFind(b.dataset.kx)); });
   root.querySelectorAll(".klgo").forEach(b=>b.onclick=e=>{ e.stopPropagation(); KL.taskStart(KL.taskFind(b.dataset.kx),b.dataset.km); });
   root.querySelectorAll(".klclick").forEach(c=>c.onclick=e=>{ if(e.target.closest("button,a,summary")) return; KL.taskStart(KL.taskFind(c.dataset.kc)); }); };
 /* hoofdscherm van dit onderdeel */
