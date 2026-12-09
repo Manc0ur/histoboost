@@ -8776,7 +8776,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209205234"; let last=0, shown=false;
+  const BUILD="20261209205745"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10286,6 +10286,16 @@ button.fvslot{cursor:pointer}
 .fvmodel{margin:.6rem 0;padding:.6rem .75rem;border-radius:12px;border:2px solid var(--line)}
 .fvmodel .fvl{margin:.25rem 0;font-size:.9rem}.fvmodel .fvl b{font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;opacity:.7;display:block}
 .fvbtns{gap:1rem;margin-top:1.2rem}
+.fvmode{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 .7rem}.fvmode button{font:inherit;font-weight:700;font-size:.88rem;padding:.45rem .8rem;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.fvmode button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.fvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.7rem 0}
+@media(min-width:700px){.fvgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:980px){.fvgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.fvg{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;font:inherit;font-size:.86rem;line-height:1.25;text-align:left;padding:.45rem .55rem;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:4.2rem;overflow-wrap:anywhere;hyphens:auto}
+.fvg[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.fvg[aria-pressed="true"] .fvt{opacity:.85}
+.fvg.bad,.fvg.bad[aria-pressed="true"]{background:color-mix(in srgb,#d6453d 78%,var(--surface));color:#fff;border-color:#d6453d}
+.fvg:focus-visible,.fvmode button:focus-visible{outline:3px solid var(--focus,#4b7bec);outline-offset:2px}
+.fvgdone{margin:.45rem 0;padding:.55rem .8rem;border-radius:12px;border:2px solid}.fvgdone strong{display:block}.fvgdone span{font-size:.85rem}
+.fvgdone.c0{background:color-mix(in srgb,#e0a526 22%,var(--surface));border-color:#e0a526}.fvgdone.c1{background:color-mix(in srgb,#3f8f5a 22%,var(--surface));border-color:#3f8f5a}.fvgdone.c2{background:color-mix(in srgb,#4b7bec 22%,var(--surface));border-color:#4b7bec}.fvgdone.c3{background:color-mix(in srgb,#9b59b6 22%,var(--surface));border-color:#9b59b6}.fvgdone.c4{background:color-mix(in srgb,#d6453d 18%,var(--surface));border-color:#d6453d}
 @media(min-width:700px){.fvpool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem .8rem;align-items:start;margin-top:.6rem}.fvcol h4{margin:.4rem 0 .3rem;min-height:2.2em;display:flex;align-items:flex-end}.fvchip{font-size:.86rem;padding:.45rem .55rem;margin:.35rem 0}.fvcol .note{font-size:.82rem;padding:.5rem .6rem}}.fvbtns .btn{min-height:3rem;padding-left:1.1rem;padding-right:1.1rem}`;
   document.head.appendChild(s); }
 function fiveStart(prev){
@@ -10295,7 +10305,45 @@ function fiveStart(prev){
   const st={act:0,slots:order.map(()=>Array(NT-1).fill(null)),pool:shuffle([].concat(...[0,1,2,3,4].map(s=>[1,2,3,4].map(t=>s*5+t)))),chk:[false,false,false,false,false],won:false,given:false};
   const txt=c=>D.sets[Math.floor(c/5)][c%5], right=(r,t)=>order[r]*5+t;
   const model=()=>`<h3>Antwoordmodel</h3>`+order.map(s=>`<div class="fvmodel">${D.types.map((ty,t)=>`<div class="fvl"><b>${esc(ty)}</b>${esc(D.sets[s][t])}</div>`).join("")}</div>`).join("");
-  const draw=()=>{
+  /* Twee werkwijzen: per set ordenen, of een raster van 25 kaartjes waarin je telkens 5 kaartjes kiest die samen een set vormen */
+  let mode="sets"; try{ mode=localStorage.getItem("hb_fvmode")||"sets"; }catch(e){}
+  const modeBar=()=>`<div class="fvmode" role="group" aria-label="Werkwijze"><button data-mode="sets" aria-pressed="${mode==="sets"}">Per set ordenen</button><button data-mode="grid" aria-pressed="${mode==="grid"}">Raster: kies 5 kaartjes</button></div>`;
+  const bindMode=()=>app.querySelectorAll(".fvmode button").forEach(b=>b.onclick=()=>{ mode=b.dataset.mode; try{ localStorage.setItem("hb_fvmode",mode); }catch(e){} draw(); window.scrollTo(0,0); });
+  const G={sel:new Set(),done:[],bad:null,fouten:0,msg:"",won:false,given:false,cards:shuffle([...Array(25).keys()])};
+  const drawGrid=()=>{
+    const keepY=window.scrollY, over=G.won||G.given, left=G.cards.filter(c=>!G.done.includes(Math.floor(c/5)));
+    let h=`<button class="back" id="back">‹ Terug naar oefeningen</button>
+    <div class="meta"><span>5 x 5 ordenen</span><span>${over?"":`${G.done.length} van 5 sets · ${G.fouten} ${G.fouten===1?"misser":"missers"}`}</span></div>
+    <h2>5 x 5 ordenen: ${esc(D.thema)}</h2>`;
+    if(over){
+      h+=`<p class="fvmsg" role="status">${G.won?`Gelukt! Je vond alle 5 sets met ${G.fouten} ${G.fouten===1?"misser":"missers"}.`:"Dit is de oplossing."}</p>${model()}
+      <div class="row fvbtns"><button class="btn" id="again">Nieuwe puzzel</button><button class="btn ghost" id="done">Terug naar oefeningen</button></div>`;
+    } else {
+      h+=`${modeBar()}${G.done.length?"":`<p class="lead">Je ziet 25 kaartjes door elkaar. Ze horen bij elkaar in <strong>5 sets van 5</strong>: in elke set zit van elke soort één kaartje (${D.types.map(t=>t.toLowerCase()).join(", ")}). Tik <strong>5 kaartjes</strong> aan die samen een set vormen en kies “Controleer”.</p>`}
+      ${G.done.map((s,i)=>`<div class="fvgdone c${i}"><strong>${esc(D.sets[s][0])}</strong><span>${D.sets[s].slice(1).map(esc).join(" · ")}</span></div>`).join("")}
+      <div class="fvgrid" role="group" aria-label="Kaartjes">${left.map(c=>`<button class="fvg${G.bad===c?" bad":""}" data-c="${c}" aria-pressed="${G.sel.has(c)}"><span class="fvt">${esc(D.types[c%5])}</span>${esc(txt(c))}</button>`).join("")}</div>
+      <p class="fvmsg" role="status">${esc(G.msg)}</p>
+      <div class="row fvbtns"><button class="btn" id="gchk"${G.sel.size===5?"":" disabled"}>Controleer</button><button class="btn ghost" id="gshuf">Husselen</button><button class="btn ghost" id="gclr"${G.sel.size?"":" disabled"}>Wis keuze</button></div>
+      <div class="row fvbtns"><button class="btn ghost" id="ggive">Toon de oplossing</button></div>`;
+    }
+    app.innerHTML=h; const q=x=>app.querySelector(x);
+    q("#back").onclick=kaBackMenu; bindMode();
+    app.querySelectorAll(".fvg").forEach(b=>b.onclick=()=>{ const c=+b.dataset.c; if(G.sel.has(c)) G.sel.delete(c); else if(G.sel.size<5) G.sel.add(c); G.bad=null; G.msg=""; draw(); });
+    if(q("#gshuf")) q("#gshuf").onclick=()=>{ G.cards=shuffle(G.cards); G.bad=null; draw(); };
+    if(q("#gclr")) q("#gclr").onclick=()=>{ G.sel.clear(); G.bad=null; G.msg=""; draw(); };
+    if(q("#gchk")) q("#gchk").onclick=()=>{ const pk=[...G.sel], cnt={}; pk.forEach(c=>{ const k=Math.floor(c/5); cnt[k]=(cnt[k]||0)+1; });
+      const best=Math.max(...Object.values(cnt)); G.bad=null;
+      if(best===5){ const k=Math.floor(pk[0]/5); G.done.push(k); G.sel.clear(); G.msg=`Goed: de set van ${D.sets[k][0]}.`;
+        if(G.done.length===4){ G.done.push([0,1,2,3,4].find(x=>!G.done.includes(x))); G.won=true; } }
+      else { G.fouten++; const types=new Set(pk.map(c=>c%5));
+        if(best===4){ const km=+Object.keys(cnt).find(k=>cnt[k]===4); G.bad=pk.find(c=>Math.floor(c/5)!==km); G.msg="Bijna! Vier van de vijf horen bij elkaar. Het rode kaartje hoort er niet bij."; }
+        else G.msg=types.size<5?"Niet goed. Let op: in een set zit van elke soort precies één kaartje.":"Niet goed. Probeer een andere combinatie."; }
+      draw(); };
+    if(q("#ggive")) q("#ggive").onclick=()=>{ G.given=true; draw(); };
+    if(q("#again")) q("#again").onclick=()=>fiveStart(key);
+    if(q("#done")) q("#done").onclick=kaBackMenu;
+    if(over) window.scrollTo(0,0); else window.scrollTo(0,keepY); };
+  const draw=()=>{ if(mode==="grid") return drawGrid();
     const keepY=window.scrollY, over=st.won||st.given;
     const filled=r=>st.slots[r].filter(v=>v!=null).length, full=filled(st.act)===NT-1;
     const okN=r=>st.chk[r]?st.slots[r].filter((v,i)=>v===right(r,i+1)).length:0;
@@ -10306,7 +10354,7 @@ function fiveStart(prev){
       h+=`<p class="fvmsg" role="status">${st.won?"Gelukt! Alle 5 sets kloppen.":"Dit is de oplossing."}</p>${model()}
       <div class="row fvbtns"><button class="btn" id="again">Nieuwe puzzel</button><button class="btn ghost" id="done">Terug naar oefeningen</button></div>`;
     } else {
-      h+=`<p class="lead">Je ziet 25 kaartjes in 5 soorten. Ze horen bij elkaar in <strong>5 sets van 5</strong>: in elke set zit van elke soort één kaartje. Kies hieronder een set. Tik daarna op de kaartjes die erbij horen. Een kaartje komt vanzelf op de goede plek in de set. Tik op een geplaatst kaartje om het terug te zetten. Je kunt een kaartje ook slepen naar een set bovenaan of naar het vak van de set (op een telefoon: houd het kaartje even ingedrukt en sleep dan).</p>
+      h+=`${modeBar()}<p class="lead">Je ziet 25 kaartjes in 5 soorten. Ze horen bij elkaar in <strong>5 sets van 5</strong>: in elke set zit van elke soort één kaartje. Kies hieronder een set. Tik daarna op de kaartjes die erbij horen. Een kaartje komt vanzelf op de goede plek in de set. Tik op een geplaatst kaartje om het terug te zetten. Je kunt een kaartje ook slepen naar een set bovenaan of naar het vak van de set (op een telefoon: houd het kaartje even ingedrukt en sleep dan).</p>
       <div class="fvtabs" role="group" aria-label="Sets">${order.map((s,r)=>`<button class="fvtab${st.chk[r]?(okN(r)===NT-1?" ok":" bad"):""}" data-r="${r}" aria-pressed="${st.act===r}">${esc(D.sets[s][0])}<span class="fvn">${st.chk[r]?okN(r)+" van "+(NT-1)+" goed":filled(r)+" van "+(NT-1)}</span></button>`).join("")}</div>
       <div class="fvpanel"><span class="fvt">${esc(D.types[0])}</span><div class="fvanchor">${esc(D.sets[order[st.act]][0])}</div>
       ${st.slots[st.act].map((c,i)=>{ const t=i+1, cls=c==null?"empty":(st.chk[st.act]?(c===right(st.act,t)?"ok":"bad"):"");
@@ -10320,6 +10368,7 @@ function fiveStart(prev){
     app.innerHTML=h;
     const q=s=>app.querySelector(s);
     q("#back").onclick=kaBackMenu;
+    bindMode();
     app.querySelectorAll(".fvtab").forEach(b=>b.onclick=()=>{ st.act=+b.dataset.r; draw(); });
     app.querySelectorAll(".fvchip").forEach(b=>b.onclick=()=>{ const c=+b.dataset.c, t=c%5, old=st.slots[st.act][t-1];
       st.pool=st.pool.filter(x=>x!==c); if(old!=null) st.pool.push(old); st.slots[st.act][t-1]=c; st.chk[st.act]=false; draw(); });
