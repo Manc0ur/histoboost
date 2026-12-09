@@ -3671,7 +3671,43 @@ function mixSim(correct,q,own,other,n){
 /* handmatig gekozen afleiders (onderbouw), per goed antwoord */
 const KT_AFL={"De nieuwe Atheense burgers mogen meebeslissen in het bestuur van Athene":["De Griekse stadstaten voeren oorlog om landbouwgrond","De Grieken gaan veel handeldrijven met andere gebieden","Rijke Romeinse leiders vormen de senaat"]};
 /* Ontbrekende schakel: twee van de drie afleiders komen uit andere ketens over hetzelfde onderwerp (zelfde tijdvak/deelvraag), zodat je niet op onderwerp kunt raden. Door Claude gekozen: docent graag controleren */
+/* Afleiders bij oorzaak en gevolg (herzien): uit verschillende ketens, liefst uit dezelfde periode, en geen naam die in twee afleiders staat maar niet in het goede antwoord (anders valt het goede antwoord op) */
+const KT_NSTOP=new Set("de het een in na door steeds veel er om op met bij van voor tijdens nieuwe ook zo als toen deze dit die dat zij ze hij men meer minder grote kleine rijke arme alle andere sommige twee drie vier vijf eerst daarna later uit aan onder tegen".split(" "));
+function ktNames(t){ const w=String(t).replace(/[()‘’“”"',.;:!?]/g," ").split(/\s+/).filter(Boolean), out=new Set();
+  w.forEach((x,i)=>{ if(!/^[A-ZÀ-Ý]/.test(x)) return; const l=x.toLowerCase(); if(i===0&&KT_NSTOP.has(l)) return; if(KT_NSTOP.has(l)&&x.length<4) return; out.add(l.slice(0,Math.max(4,l.length-2))); }); return out; }
+function ktOkSet(correct,ds){ const cn=ktNames(correct), cnt=new Map(); ds.forEach(d=>ktNames(d).forEach(x=>{ if(!cn.has(x)) cnt.set(x,(cnt.get(x)||0)+1); })); return ![...cnt.values()].some(v=>v>=2); }
+/* geschat jaartal van een stap: jaartal in de tekst, anders de best passende gebeurtenis op de tijdlijn, anders een andere stap uit dezelfde keten */
+const KTY=new Map();
+function ktYear0(x,TL){ const m=String(x).match(/\b(1[0-9]{3}|20[0-2][0-9])\b/); if(m) return +m[1]; const t=dTok(x); let b=null,bs=.34; TL.forEach(e=>{ const v=dJac(t,dTok(e.t)); if(v>bs){ bs=v; b=e.j; } }); return b; }
+function ktYear(o,i,TL){ const key=o.titel+"|"+i; if(KTY.has(key)) return KTY.get(key); let y=ktYear0(o.stappen[i],TL);
+  if(y==null){ for(let d=1;d<o.stappen.length&&y==null;d++){ const a=i-d>=0?ktYear0(o.stappen[i-d],TL):null, b=i+d<o.stappen.length?ktYear0(o.stappen[i+d],TL):null; if(a!=null) y=a+d; else if(b!=null) y=b-d; } }
+  y=y==null?null:Math.round(y); KTY.set(key,y); return y; }
 function simSteps(k,stepIdx,correct,allKetens,n){
+  if(S.hc&&S.hc.ob) return simSteps0(k,stepIdx,correct,allKetens,n);
+  const TL=k.dv!=null&&S.hc?S.hc.tijdlijn:KA_TL, yq=ktYear(k,stepIdx,TL);
+  const q=k.stappen[stepIdx], W=t=>new Set((t.toLowerCase().match(/[a-zà-ÿ]{6,}/g)||[]).map(w=>w.slice(0,6))), cw=W(correct), later=W(k.stappen.slice(stepIdx+1).join(" "));
+  const per=o=>k.dv!=null?(o.dv==null?null:o.dv):(o.tv==null?null:o.tv), pk=per(k), src=o=>(S.hc&&S.hc.dv&&o.dv!=null)?(S.hc.dv[o.dv-1]||{}).src:null;
+  const tq=dTok(q+" "+correct), tl=dNorm(correct).length, C=[];
+  allKetens.forEach((o,oi)=>{ if(o===k||o.titel===k.titel) return;
+    if(o.stappen.some(x=>k.stappen.includes(x)||x===q)) return; /* zelfde verhaallijn: kan ook een gevolg zijn */
+    const po=per(o), near=pk==null||po==null?.3:po===pk?(k.dv!=null&&src(o)!==src(k)?.5:1):Math.abs(po-pk)===1?.55:.1;
+    o.stappen.forEach((x,xi)=>{ if(x===correct||C.some(c=>c.s===x)) return; const xw=W(x); let ov=0, ol=0; xw.forEach(w=>{ if(cw.has(w)) ov++; if(later.has(w)) ol++; }); if(ov>=2||ol>=2) return;
+      const yc=yq==null?null:ktYear(o,xi,TL), dy=yc==null?null:yc-yq, nr=dy==null?near:(dy>=-4&&dy<=15?1.1:dy>=-12&&dy<=30?.5:0);
+      const L=dNorm(x).length, sc=1.6*nr+1.0*dJac(tq,dTok(x))+.6*(1-Math.min(1,Math.abs(L-tl)/Math.max(L,tl,1)))+Math.random()*.45; C.push({s:x,o:oi,sc}); }); });
+  C.sort((a,b)=>b.sc-a.sc);
+  if(C.length<3) return simSteps0(k,stepIdx,correct,allKetens,n);
+  const T=C.slice(0,18); let best=null, bs=-1;
+  const cHasN=ktNames(correct).size>0;
+  for(let a=0;a<T.length;a++) for(let b=a+1;b<T.length;b++) for(let c=b+1;c<T.length;c++){ const set=[T[a],T[b],T[c]];
+    if(new Set(set.map(x=>x.o)).size<3) continue; if(dJac(dTok(set[0].s),dTok(set[1].s))>.3||dJac(dTok(set[0].s),dTok(set[2].s))>.3||dJac(dTok(set[1].s),dTok(set[2].s))>.3) continue; if(!ktOkSet(correct,set.map(x=>x.s))) continue;
+    let v=set.reduce((m,x)=>m+x.sc,0); if(cHasN&&!set.some(x=>ktNames(x.s).size)) v-=.8; if(v>bs){ bs=v; best=set; } }
+  if(!best) for(let a=0;a<T.length&&!best;a++) for(let b=a+1;b<T.length&&!best;b++) for(let c=b+1;c<T.length&&!best;c++){ const set=[T[a],T[b],T[c]]; if(ktOkSet(correct,set.map(x=>x.s))) best=set; }
+  if(!best) best=T.slice(0,3);
+  const out=shuffle(best.map(x=>x.s)), used=new Set(best.map(x=>x.o));
+  for(const x of C){ if(out.length>=n) break; if(!out.includes(x.s)&&!used.has(x.o)){ out.push(x.s); used.add(x.o); } }
+  for(const x of C){ if(out.length>=n) break; if(!out.includes(x.s)) out.push(x.s); }
+  return out.slice(0,n); }
+function simStepsOud(k,stepIdx,correct,allKetens,n){
   const base=simSteps0(k,stepIdx,correct,allKetens,n);
   if(S.hc&&S.hc.ob) return base;
   const W=t=>(t.toLowerCase().match(/[a-zà-ÿ]{6,}/g)||[]).map(w=>w.slice(0,6)), mine=new Set(W(k.titel+" "+k.stappen.join(" ")));
@@ -8776,7 +8812,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209233644"; let last=0, shown=false;
+  const BUILD="20261209234521"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
