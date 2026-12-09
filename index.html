@@ -8771,7 +8771,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209180311"; let last=0, shown=false;
+  const BUILD="20261209180837"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -9849,7 +9849,7 @@ function otResult(){
     const scored=self&&it.type==="tv"&&st.sc!=null;
     return `<section class="otbox otres${scored?" scored":""}" data-sec="${i}"><h3>Vraag ${i+1} · ${it.p}p <span class="tag">${OT_TAG[it.lv]}</span>${self&&it.type==="tv"?`<span class="otsctag">${scored?`✓ ${st.sc} van ${it.p} ${it.p===1?"punt":"punten"}`:"Nog niet beoordeeld"}</span>`:""}</h3>
      ${it.type==="tv"?otBronHtml(it.q.bron)+`<div class="exctx">${it.q.ctx?otPar(it.q.ctx):""}${otPar(it.q.q)}</div>`:""}
-     <p><strong>Jouw antwoord</strong></p>${otYours(it,st)}<p><strong>Antwoordmodel</strong></p>${otModel(it)}${ctl}</section>`; }).join("");
+     <p><strong>Jouw antwoord</strong></p>${otYours(it,st)}<p><strong>Antwoordmodel</strong></p><div class="otmodel">${otModel(it)}</div>${ctl}</section>`; }).join("");
   app.innerHTML=`<h2>${OT.auto&&!OT.lock?"De tijd is om":"Ingeleverd"}</h2>
   ${OT.timed?`<p>Je hebt <strong>${peClock(OT.used)}</strong> gebruikt van ${peClock(Math.round(OT.total*150))}.</p>`:""}
   <p class="lead">Kijk je antwoorden na. Sommige vragen zijn al automatisch nagekeken. Bij de andere geef je zelf punten met het antwoordmodel.</p>
@@ -13507,7 +13507,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 (function(){
   const SS = window.speechSynthesis;
   if(!SS || typeof SpeechSynthesisUtterance === "undefined") return;
-  const SEL = ".hbo>div,.hbsimpel,.qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,details.cvd,.autofb,#lnk article.dv,article.ovdv";
+  const SEL = ".hbo>div,.hbsimpel,.qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,.obdoelen,#pfb .note,#tll article.dv,details.cvd,.autofb,.sudmodel,#sex>.note,.gewfb,.otmodel,.hints .hintline,.exdoeblk,#lnk article.dv,article.ovdv";
   const KEY = "vl-aan", KEYT = "vl-tempo", KEYV = "vl-stem", KEYH = "vl-markeer";
   let aan = false, tempo = 1, hlAan = true;
   try{ aan = localStorage.getItem(KEY) === "1"; hlAan = localStorage.getItem(KEYH) !== "0";
@@ -13525,7 +13525,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     try{ const naam = localStorage.getItem(KEYV); if(naam) kies = v.find(x=>x.name === naam) || null; }catch(e){}
     stem = kies || v[0] || null;
     document.querySelectorAll(".vlstem").forEach(vulStem); };
-  const stemNaam = x => String(x.name).replace(/^(Microsoft|Google)\s+/i,"").replace(/\s*-\s*Dutch.*$/i,"").replace(/\s+Online\s*\(Natural\)/i," (natuurlijk)")
+  const stemNaam = x => String(x.name).replace(/^(Microsoft|Google)\s+/i,"").replace(/\s*-\s*Dutch.*$/i,"").replace(/\s+Online\s*\(Natural\)/i,"")
       + (/^nl[-_]be/i.test(x.lang) ? " – Vlaams" : /^nl[-_]nl/i.test(x.lang) ? " – Nederlands" : "");
   const vulStem = sel => { const v = nlStemmen();
     sel.innerHTML = ""; v.forEach(x=>{ const o = document.createElement("option"); o.value = x.name; o.textContent = stemNaam(x);
@@ -13568,7 +13568,8 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode(n){
       if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
       const p = n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
-      if(p.closest(".vlb,.starnote,script,style,.hbtabs,.hblbl,.hbnote,.cvpts,.cvs,.cvwhy,.cvscore")) return NodeFilter.FILTER_REJECT;
+      if(p.closest(".vlb,.starnote,script,style,.hbtabs,.hblbl,.hbnote,.cvpts,.cvs,.cvwhy,.cvscore,.dolinks")) return NodeFilter.FILTER_REJECT;
+      const odx = p.closest(".obdoelen"); if(odx && el !== odx && el.contains(odx)) return NodeFilter.FILTER_REJECT;
       const hbx = p.closest(".hb"); if(hbx && el !== hbx && el.contains(hbx)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT; } });
     let n; while((n = w.nextNode())){ const v = n.nodeValue, re = /\S+/g; let m;
