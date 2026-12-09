@@ -8771,7 +8771,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209151117"; let last=0, shown=false;
+  const BUILD="20261209154657"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13508,17 +13508,29 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
   const SS = window.speechSynthesis;
   if(!SS || typeof SpeechSynthesisUtterance === "undefined") return;
   const SEL = ".qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,#lnk article.dv,article.ovdv";
-  const KEY = "vl-aan", KEYT = "vl-tempo";
+  const KEY = "vl-aan", KEYT = "vl-tempo", KEYV = "vl-stem";
   let aan = false, tempo = 1;
   try{ aan = localStorage.getItem(KEY) === "1";
        const t = parseFloat(localStorage.getItem(KEYT)); if(t >= .5 && t <= 2) tempo = t; }catch(e){}
-  let stem = null, bezig = null, wdog = 0, selKnop = null;
+  let stem = null, bezig = null, wdog = 0, selKnop = null, pauze = false, balk = null;
   const HL = (window.CSS && CSS.highlights && typeof Highlight !== "undefined") ? new Highlight() : null;
   if(HL) try{ CSS.highlights.set("vlwoord", HL); }catch(e){}
 
-  const kiesStem = () => { const v = SS.getVoices() || [];
-    stem = v.find(x=>/^nl/i.test(x.lang) && /(natural|neural|enhanced|premium|google)/i.test(x.name))
-        || v.find(x=>/^nl/i.test(x.lang)) || null; };
+  /* Nederlandse stemmen: eerst nl-NL (Nederland), pas daarna nl-BE (Vlaams); mooiere stemmen vooraan */
+  const nlStemmen = () => { const v = (SS.getVoices() || []).filter(x=>/^nl/i.test(x.lang));
+    const punt = x => (/^nl[-_]nl/i.test(x.lang) ? 0 : /^nl[-_]be/i.test(x.lang) ? 20 : 10)
+      + (/(natural|neural|online)/i.test(x.name) ? 0 : /(enhanced|premium|google)/i.test(x.name) ? 1 : 3);
+    return v.slice().sort((a,b)=>punt(a)-punt(b)); };
+  const kiesStem = () => { const v = nlStemmen(); let kies = null;
+    try{ const naam = localStorage.getItem(KEYV); if(naam) kies = v.find(x=>x.name === naam) || null; }catch(e){}
+    stem = kies || v[0] || null;
+    document.querySelectorAll(".vlstem").forEach(vulStem); };
+  const stemNaam = x => String(x.name).replace(/^(Microsoft|Google)\s+/i,"").replace(/\s*-\s*Dutch.*$/i,"").replace(/\s+Online\s*\(Natural\)/i," (natuurlijk)")
+      + (/^nl[-_]be/i.test(x.lang) ? " – Vlaams" : /^nl[-_]nl/i.test(x.lang) ? " – Nederlands" : "");
+  const vulStem = sel => { const v = nlStemmen();
+    sel.innerHTML = ""; v.forEach(x=>{ const o = document.createElement("option"); o.value = x.name; o.textContent = stemNaam(x);
+      if(stem && x.name === stem.name) o.selected = true; sel.appendChild(o); });
+    const lab = sel.closest(".vlstemlab"); if(lab) lab.style.display = (aan && v.length > 1) ? "" : "none"; };
   kiesStem(); try{ SS.addEventListener("voiceschanged", kiesStem); }catch(e){}
 
   const st = document.createElement("style");
@@ -13537,9 +13549,13 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 .vlchip[aria-pressed="false"]{color:var(--muted)}
 .vlchip[aria-pressed="false"] span{text-decoration:line-through}
 .vltempo{display:inline-flex;align-items:center;gap:.3rem;font:inherit;font-size:.88rem;padding:.26rem .3rem .26rem .7rem;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted)}
+.vlstemlab select{max-width:11rem;text-overflow:ellipsis}
 .vltempo select{font:inherit;font-size:.88rem;border:0;background:transparent;color:var(--ink);cursor:pointer}
 .vlsel{position:fixed;z-index:120;display:none;align-items:center;gap:.3rem;font:inherit;font-size:.85rem;padding:.3rem .7rem;border:0;border-radius:999px;background:#ff5a5f;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
-@media print{.vlb,.vlrow,.vlsel{display:none}}`;
+.vlbalk{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:121;display:none;align-items:center;gap:.4rem;padding:.35rem;border-radius:999px;background:#16233A;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.vlbalk button{display:inline-flex;align-items:center;gap:.4rem;font:inherit;font-size:.9rem;font-weight:700;padding:.5rem .95rem;border:0;border-radius:999px;background:#ff5a5f;color:#fff;cursor:pointer}
+.vlbalk button.vlstopb{background:rgba(255,255,255,.14)}
+@media print{.vlb,.vlrow,.vlsel,.vlbalk{display:none}}`;
   document.head.appendChild(st);
 
   /* losse woorden met hun plaats in de tekst, zodat we kunnen meelezen */
@@ -13571,14 +13587,35 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     markeer(null);
     document.querySelectorAll(".vlspeak").forEach(x=>x.classList.remove("vlspeak"));
     document.querySelectorAll('.vlb[aria-pressed="true"]').forEach(b=>b.setAttribute("aria-pressed","false"));
-    bezig = null; };
+    bezig = null; pauze = false; toonBalk(); };
+
+  /* pauzeer / hervat en stop: een balkje onderaan terwijl er wordt voorgelezen */
+  const toonBalk = () => {
+    if(!bezig){ if(balk) balk.style.display = "none"; return; }
+    if(!balk){ balk = document.createElement("div"); balk.className = "vlbalk";
+      balk.setAttribute("role","group"); balk.setAttribute("aria-label","Voorlezen bedienen");
+      const pb = document.createElement("button"); pb.type = "button"; pb.className = "vlpauzeb";
+      pb.addEventListener("click", () => { if(!bezig) return;
+        if(pauze){ pauze = false; try{ SS.resume(); }catch(e){} }
+        else { pauze = true; try{ SS.pause(); }catch(e){} }
+        toonBalk(); });
+      const sb = document.createElement("button"); sb.type = "button"; sb.className = "vlstopb";
+      sb.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg><span>Stop</span>';
+      sb.addEventListener("click", () => stop());
+      balk.appendChild(pb); balk.appendChild(sb); document.body.appendChild(balk); }
+    const pb = balk.querySelector(".vlpauzeb");
+    pb.innerHTML = pauze
+      ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Verder</span>'
+      : '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg><span>Pauze</span>';
+    pb.setAttribute("aria-label", pauze ? "Verder met voorlezen" : "Voorlezen pauzeren");
+    balk.style.display = "flex"; };
 
   const spreek = (delen, woorden, merk) => { if(!delen.length) return;
-    bezig = merk; let k = 0;
+    bezig = merk; pauze = false; toonBalk(); let k = 0;
     const volg = () => { if(bezig !== merk) return;
       if(k >= delen.length){ stop(); return; }
       const d = delen[k++], u = new SpeechSynthesisUtterance(d.t);
-      u.lang = "nl-NL"; if(stem) u.voice = stem; u.rate = tempo;
+      u.lang = stem && stem.lang ? stem.lang.replace("_","-") : "nl-NL"; if(stem) u.voice = stem; u.rate = tempo;
       if(HL && woorden) u.onboundary = ev => { if(bezig !== merk) return;
         if(ev.name && ev.name !== "word") return;
         const ci = ev.charIndex || 0; let b = null;
@@ -13587,7 +13624,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
       u.onend = volg; u.onerror = () => stop(); SS.speak(u); };
     volg();
     wdog = setInterval(()=>{ if(!bezig){ clearInterval(wdog); wdog = 0; return; }
-      try{ if(SS.paused) SS.resume(); }catch(e){} }, 5000); };
+      try{ if(SS.paused && !pauze) SS.resume(); }catch(e){} }, 5000); };
 
   const lees = (el, btn) => { const zelfde = bezig === el; stop(); if(zelfde) return;
     const woorden = woordenVan(el); if(woorden.length < 6) return;
@@ -13654,15 +13691,22 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
       try{ localStorage.setItem(KEYT, String(tempo)); }catch(e){} stop();
       document.querySelectorAll(".vltempo select").forEach(x=>{ x.value = String(tempo); }); });
     lab.appendChild(sel);
+    const slab = document.createElement("label"); slab.className = "vltempo vlstemlab";
+    slab.innerHTML = "<span>Stem</span>";
+    const ssel = document.createElement("select"); ssel.className = "vlstem";
+    ssel.setAttribute("aria-label","Stem om mee voor te lezen");
+    ssel.addEventListener("change", () => { try{ localStorage.setItem(KEYV, ssel.value); }catch(e){}
+      stop(); kiesStem(); });
+    slab.appendChild(ssel); vulStem(ssel);
     const toon = () => { b.setAttribute("aria-pressed", String(aan));
       b.innerHTML = (aan ? ICON : ICON_UIT) + "<span>Voorlezen</span>";
       b.setAttribute("aria-label", aan ? "Voorlezen staat aan, zet uit" : "Voorlezen aanzetten");
-      lab.style.display = aan ? "" : "none"; };
+      lab.style.display = aan ? "" : "none"; vulStem(ssel); };
     wrap.__toon = toon; toon();
     b.addEventListener("click", () => { aan = !aan;
       try{ localStorage.setItem(KEY, aan ? "1" : "0"); }catch(e){}
       syncAll(); if(aan) plaatsKnoppen(); else { wis(); verbergSel(); } });
-    wrap.appendChild(b); wrap.appendChild(lab); return wrap; };
+    wrap.appendChild(b); wrap.appendChild(lab); wrap.appendChild(slab); return wrap; };
 
   const plaatsSchakelaar = () => {
     if(document.getElementById("logohome")){
