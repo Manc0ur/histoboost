@@ -8776,7 +8776,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209205745"; let last=0, shown=false;
+  const BUILD="20261209225223"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10287,6 +10287,8 @@ button.fvslot{cursor:pointer}
 .fvmodel .fvl{margin:.25rem 0;font-size:.9rem}.fvmodel .fvl b{font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;opacity:.7;display:block}
 .fvbtns{gap:1rem;margin-top:1.2rem}
 .fvmode{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 .7rem}.fvmode button{font:inherit;font-weight:700;font-size:.88rem;padding:.45rem .8rem;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.fvmode button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.fvgcols{margin:.7rem 0}.fvgcol h4{margin:.9rem 0 .3rem;font-size:.85rem}.fvgcol .fvg{width:100%;margin:.3rem 0;min-height:0}
+@media(min-width:700px){.fvgcols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;align-items:start}.fvgcol h4{margin:.2rem 0 .3rem;min-height:2.4em;display:flex;align-items:flex-end}.fvgcol .fvg{min-height:4.2rem}}
 .fvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:.7rem 0}
 @media(min-width:700px){.fvgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:980px){.fvgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -10306,7 +10308,7 @@ function fiveStart(prev){
   const txt=c=>D.sets[Math.floor(c/5)][c%5], right=(r,t)=>order[r]*5+t;
   const model=()=>`<h3>Antwoordmodel</h3>`+order.map(s=>`<div class="fvmodel">${D.types.map((ty,t)=>`<div class="fvl"><b>${esc(ty)}</b>${esc(D.sets[s][t])}</div>`).join("")}</div>`).join("");
   /* Twee werkwijzen: per set ordenen, of een raster van 25 kaartjes waarin je telkens 5 kaartjes kiest die samen een set vormen */
-  let mode="sets"; try{ mode=localStorage.getItem("hb_fvmode")||"sets"; }catch(e){}
+  let mode="grid"; /* alleen het raster: de persoon wordt niet meer als kop gegeven (wens docent); de set-weergave blijft in de code maar wordt niet getoond */
   const modeBar=()=>`<div class="fvmode" role="group" aria-label="Werkwijze"><button data-mode="sets" aria-pressed="${mode==="sets"}">Per set ordenen</button><button data-mode="grid" aria-pressed="${mode==="grid"}">Raster: kies 5 kaartjes</button></div>`;
   const bindMode=()=>app.querySelectorAll(".fvmode button").forEach(b=>b.onclick=()=>{ mode=b.dataset.mode; try{ localStorage.setItem("hb_fvmode",mode); }catch(e){} draw(); window.scrollTo(0,0); });
   const G={sel:new Set(),done:[],bad:null,fouten:0,msg:"",won:false,given:false,cards:shuffle([...Array(25).keys()])};
@@ -10319,16 +10321,16 @@ function fiveStart(prev){
       h+=`<p class="fvmsg" role="status">${G.won?`Gelukt! Je vond alle 5 sets met ${G.fouten} ${G.fouten===1?"misser":"missers"}.`:"Dit is de oplossing."}</p>${model()}
       <div class="row fvbtns"><button class="btn" id="again">Nieuwe puzzel</button><button class="btn ghost" id="done">Terug naar oefeningen</button></div>`;
     } else {
-      h+=`${modeBar()}${G.done.length?"":`<p class="lead">Je ziet 25 kaartjes door elkaar. Ze horen bij elkaar in <strong>5 sets van 5</strong>: in elke set zit van elke soort één kaartje (${D.types.map(t=>t.toLowerCase()).join(", ")}). Tik <strong>5 kaartjes</strong> aan die samen een set vormen en kies “Controleer”.</p>`}
+      h+=`${G.done.length?"":`<p class="lead">Je ziet 25 kaartjes in 5 soorten. Ze horen bij elkaar in <strong>5 sets van 5</strong>. Kies uit elke kolom <strong>één kaartje</strong>, zodat je 5 kaartjes hebt die volgens jou samen een set vormen, en kies “Controleer”. Tik je een ander kaartje uit dezelfde kolom aan, dan wisselt je keuze.</p>`}
       ${G.done.map((s,i)=>`<div class="fvgdone c${i}"><strong>${esc(D.sets[s][0])}</strong><span>${D.sets[s].slice(1).map(esc).join(" · ")}</span></div>`).join("")}
-      <div class="fvgrid" role="group" aria-label="Kaartjes">${left.map(c=>`<button class="fvg${G.bad===c?" bad":""}" data-c="${c}" aria-pressed="${G.sel.has(c)}"><span class="fvt">${esc(D.types[c%5])}</span>${esc(txt(c))}</button>`).join("")}</div>
+      <div class="fvgcols">${D.types.map((ty,t)=>`<div class="fvgcol" role="group" aria-label="${esc(ty)}"><h4>${esc(ty)}</h4>${left.filter(c=>c%5===t).map(c=>`<button class="fvg${G.bad===c?" bad":""}" data-c="${c}" aria-pressed="${G.sel.has(c)}">${esc(txt(c))}</button>`).join("")}</div>`).join("")}</div>
       <p class="fvmsg" role="status">${esc(G.msg)}</p>
-      <div class="row fvbtns"><button class="btn" id="gchk"${G.sel.size===5?"":" disabled"}>Controleer</button><button class="btn ghost" id="gshuf">Husselen</button><button class="btn ghost" id="gclr"${G.sel.size?"":" disabled"}>Wis keuze</button></div>
+      <div class="row fvbtns"><button class="btn" id="gchk"${G.sel.size===5?"":" disabled"}>Controleer${G.sel.size&&G.sel.size<5?` (${G.sel.size} van 5)`:""}</button><button class="btn ghost" id="gshuf">Husselen</button><button class="btn ghost" id="gclr"${G.sel.size?"":" disabled"}>Wis keuze</button></div>
       <div class="row fvbtns"><button class="btn ghost" id="ggive">Toon de oplossing</button></div>`;
     }
     app.innerHTML=h; const q=x=>app.querySelector(x);
     q("#back").onclick=kaBackMenu; bindMode();
-    app.querySelectorAll(".fvg").forEach(b=>b.onclick=()=>{ const c=+b.dataset.c; if(G.sel.has(c)) G.sel.delete(c); else if(G.sel.size<5) G.sel.add(c); G.bad=null; G.msg=""; draw(); });
+    app.querySelectorAll(".fvg").forEach(b=>b.onclick=()=>{ const c=+b.dataset.c; if(G.sel.has(c)) G.sel.delete(c); else { [...G.sel].forEach(x=>{ if(x%5===c%5) G.sel.delete(x); }); G.sel.add(c); } G.bad=null; G.msg=""; draw(); });
     if(q("#gshuf")) q("#gshuf").onclick=()=>{ G.cards=shuffle(G.cards); G.bad=null; draw(); };
     if(q("#gclr")) q("#gclr").onclick=()=>{ G.sel.clear(); G.bad=null; G.msg=""; draw(); };
     if(q("#gchk")) q("#gchk").onclick=()=>{ const pk=[...G.sel], cnt={}; pk.forEach(c=>{ const k=Math.floor(c/5); cnt[k]=(cnt[k]||0)+1; });
