@@ -8771,7 +8771,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209154657"; let last=0, shown=false;
+  const BUILD="20261209155716"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13508,9 +13508,9 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
   const SS = window.speechSynthesis;
   if(!SS || typeof SpeechSynthesisUtterance === "undefined") return;
   const SEL = ".qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,#lnk article.dv,article.ovdv";
-  const KEY = "vl-aan", KEYT = "vl-tempo", KEYV = "vl-stem";
-  let aan = false, tempo = 1;
-  try{ aan = localStorage.getItem(KEY) === "1";
+  const KEY = "vl-aan", KEYT = "vl-tempo", KEYV = "vl-stem", KEYH = "vl-markeer";
+  let aan = false, tempo = 1, hlAan = true;
+  try{ aan = localStorage.getItem(KEY) === "1"; hlAan = localStorage.getItem(KEYH) !== "0";
        const t = parseFloat(localStorage.getItem(KEYT)); if(t >= .5 && t <= 2) tempo = t; }catch(e){}
   let stem = null, bezig = null, wdog = 0, selKnop = null, pauze = false, balk = null;
   const HL = (window.CSS && CSS.highlights && typeof Highlight !== "undefined") ? new Highlight() : null;
@@ -13549,6 +13549,10 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 .vlchip[aria-pressed="false"]{color:var(--muted)}
 .vlchip[aria-pressed="false"] span{text-decoration:line-through}
 .vltempo{display:inline-flex;align-items:center;gap:.3rem;font:inherit;font-size:.88rem;padding:.26rem .3rem .26rem .7rem;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted)}
+.vlhl{display:inline-flex;align-items:center;gap:.4rem;font:inherit;font-size:.88rem;padding:.4rem .8rem;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);cursor:pointer}
+.vlhl[aria-pressed="true"]{color:var(--ink)}
+.vlhl[aria-pressed="true"] i{background:#ffc93c;color:#16233A;padding:0 .3rem;border-radius:3px;font-style:normal}
+.vlhl[aria-pressed="false"] i{font-style:normal;text-decoration:line-through}
 .vlstemlab select{max-width:11rem;text-overflow:ellipsis}
 .vltempo select{font:inherit;font-size:.88rem;border:0;background:transparent;color:var(--ink);cursor:pointer}
 .vlsel{position:fixed;z-index:120;display:none;align-items:center;gap:.3rem;font:inherit;font-size:.85rem;padding:.3rem .7rem;border:0;border-radius:999px;background:#ff5a5f;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
@@ -13579,7 +13583,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
       if(tekst.length > 40 && /[.!?]["'”\)\]]?$/.test(wd.w) && !/^\d+[.)]$/.test(wd.w)) sluit(); });
     sluit(); return delen; };
 
-  const markeer = wd => { if(!HL) return; try{ HL.clear();
+  const markeer = wd => { if(!HL) return; try{ HL.clear(); if(!hlAan) return;
       if(wd){ const r = document.createRange(); r.setStart(wd.node, wd.s); r.setEnd(wd.node, wd.e); HL.add(r); } }catch(e){} };
 
   const stop = () => { try{ SS.cancel(); }catch(e){}
@@ -13698,15 +13702,22 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     ssel.addEventListener("change", () => { try{ localStorage.setItem(KEYV, ssel.value); }catch(e){}
       stop(); kiesStem(); });
     slab.appendChild(ssel); vulStem(ssel);
+    const hb = document.createElement("button"); hb.type = "button"; hb.className = "vlhl";
+    hb.title = "De woorden die worden voorgelezen markeren of niet";
+    const toonH = () => { hb.setAttribute("aria-pressed", String(hlAan));
+      hb.innerHTML = "<i>Markering</i>"; hb.setAttribute("aria-label", hlAan ? "Markeren staat aan, zet uit" : "Markeren staat uit, zet aan"); };
+    toonH(); hb.__h = toonH;
+    hb.addEventListener("click", () => { hlAan = !hlAan; try{ localStorage.setItem(KEYH, hlAan ? "1" : "0"); }catch(e){}
+      if(!hlAan) markeer(null); document.querySelectorAll(".vlhl").forEach(x=>x.__h && x.__h()); });
     const toon = () => { b.setAttribute("aria-pressed", String(aan));
       b.innerHTML = (aan ? ICON : ICON_UIT) + "<span>Voorlezen</span>";
       b.setAttribute("aria-label", aan ? "Voorlezen staat aan, zet uit" : "Voorlezen aanzetten");
-      lab.style.display = aan ? "" : "none"; vulStem(ssel); };
+      lab.style.display = aan ? "" : "none"; hb.style.display = aan ? "" : "none"; vulStem(ssel); };
     wrap.__toon = toon; toon();
     b.addEventListener("click", () => { aan = !aan;
       try{ localStorage.setItem(KEY, aan ? "1" : "0"); }catch(e){}
       syncAll(); if(aan) plaatsKnoppen(); else { wis(); verbergSel(); } });
-    wrap.appendChild(b); wrap.appendChild(lab); wrap.appendChild(slab); return wrap; };
+    wrap.appendChild(b); wrap.appendChild(lab); wrap.appendChild(slab); wrap.appendChild(hb); return wrap; };
 
   const plaatsSchakelaar = () => {
     if(document.getElementById("logohome")){
