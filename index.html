@@ -4621,6 +4621,11 @@ function flashcards({scope,key,back}){
   function start(){ queue=stofFirst(shuffle(all.filter(c=>!typ||c.tag===typ)),c=>c.f); known=0; total=queue.length; misses=0; flipped=false; hintOn=false; draw(); }
   function frontOf(c){ if(c.tag==="Gebeurtenis"||!reverse) return esc(c.f)+(verplicht(c.f)?" "+starHtml():"");
     return esc(c.tag==="Persoon"?maskName(c.a,c.f):c.a); }
+  function hintOf(c){ const tik=" Tik daarna op de kaart om te controleren.";
+    if(c.tag==="Gebeurtenis") return "Noem het jaartal en leg kort uit wat er gebeurde."+tik;
+    if(reverse) return (c.tag==="Persoon"?"Welke persoon hoort bij deze omschrijving?":"Welk begrip hoort bij deze omschrijving?")+tik;
+    if(c.tag==="Persoon") return "Leg uit wie dit was en wat deze persoon deed of vond."+tik;
+    return "Leg uit wat dit begrip betekent."+tik; }
   function backOf(c){
     if(c.tag==="Gebeurtenis") return `<span class="fcyear">${fmtY(c.y)}</span>${c.a?esc(c.a):""}`;
     if(reverse) return `<strong>${esc(c.f)}</strong>`;
@@ -4646,7 +4651,7 @@ function flashcards({scope,key,back}){
       <span class="qtag">${c.tag}</span>
       <span class="fcfront">${frontOf(c)}</span>
       ${hintOn&&c.pt?`<img class="fcpt" src="${c.pt}" alt="Foto bij deze persoon">`:""}
-      ${flipped?`<span class="fcback">${backOf(c)}</span>`:`<span class="fchint">Bedenk het antwoord en tik op de kaart om hem om te draaien</span>`}
+      ${flipped?`<span class="fcback">${backOf(c)}</span>`:`<span class="fchint">${esc(hintOf(c))}</span>`}
     </button>
     ${flipped?`<div class="fcrow"><button class="btn ghost" id="no">Nog niet</button><button class="btn" id="yes">Ik wist het</button></div>`
       :(c.pt&&!hintOn?`<div class="fcrow"><button class="btn ghost" id="fhint">Hint: toon foto</button><button class="btn" id="flip">Draai om</button></div>`:`<div class="fcrow" style="grid-template-columns:1fr"><button class="btn" id="flip">Draai om</button></div>`)}
@@ -8771,7 +8776,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209192417"; let last=0, shown=false;
+  const BUILD="20261209193051"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
