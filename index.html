@@ -8771,7 +8771,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209160238"; let last=0, shown=false;
+  const BUILD="20261209160616"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13538,6 +13538,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 .vlb{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:0 0 0 .4rem;padding:.12rem .3rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer;line-height:1}
 .vlb:hover{color:var(--ink)}
 .vlb[aria-pressed="true"]{color:#fff;background:#ff5a5f;border-color:#ff5a5f}
+.vlans{display:flex;margin:.5rem 0 0;padding:.35rem .7rem;gap:.4rem;font:inherit;font-size:.85rem;font-weight:600}
 .vlspeak{outline:2px dashed #ff5a5f;outline-offset:3px;border-radius:6px}
 ::highlight(vlwoord){background:#ffc93c;color:#16233A}
 .vlwrap{display:inline-flex;align-items:center;gap:.4rem;margin:0;vertical-align:middle}
@@ -13656,6 +13657,20 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
       const kop = el.tagName === "ARTICLE" ? el.querySelector("h2,h3,h4") : null;
       if(kop) kop.appendChild(b); else el.appendChild(b); }); };
 
+  /* eigen antwoord laten voorlezen: knopje onder elk antwoordvak */
+  const plaatsAntwoord = () => { if(!aan) return;
+    document.querySelectorAll("#app textarea").forEach(ta=>{ if(ta.dataset.vl) return;
+      ta.dataset.vl = "1";
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "vlb vlans"; b.setAttribute("aria-pressed","false");
+      b.setAttribute("aria-label","Lees mijn antwoord voor"); b.title = "Lees je eigen antwoord voor";
+      b.innerHTML = ICON + "<span>Lees mijn antwoord voor</span>";
+      b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation();
+        const zelfde = bezig && bezig.__ta === ta; stop(); if(zelfde) return;
+        const t = (ta.value || "").trim(); if(!t){ ta.focus(); return; }
+        leesTekst(t); if(bezig){ bezig.__ta = ta; b.setAttribute("aria-pressed","true"); } });
+      ta.insertAdjacentElement("afterend", b); }); };
+
   const wis = () => { stop(); document.querySelectorAll(".vlb").forEach(b=>b.remove());
     document.querySelectorAll("[data-vl]").forEach(e=>{ delete e.dataset.vl; }); };
 
@@ -13718,7 +13733,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     wrap.__toon = toon; toon();
     b.addEventListener("click", () => { aan = !aan;
       try{ localStorage.setItem(KEY, aan ? "1" : "0"); }catch(e){}
-      syncAll(); if(aan) plaatsKnoppen(); else { wis(); verbergSel(); } });
+      syncAll(); if(aan){ plaatsKnoppen(); plaatsAntwoord(); } else { wis(); verbergSel(); } });
     wrap.appendChild(b); wrap.appendChild(lab); wrap.appendChild(slab); wrap.appendChild(hb); return wrap; };
 
   const plaatsSchakelaar = () => {
@@ -13736,7 +13751,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
   let tmr = 0;
   const ververs = () => { clearTimeout(tmr); tmr = setTimeout(()=>{
     if(bezig && bezig.nodeType === 1 && !document.body.contains(bezig)) stop();
-    plaatsSchakelaar(); plaatsKnoppen(); }, 150); };
+    plaatsSchakelaar(); plaatsKnoppen(); plaatsAntwoord(); }, 150); };
 
   const start = () => { const a = document.getElementById("app"); if(!a) return;
     new MutationObserver(ververs).observe(a, {childList:true, subtree:true}); ververs(); };
