@@ -3975,13 +3975,13 @@ function hcMenu(){ CTX="hc"; LEESOV=false; LEESVID=false;
     </div>
     ${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}
   </section>`;
-  sorteerMenu(["quiz","quizteams","bingo","bingoklas","formsquiz","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","denker","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
+  sorteerMenu(["quiz","quizteams","bingo","bingoklas","formsquiz","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","denker","galgje","fabel","rgrid","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.dv; S.dvSel.has(n)?S.dvSel.delete(n):S.dvSel.add(n); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"});});
   app.querySelectorAll("[data-dvkachip]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvkachip; S.kaOff.has(n)?S.kaOff.delete(n):S.kaOff.add(n); S.hc=mkMix([kaPart(S.hcTvs),...S.hcIds]); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"}); });
   app.querySelectorAll("[data-dvchev]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvchev; if(!S.dvkaOpen) S.dvkaOpen=new Set(); const pn=b.closest(".dvcard").querySelector(".dvpanel"), o=pn.hidden; pn.hidden=!o; b.setAttribute("aria-expanded",o); o?S.dvkaOpen.add(n):S.dvkaOpen.delete(n); });
   const dvd=app.querySelector("#dvsel"); if(dvd) dvd.addEventListener("toggle",()=>{ S.dvOpen=dvd.open; });
-  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),five:()=>fiveStart(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),bingo:()=>bgMenu("hc",hcMenu),bingoklas:()=>bgKlas("hc",hcMenu),formsquiz:()=>formsQuiz("hc",hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,eend:hcEend,kaart:hcMap})[b.dataset.m]());
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),five:()=>fiveStart(),rgrid:()=>rgStart(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),bingo:()=>bgMenu("hc",hcMenu),bingoklas:()=>bgKlas("hc",hcMenu),formsquiz:()=>formsQuiz("hc",hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,eend:hcEend,kaart:hcMap})[b.dataset.m]());
   menuScroll("hc:"+S.hc.id);
 }
 
@@ -4215,7 +4215,7 @@ const wH=(t,l)=>wP(t,{style:"Heading"+l,keep:1});
 function wCell(inner,w,o){ o=o||{}; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.box?'<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:left w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="333333"/><w:right w:val="single" w:sz="8" w:space="0" w:color="333333"/></w:tcBorders>':""}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:""}${o.pad?'<w:tcMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tcMar>':""}<w:vAlign w:val="${o.top?"top":"center"}"/></w:tcPr>${inner}</w:tc>`; }
 function wTable(rows,widths,h){ return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map(x=>`<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${rows.map((r,ri)=>{ const hh=typeof h==="function"?h(ri):h; return `<w:tr><w:trPr><w:cantSplit/>${hh?`<w:trHeight w:val="${hh}" w:hRule="atLeast"/>`:""}</w:trPr>${r.join("")}</w:tr>`; }).join("")}</w:tbl>`+wP("",{after:60}); }
 async function wImg(url){ return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ try{ const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext("2d").drawImage(im,0,0); c.toBlob(b=>b?b.arrayBuffer().then(buf=>ok({buf,w:im.naturalWidth,h:im.naturalHeight})):ok(null),"image/png"); }catch(e){ ok(null); } }; im.onerror=()=>ok(null); im.src=url; }); }
-async function wSave(name,body,imgs){
+async function wSave(name,body,imgs,pg){
   const Z=await wZip(), z=new Z(); const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
   z.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
   z.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
@@ -4223,7 +4223,7 @@ async function wSave(name,body,imgs){
   imgs.forEach((m,i)=>z.file(`word/media/i${i}.png`,m.buf));
   const hd=(id,sz,sp)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${id}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${sp}" w:after="120"/><w:jc w:val="left"/></w:pPr><w:rPr><w:b/><w:color w:val="16233A"/><w:sz w:val="${Math.round(sz*WFMT.sz/22)}"/></w:rPr></w:style>`;
   z.file("word/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${WFMT.font}" w:hAnsi="${WFMT.font}" w:cs="${WFMT.font}"/><w:sz w:val="${WFMT.sz}"/><w:lang w:val="nl-NL"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:line="${WFMT.line}" w:lineRule="auto"/><w:jc w:val="${WFMT.jc}"/></w:pPr></w:style>${hd("Heading1",40,0)}${hd("Heading2",30,280)}${hd("Heading3",24,200)}</w:styles>`);
-  z.file("word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  z.file("word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr>${pg?`<w:pgSz w:w="${pg.w}" w:h="${pg.h}"${pg.orient?` w:orient="${pg.orient}"`:""}/><w:pgMar w:top="${pg.m}" w:right="${pg.m}" w:bottom="${pg.m}" w:left="${pg.m}" w:header="400" w:footer="400" w:gutter="0"/>`:`<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>`}</w:sectPr></w:body></w:document>`);
   const blob=await z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }
 const wFile=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"HistoBoost";
@@ -8776,7 +8776,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209231524"; let last=0, shown=false;
+  const BUILD="20261209233644"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -9044,7 +9044,7 @@ const inY=(y,cap,strongOnly)=>{ const r=Math.round(y), lab=S.hc&&S.hc.ob&&YLAB[r
   if(lab){ t=/^Rond/.test(lab)?"rond"+lab.slice(4):/eeuw/.test(lab)?"in de "+lab:"in "+lab; } else t="in "+fmtY(y);
   if(cap) t=t[0].toUpperCase()+t.slice(1); return t; };
 /* modi voor Onderbouw */
-const OB_MODES=["lees","flash","koppelb","memory","eend","gk","kruis","galgje","fabel","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","bingo","bingoklas","formsquiz","klas"];
+const OB_MODES=["lees","flash","koppelb","memory","eend","gk","kruis","galgje","fabel","rgrid","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","bingo","bingoklas","formsquiz","klas"];
 const _hcModes=hcModes;
 hcModes=function(H){ let m=_hcModes(H); if(!H.ob) return m;
   const i=m.findIndex(x=>x[0]==="tijdmachine");
@@ -10430,6 +10430,230 @@ function fiveStart(prev){
     let i=m.findIndex(x=>x[0]==="vbpuz"); if(i<0) i=m.findIndex(x=>x[0]==="keten"); m.splice(i<0?m.length:i+1,0,["five","5 x 5 ordenen","Zoek 5 sets van 5 kaartjes die bij elkaar horen"]); return m; }; }
 { const _w=hcWhy;
   hcWhy=function(H,m){ if(m==="five"){ if(fiveSets(H).length) return ""; const k=fiveSets(H,true)[0], D=k&&FIVE[k]; return D?(D.dv.length>1?"Kies alle deelvragen van deze context voor deze oefening.":`Kies ${H.niveau==="tl"?"onderdeel":"deelvraag"} ${D.dv.join(" en ")} voor deze oefening.`):""; } return _w(H,m); }; }
+
+/* ---------- Retrieval grid: een raster van 2x2 tot 5x5 korte kennisvragen, gespreid over de gekozen deelvragen; ook als Word-werkblad ---------- */
+const SHOW_RGRID=true;
+const RG_T={jo:"Juist of onjuist",bd:"Welk begrip?",kop:"Koppel begrippen",gat:"Gatenkaas",jaar:"Wanneer?",waar:"Waar?",kp:"Kenmerkend aspect",keten:"Wat volgde?",wie:"Over wie?",chr:"Chronologie"};
+const RG_K={jo:"Juist of onjuist",bd:"Begrip",kop:"Koppelen",gat:"Gatenkaas",jaar:"Jaartal",waar:"Waar?",kp:"KA",keten:"Wat volgde?",wie:"Wie?",chr:"Volgorde"};
+const RG_S={jo:"Juist?",bd:"Begrip",kop:"Koppel",gat:"Gaten",jaar:"Jaar",waar:"Waar",kp:"KA",keten:"Gevolg",wie:"Wie",chr:"Chrono"};
+const RG_ABC="ABCDEFGH";
+const rgTxt=h=>String(h||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+const rgMap=H=>H.map||(H===STEDEN?MAP_HC:[]), rgGk=H=>H.gk||(H===STEDEN?GK_STEDEN:[]);
+const rgSel=H=>H.dv.filter(d=>S.dvSel.has(d.nr)).map(d=>d.nr);
+/* welke vraagsoorten kunnen bij deze keuze? */
+function rgTypes(H){ const sel=new Set(rgSel(H)), in_=x=>sel.has(x.dv), t=[];
+  const B=H.begrippen.filter(in_), E=H.tijdlijn.filter(in_);
+  if(B.length+E.length>=2) t.push("jo");
+  if(B.length) t.push("bd");
+  if(H.begrippen.filter(in_).length>=4) t.push("kop");
+  if(rgGk(H).some(in_)) t.push("gat");
+  if(E.length&&H.tijdlijn.length>=4) t.push("jaar");
+  if(rgMap(H).some(in_)&&rgMap(H).length>=4) t.push("waar");
+  if(H.niveau!=="tl"&&(H.koppel||[]).some(y=>in_(y)&&!Array.isArray(y.ka)&&!y.ex)) t.push("kp");
+  if((H.ketens||[]).some(in_)) t.push("keten");
+  if(WBI.some(p=>p.u&&p.hc&&p.hc[H.id]&&p.hc[H.id].some(d=>sel.has(d)))) t.push("wie");
+  return t; }
+function rgEnough(H){ const sel=new Set(rgSel(H)), n=H.begrippen.filter(x=>sel.has(x.dv)).length+H.tijdlijn.filter(x=>sel.has(x.dv)).length; return n>=6; }
+/* een meerkeuzevraag uit de quiz omzetten naar een vakje */
+function rgMc(q,keys,t){ if(!q) return null; return {t,keys,ask:rgTxt(String(q.ask||"").replace(/<span class="qtag">[\s\S]*?<\/span>\s*/,"")),q:q.q||"",opts:q.opts.map(o=>({id:String(o.id),label:o.label})),right:[].concat(q.right).map(String),hint:q.hint||"",uitleg:q.uitleg||"",extra:q.extra||""}; }
+/* mini-gatenkaas: twee of drie gaten in een paar zinnen, met één woord te veel in de woordenlijst */
+function rgGat(t){ const P=parseGk(t.tekst); if(P.gaps.length<2) return null;
+  let txt=""; P.parts.forEach(p=>{ txt+=typeof p==="string"?p:"\u0001"+p.g+"\u0002"; });
+  const sents=txt.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý\u0001‘'"(…])/), cnt=s=>(s.match(/\u0001/g)||[]).length;
+  const LOOSE=x=>/^(Daarna|Hierna|Daarop|Hierop|Vervolgens|Ook|Hij|Zij|Ze|Hun|Hem|Hen|Haar|Het|Dat|Dit|Deze|Die|Daar|Hier|Daardoor|Hierdoor|Daarmee|Hiermee|Daarom|Dus|Zo|Maar|En|Toen|Later|Intussen|Inmiddels)\b/.test(x.replace(/\u0001\d+\u0002/g,"X"));
+  const W=[]; for(let a=0;a<sents.length;a++){ if(LOOSE(sents[a])) continue; let s=""; for(let b=a;b<sents.length&&b<a+4;b++){ s+=(s?" ":"")+sents[b]; const n=cnt(s); if(s.length>330||n>3) break; if(n>=2){ const pl=" "+dNorm(s.replace(/\u0001\d+\u0002/g," | "))+" ", ga=[...s.matchAll(/\u0001(\d+)\u0002/g)].map(m=>dNorm(P.gaps[+m[1]].a)); if(!ga.some(g=>pl.includes(" "+g+" "))) W.push({s,n}); } } }
+  if(!W.length) return null; const W3=W.filter(w=>w.n===3), L=W3.length?W3:W, w=L[Math.floor(Math.random()*L.length)];
+  const ids=[...w.s.matchAll(/\u0001(\d+)\u0002/g)].map(m=>+m[1]), ans=ids.map(i=>P.gaps[i].a);
+  if(new Set(ans.map(dNorm)).size<ans.length) return null;
+  const allA=[...new Set(P.gaps.map(g=>g.a))], an=new Set(ans.map(dNorm));
+  let ex=null; for(const i of ids){ const g=Object.assign({},P.gaps[i]); const d=gkDist(g,allA,(g.d||[]).filter(x=>x!==g.a),w.s.replace(/\u0001\d+\u0002/g," "),gkNear(t)).find(x=>!an.has(dNorm(x))&&!(" "+dNorm(w.s.replace(/\u0001\d+\u0002/g," | "))+" ").includes(" "+dNorm(x)+" ")); if(d){ ex=d; break; } }
+  if(!ex) return null;
+  const parts=[]; let last=0; const re=/\u0001(\d+)\u0002/g; let m, k=0; while((m=re.exec(w.s))){ parts.push(w.s.slice(last,m.index)); parts.push({g:k++}); last=re.lastIndex; } parts.push(w.s.slice(last));
+  const full=parts.map(p=>typeof p==="string"?esc(p):`<strong>${esc(ans[p.g])}</strong>`).join("");
+  return {t:"gat",keys:ans.map(a=>"gk:"+a),ask:"Welke woorden horen op de open plekken? Er is één woord te veel.",parts,gaps:ans,bank:shuffle([...ans,ex]),uitleg:full,hint:""}; }
+/* één vraag van soort t bij deelvraag d; U bevat wat al in het grid zit */
+function rgGen(H,t,d,U){
+  const in1=x=>x.dv===d, cc=x=>x.c||(H.dv[x.dv-1]||{}).c, BX=H.bext||BEXT, X=e=>(H.tlx||TLX)[e.j], free=k=>!U.has(k), rnd=a=>a[Math.floor(Math.random()*a.length)];
+  if(t==="bd"){ const B=H.begrippen.filter(b=>in1(b)&&free(b.b)); if(!B.length) return null; const b=pickLit(B,x=>x.b), o=simBegrippen(b,H.begrippen,3); if(o.length<3) return null;
+    return {t:"mc",keys:[b.b],ask:"Welk begrip hoort bij deze omschrijving?",q:b.d,opts:shuffle([b,...o]).map(x=>({id:x.b,label:x.b})),right:[b.b],hint:BX[b.b]?.[1]||"",uitleg:`Dit is <strong>${esc(b.b)}</strong>.`,extra:BX[b.b]?.[0]||""}; }
+  if(t==="kop"){ const ok=b=>free(b.b)&&b.d.length<170&&!dNorm(b.d).includes(dNorm(b.b));
+    let B=shuffle(H.begrippen.filter(b=>in1(b)&&ok(b))).slice(0,4); if(B.length<4) B=B.concat(shuffle(H.begrippen.filter(b=>!in1(b)&&S.dvSel.has(b.dv)&&ok(b)))).slice(0,4); if(B.length<4) return null;
+    return {t:"kop",keys:B.map(b=>b.b),ask:"Welk begrip hoort bij welke omschrijving? Kies bij elke omschrijving een letter.",items:B.map(b=>({b:b.b,d:b.d})),bank:shuffle(B.map(b=>b.b)),uitleg:B.map(b=>`<strong>${esc(b.b)}</strong>: ${esc(b.d)}`).join("<br>")}; }
+  if(t==="jaar"){ const E=H.tijdlijn.filter(e=>in1(e)&&free(e.t)); if(!E.length) return null; const e=rnd(E); return rgMc(qJaar(e,H.tijdlijn,cc,"",X),[e.t],"mc"); }
+  if(t==="waar"){ const M=rgMap(H).filter(m=>in1(m)&&free("w:"+m.t)); if(!M.length) return null; const m=rnd(M); return rgMc(qWaar(m,rgMap(H),cc),["w:"+m.t],"mc"); }
+  if(t==="kp"){ const K=(H.koppel||[]).filter(y=>in1(y)&&!Array.isArray(y.ka)&&!y.ex&&free(y.g)); if(!K.length) return null; const x=rnd(K), k=kaOf(x.ka), allKa=[...new Set(H.dv.flatMap(v=>v.ka))];
+    return {t:"mc",keys:[x.g],ask:"Bij welk kenmerkend aspect past deze gebeurtenis?",q:x.g,opts:shuffle([k,...kaDistract(k,[k.n],allKa)]).map(o=>({id:String(o.n),label:o.t})),right:[String(k.n)],hint:x.hint||"",uitleg:`Dit past bij kenmerkend aspect ${k.n}: ${esc(k.t)}.`,extra:KOP_UIT[x.g]||x.uit||""}; }
+  if(t==="keten"){ const K=(H.ketens||[]).filter(k=>in1(k)&&free("k:"+k.titel)); if(!K.length) return null; const k=rnd(K); return rgMc(qKeten(k,H.ketens,cc),["k:"+k.titel],"mc"); }
+  if(t==="gat"){ const G=shuffle(rgGk(H).filter(x=>in1(x))); for(const g of G){ const q=rgGat(g); if(q&&q.keys.every(free)) return q; } return null; }
+  if(t==="wie"){ const XRE=/\s*Wel handig om te weten, geen verplichte stof\.?$/;
+    const all=WBI.filter(p=>p.u&&p.hc&&p.hc[H.id]), P=all.filter(p=>p.hc[H.id].includes(d)&&free(p.n)&&p.u.startsWith(p.n)); if(!P.length) return null; const p=rnd(P);
+    let u=p.u.replace(XRE,""); const sn=u.split(/(?<=[.!?])\s+/); u=sn[0]; for(let i=1;i<sn.length&&(u+" "+sn[i]).length<230;i++) u+=" "+sn[i];
+    const nm=wnm(p), parts=[p.n,nm,...p.n.split(" ").filter(w=>w.length>3&&/^[A-ZÀ-Ý]/.test(w))].sort((a,b)=>b.length-a.length);
+    let q="……"+u.slice(p.n.length); parts.forEach(w=>{ q=q.split(w).join("……"); });
+    const o=wbiSim(p,all.filter(x=>x.n!==p.n&&wbiGen(x)===wbiGen(p)),3,H.id); if(!o||o.length<3) return null;
+    return {t:"mc",keys:[p.n],ask:"Over welke persoon gaat dit?",q,opts:shuffle([p,...o.slice(0,3)]).map(x=>({id:x.n,label:wnm(x)})),right:[p.n],hint:p.h&&p.h[1]?p.h[1]:"",uitleg:`Dit gaat over <strong>${esc(nm)}</strong>.`,extra:""}; }
+  if(t==="jo"){ const keep=S.dvSel; S.dvSel=new Set([d]); let FB; try{ FB=hcFabelBuild(); }catch(e){ FB={gens:[],sgens:[]}; } S.dvSel=keep;
+    for(let i=0;i<8;i++){ const a=(FB.sgens.length&&(!FB.gens.length||Math.random()<.5))?FB.sgens:FB.gens; if(!a.length) return null; let q=null; try{ q=a[Math.floor(Math.random()*a.length)](); }catch(e){} if(!q||!free(q.q)||/^p/.test(q.id)) continue;
+      const id=String(q.id).toLowerCase(), ks=[q.q];
+      if(/^b/.test(id)) H.begrippen.forEach(x=>{ if(id.startsWith("b"+x.b.toLowerCase())) ks.push(x.b); });
+      if(/^y/.test(id)) H.tijdlijn.forEach(e=>{ if(e.t.split(/;\s*/).some(t=>id.endsWith(t.toLowerCase()))) ks.push(e.t); });
+      if(!ks.every(free)) continue;
+      const c=rgMc(q,ks,"jo"); c.opts=[{id:"goed",label:"Juist"},{id:"fout",label:"Onjuist"}]; c.ask="Is deze uitspraak juist of onjuist?"; return c; }
+    return null; }
+  return null; }
+/* chronologie: vijf gebeurtenissen uit alle gekozen deelvragen (lukt dat niet, dan vier) */
+function rgChr(H,U){ const sel=new Set(rgSel(H)), out=[];
+  for(const e of shuffle(H.tijdlijn.filter(x=>sel.has(x.dv)))){ const t=onePart(e.t); if(U.has(e.t)||out.some(p=>ntClash(p,e)||Math.abs(p.j-e.j)<1)) continue; out.push({t,j:e.j,k:e.t}); if(out.length===5) break; }
+  if(out.length<4) return null; out.forEach(e=>U.add(e.k));
+  const evs=shuffle(out), order=[...evs.keys()].sort((a,b)=>evs[a].j-evs[b].j);
+  return {t:"chr",keys:out.map(e=>e.k),ask:`Zet de ${evs.length} gebeurtenissen in de goede volgorde, van eerder naar later.`,evs,order,uitleg:order.map(i=>`${esc(evs[i].t)} (${fmtY(evs[i].j)})`).join(" → ")}; }
+function rgLen(c){ const L=x=>String(x||"").length; if(c.t==="gat") return c.parts.reduce((a,p)=>a+(typeof p==="string"?L(p):12),0)+c.bank.reduce((a,w)=>a+L(w)+4,0);
+  if(c.t==="kop") return c.items.reduce((a,it)=>a+L(it.d)+6,0)+c.bank.reduce((a,w)=>a+L(w)+4,0); if(c.t==="chr") return 0; return L(c.q)+(c.t==="jo"?0:c.opts.reduce((a,o)=>a+L(o.label)+4,0)); }
+function rgBuild(H,n){
+  const maxL={2:9999,3:520,4:380,5:270}[n]||9999;
+  const N=n*n, dvs=shuffle(rgSel(H)), U=new Set(), cells=[], types=rgTypes(H); if(!dvs.length||!types.length) return [];
+  const chr=rgChr(H,U), want=N-(chr?1:0);
+  /* soorten zo gevarieerd mogelijk: eerst elke soort één keer, dan opnieuw */
+  let seq=[]; while(seq.length<want) seq=seq.concat(shuffle(types)); seq=seq.slice(0,want);
+  const tryT=(t,k)=>{ for(let r=0;r<dvs.length;r++){ const d=dvs[(k+r)%dvs.length]; for(let a=0;a<5;a++){ const c=rgGen(H,t,d,U); if(c&&c.keys.every(x=>!U.has(x))&&rgLen(c)<=maxL){ c.keys.forEach(x=>U.add(x)); c.dv=d; c.ty=t; return c; } } } return null; };
+  seq.forEach((t,k)=>{ let c=tryT(t,k); if(!c){ const cnt=t2=>cells.filter(x=>x.ty===t2).length; for(const t2 of [...types].sort((a,b)=>cnt(a)-cnt(b))){ c=tryT(t2,k); if(c) break; } } if(c) cells.push(c); });
+  if(chr){ chr.ty="chr"; chr.dv=0; cells.push(chr); }
+  if(cells.length<N) return cells;
+  /* plaats ze zo dat dezelfde soort zo weinig mogelijk naast of onder elkaar staat */
+  const bad=a=>{ let x=0; for(let i=0;i<N;i++){ const r=Math.floor(i/n), c=i%n; if(c<n-1&&a[i].ty===a[i+1].ty) x++; if(r<n-1&&a[i].ty===a[i+n].ty) x++; if(c<n-1&&a[i].dv&&a[i].dv===a[i+1].dv&&dvs.length>1) x+=.2; } return x; };
+  let best=shuffle(cells), bs=bad(best); for(let i=0;i<400&&bs>0;i++){ const a=shuffle(cells), s=bad(a); if(s<bs){ best=a; bs=s; } }
+  return best; }
+/* nakijken: ok + per onderdeel goed of fout */
+function rgCheck(c,a){
+  if(c.t==="mc"||c.t==="jo") return {ok:a!=null&&c.right.includes(String(a)),parts:null};
+  if(c.t==="gat"){ const p=c.gaps.map((g,i)=>a&&a[i]!=null&&dNorm(a[i])===dNorm(g)); return {ok:p.every(Boolean),parts:p}; }
+  if(c.t==="kop"){ const p=c.items.map((it,i)=>a&&a[i]!=null&&c.bank[a[i]]===it.b); return {ok:p.every(Boolean),parts:p}; }
+  if(c.t==="chr"){ const p=c.order.map((ix,i)=>a&&a[i]===ix); return {ok:p.every(Boolean),parts:p}; }
+  return {ok:false,parts:null}; }
+function rgDone(c,a){ if(a==null) return false; if(c.t==="mc"||c.t==="jo") return true; if(c.t==="gat") return c.gaps.every((_,i)=>a[i]!=null&&a[i]!==""); if(c.t==="kop") return c.items.every((_,i)=>a[i]!=null); if(c.t==="chr") return a.length===c.evs.length; return false; }
+function rgPrev(c){ const cut=s=>{ s=rgTxt(s); return s.length>70?s.slice(0,68).replace(/\s+\S*$/,"")+"…":s; };
+  if(c.t==="kop") return c.items.length+" begrippen bij hun omschrijving";
+  if(c.t==="chr") return c.evs.length+" gebeurtenissen op volgorde";
+  if(c.t==="gat") return cut(c.parts.map(p=>typeof p==="string"?p:"…").join(""));
+  return cut(c.q||c.ask); }
+function rgCss(){ if(document.getElementById("rgcss")) return; const s=document.createElement("style"); s.id="rgcss";
+  s.textContent=`.rgset{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;margin:.6rem 0 .2rem}.rgset .lab{font-weight:700;font-size:.9rem}
+.rgchips{display:flex;flex-wrap:wrap;gap:.35rem}.rgchip{font:inherit;font-size:.9rem;font-weight:700;padding:.35rem .7rem;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.rgchip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.rggrid{display:grid;gap:.45rem;margin:.8rem 0}
+.rgc{font:inherit;text-align:left;display:flex;flex-direction:column;gap:.25rem;min-height:6.2rem;padding:.55rem .6rem;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.rgc:hover{border-color:var(--ink)}.rgc .nr{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:1.05rem;line-height:1}
+.rgc .tg{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em;opacity:.75}.rgc .pv{font-size:.85rem;line-height:1.3;overflow-wrap:anywhere}
+.rgc.good{border-color:var(--ok);background:var(--ok-bg)}.rgc.bad{border-color:var(--bad);background:var(--bad-bg)}.rgc.filled{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+.rgc .mk{position:absolute;right:.45rem;top:.4rem;font-weight:800}.rgc.good .mk{color:var(--ok)}.rgc.bad .mk{color:var(--bad)}.rgc.filled .mk{color:var(--focus)}
+@media(max-width:699px){.rggrid.n4 .pv,.rggrid.n5 .pv{display:none}.rggrid.n4 .rgc,.rggrid.n5 .rgc{min-height:4.2rem;padding:.4rem .35rem}.rggrid.n4 .tg,.rggrid.n5 .tg{font-size:.6rem;letter-spacing:0}.rggrid.n5 .rgc .mk{right:.25rem;top:.25rem}.rggrid.n3 .pv{font-size:.78rem}}
+@media(max-width:420px){.rggrid.n3 .pv{display:none}.rggrid.n3 .rgc{min-height:4.6rem}}
+.rgov{position:fixed;inset:0;background:rgba(10,15,25,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:4vh .6rem;overflow:auto}
+.rgbox{background:var(--bg);color:var(--ink);border-radius:16px;max-width:44rem;width:100%;padding:1rem 1.1rem 1.2rem;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.rghd{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.4rem}.rghd .t{font-weight:800}.rgx{font:inherit;font-size:1.4rem;line-height:1;border:0;background:none;color:var(--ink);cursor:pointer;padding:.2rem .4rem}
+.rgbox .qcard{margin:0}.rgopt.sel{border-color:var(--focus);box-shadow:inset 0 0 0 2px var(--focus)}
+.rggat{font-size:1.1rem;line-height:2.1}.rggat select{font:inherit;font-size:1rem;padding:.15rem .3rem;border-radius:8px;border:2px solid var(--line);background:var(--surface);color:var(--ink);max-width:100%}
+.rggat select.ok{border-color:var(--ok);background:var(--ok-bg)}.rggat select.no{border-color:var(--bad);background:var(--bad-bg)}
+.rgbank{display:flex;flex-wrap:wrap;gap:.35rem;margin:.7rem 0 0}.rgbank span{padding:.2rem .6rem;border-radius:999px;border:1px dashed var(--line);font-size:.92rem}
+.rgkop{display:grid;gap:.55rem;margin-top:.8rem}.rgkr{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center;padding:.5rem .6rem;border:2px solid var(--line);border-radius:10px;background:var(--surface)}
+.rgkr.ok{border-color:var(--ok);background:var(--ok-bg)}.rgkr.no{border-color:var(--bad);background:var(--bad-bg)}
+.rgl{display:flex;gap:.25rem}.rgl button{font:inherit;font-weight:800;width:2.3rem;height:2.3rem;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.rgl button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.rgbl{display:grid;gap:.3rem;margin-top:.7rem}.rgbl div{font-weight:700}
+.rgchr{display:grid;gap:.45rem;margin-top:.8rem}.rgev{font:inherit;text-align:left;display:flex;gap:.6rem;align-items:center;padding:.55rem .7rem;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.rgev .pos{flex:0 0 2rem;height:2rem;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-weight:800}.rgev.on .pos{background:var(--ink);color:var(--surface);border:2px solid var(--ink)}
+.rgev.ok{border-color:var(--ok);background:var(--ok-bg)}.rgev.no{border-color:var(--bad);background:var(--bad-bg)}
+.rgsum{margin:.4rem 0;font-weight:700}#rgmsg:empty{display:none}.rgc .ts{display:none}@media(max-width:699px){.rggrid.n4 .tg:not(.ts),.rggrid.n5 .tg:not(.ts){display:none}.rggrid.n4 .ts,.rggrid.n5 .ts{display:block;text-transform:none;font-size:.7rem;letter-spacing:0}}.rgc .tg{overflow-wrap:anywhere}.rgleg{font-size:.85rem;opacity:.8;margin:.2rem 0 0}`;
+  document.head.appendChild(s); }
+function rgStart(prev){ rgCss(); const H=S.hc;
+  const G=prev||{n:S.rgN||3,mode:S.rgMode||"direct"};
+  const fresh=()=>{ G.cells=rgBuild(H,G.n); G.st=G.cells.map(()=>({a:null,s:"open",tries:0,first:null,chk:null})); G.checked=false; };
+  if(!G.cells) fresh();
+  const head=`<button class="back" id="back">‹ Terug naar oefeningen</button><h1>Retrieval grid</h1>`;
+  const N=G.n*G.n;
+  if(G.cells.length<N){ app.innerHTML=head+`<p class="note">Bij deze keuze is er te weinig stof voor een grid van ${G.n} bij ${G.n}. Kies een kleiner grid of meer ${H.niveau==="tl"?"onderdelen":"deelvragen"}.</p><div class="rgset"><span class="lab">Grootte</span><div class="rgchips">${[2,3,4,5].map(k=>`<button class="rgchip" data-n="${k}" aria-pressed="${k===G.n}">${k} x ${k}</button>`).join("")}</div></div>`;
+    app.querySelector("#back").onclick=hcMenu; app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ S.rgN=+b.dataset.n; rgStart({n:S.rgN,mode:G.mode}); }); return; }
+  const draw=()=>{ const st=G.st, ng=st.filter(x=>x.s==="good").length, nb=st.filter(x=>x.s==="bad").length, nf=st.filter(x=>x.s==="filled").length;
+    const sum=G.mode==="direct"?`${ng} van ${N} goed`+(st.some(x=>x.first===true)?`, waarvan ${st.filter(x=>x.first===true).length} in één keer`:""):(G.checked?`${ng} van ${N} goed${nb?`, ${nb} nog niet goed`:""}${N-ng-nb-nf?`, ${N-ng-nb-nf} nog niet gemaakt`:""}`:`${nf} van ${N} ingevuld`);
+    app.innerHTML=head+`<p class="lead">Klik op een vakje en beantwoord de vraag. ${G.mode==="direct"?"Je krijgt meteen feedback. Een vakje wordt groen als je antwoord goed is.":"Maak eerst alle vragen. Klik daarna op Controleer: goede vakjes worden groen, foute rood. Die doe je nog een keer."}</p>
+      <div class="rgset"><span class="lab">Grootte</span><div class="rgchips">${[2,3,4,5].map(k=>`<button class="rgchip" data-n="${k}" aria-pressed="${k===G.n}">${k} x ${k}</button>`).join("")}</div></div>
+      <div class="rgset"><span class="lab">Nakijken</span><div class="rgchips"><button class="rgchip" data-mode="direct" aria-pressed="${G.mode==="direct"}">Per vraag</button><button class="rgchip" data-mode="later" aria-pressed="${G.mode==="later"}">Eerst alles maken</button></div></div>
+      <p class="rgsum" role="status">${sum}</p>
+      <div class="rggrid n${G.n}" style="grid-template-columns:repeat(${G.n},minmax(0,1fr))">${G.cells.map((c,i)=>{ const s=st[i].s; return `<button class="rgc ${s}" data-i="${i}" aria-label="Vraag ${i+1}: ${esc(RG_T[c.ty])}${s==="good"?", goed":s==="bad"?", nog niet goed":s==="filled"?", ingevuld":""}"><span class="nr">${i+1}</span><span class="tg">${esc(RG_K[c.ty])}</span><span class="tg ts">${esc(RG_S[c.ty])}</span><span class="pv">${esc(rgPrev(c))}</span><span class="mk" aria-hidden="true">${s==="good"?"✓":s==="bad"?"✗":s==="filled"?"•":""}</span></button>`; }).join("")}</div>
+      ${ng===N?`<div class="feedback good" role="status"><p><strong>Het hele grid is groen!</strong> ${G.mode==="direct"?`${st.filter(x=>x.first===true).length} van de ${N} vragen had je in één keer goed.`:""}</p></div>`:""}
+      <div class="row" style="margin-top:.6rem;flex-wrap:wrap;gap:.5rem">${G.mode==="later"&&ng<N?`<button class="btn" id="rgchk" ${nf?"":"disabled"}>Controleer</button>`:""}<button class="btn ${G.mode==="later"&&ng<N?"ghost":""}" id="rgnew">Nieuw grid</button>${wBtn("rgword","Download als Word")}</div><p class="note" id="rgmsg" style="margin-top:.4rem"></p>
+      <p class="rgleg">Het Word-bestand bevat dit grid met een antwoordblad. ${G.n>=4?"Druk het af op A3, liggend.":"Druk het af op A4, liggend."}</p>`;
+    const q=s=>app.querySelector(s);
+    q("#back").onclick=hcMenu;
+    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ if(+b.dataset.n===G.n) return; S.rgN=+b.dataset.n; rgStart({n:S.rgN,mode:G.mode}); });
+    app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ if(b.dataset.mode===G.mode) return; S.rgMode=G.mode=b.dataset.mode; G.st=G.cells.map(()=>({a:null,s:"open",tries:0,first:null,chk:null})); G.checked=false; draw(); });
+    q("#rgnew").onclick=()=>{ fresh(); draw(); };
+    if(q("#rgchk")) q("#rgchk").onclick=()=>{ G.st.forEach((x,i)=>{ if(x.s==="filled"||x.s==="bad"){ const r=rgCheck(G.cells[i],x.a); x.chk=r; x.aChk=Array.isArray(x.a)?[...x.a]:x.a; x.s=r.ok?"good":"bad"; if(x.first==null) x.first=r.ok; } }); G.checked=true; draw(); };
+    wBind(q("#rgword"),q("#rgmsg"),()=>rgWord(H,G));
+    app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>rgOpen(+b.dataset.i)); };
+  /* één vraag groot in beeld */
+  function rgOpen(i){ const c=G.cells[i], x=G.st[i], direct=G.mode==="direct";
+    let a=x.a==null?null:(Array.isArray(x.a)?[...x.a]:x.a), shown=null; /* shown: laatste nakijkresultaat in dit venster */
+    if(!direct&&x.s==="bad") shown=x.chk;
+    const ov=document.createElement("div"); ov.className="rgov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","Vraag "+(i+1));
+    const close=()=>{ ov.remove(); document.removeEventListener("keydown",esck);
+      if(x.s!=="good"){ x.a=a; if(!direct){ const same=x.aChk!==undefined&&JSON.stringify(a)===JSON.stringify(x.aChk); x.s=(x.s==="bad"&&same)?"bad":(rgDone(c,a)?"filled":"open"); } }
+      draw(); const el=app.querySelector(`[data-i="${i}"]`); if(el) el.focus(); };
+    const esck=e=>{ if(e.key==="Escape") close(); };
+    const body=()=>{ const lock=x.s==="good", P=shown&&shown.parts, dis=lock?"disabled":"";
+      let h=`<div class="rghd"><span class="t">Vraag ${i+1} · ${esc(RG_T[c.ty])}</span><button class="rgx" id="rgx" aria-label="Sluiten">×</button></div><div class="qcard"><p class="ask">${esc(c.ask)}</p>`;
+      if(c.t==="mc"||c.t==="jo"){ h+=`${c.q?`<p class="q">${esc(c.q)}</p>`:""}<div class="opts ${c.t==="jo"?"g2":""}">${c.opts.map(o=>{ const sel=a!=null&&String(a)===o.id, cls=lock&&c.right.includes(o.id)?"correct":(shown&&sel?(shown.ok?"correct":"wrong"):(sel?"sel":"")); return `<button class="opt rgopt ${cls}" data-a="${esc(o.id)}" ${dis||((direct&&x.wr&&x.wr.includes(o.id))?"disabled":"")} aria-pressed="${sel}">${esc(o.label)}</button>`; }).join("")}</div>`; }
+      if(c.t==="gat"){ let k=0; h+=`<p class="rggat">${c.parts.map(p=>{ if(typeof p==="string") return esc(p); const g=p.g, v=a&&a[g]!=null?a[g]:"", cl=lock?"ok":(P?(P[g]?"ok":"no"):""); return `<select data-g="${g}" class="${cl}" ${dis} aria-label="Open plek ${g+1}"><option value="">…</option>${c.bank.map(w=>`<option ${w===v?"selected":""}>${esc(w)}</option>`).join("")}</select>`; }).join("")}</p><div class="rgbank" aria-label="Woorden">${c.bank.map(w=>`<span>${esc(w)}</span>`).join("")}</div>`; }
+      if(c.t==="kop"){ h+=`<div class="rgbl">${c.bank.map((w,j)=>`<div>${RG_ABC[j]}. ${esc(w)}</div>`).join("")}</div><div class="rgkop">${c.items.map((it,r)=>{ const cl=lock?"ok":(P?(P[r]?"ok":"no"):""); return `<div class="rgkr ${cl}"><span>${r+1}. ${esc(it.d)}</span><span class="rgl" role="group" aria-label="Letter bij omschrijving ${r+1}">${c.bank.map((_,j)=>`<button data-r="${r}" data-l="${j}" aria-pressed="${a&&a[r]===j}" ${dis}>${RG_ABC[j]}</button>`).join("")}</span></div>`; }).join("")}</div>`; }
+      if(c.t==="chr"){ const A=a||[]; h+=`<p class="note" style="margin:.4rem 0 0">Tik de gebeurtenissen aan in de goede volgorde. Tik nog eens om een gebeurtenis terug te zetten.</p><div class="rgchr">${c.evs.map((e,j)=>{ const pos=A.indexOf(j), cl=lock?"ok":(P&&pos>=0?(P[pos]?"ok":"no"):""); return `<button class="rgev ${pos>=0?"on":""} ${cl}" data-e="${j}" ${dis}><span class="pos">${pos>=0?pos+1:""}</span><span>${esc(e.t)}</span></button>`; }).join("")}</div>`; }
+      h+=`</div><div id="rgfb"></div><div class="row" style="margin-top:.8rem;gap:.5rem;flex-wrap:wrap">${!lock&&direct&&c.t!=="mc"&&c.t!=="jo"?`<button class="btn" id="rgok" ${rgDone(c,a)?"":"disabled"}>Controleer</button>`:""}<button class="btn ${!lock&&direct&&c.t!=="mc"&&c.t!=="jo"?"ghost":""}" id="rgback">Terug naar het grid</button></div>`;
+      return h; };
+    const fbGood=()=>`<div class="feedback good" role="status"><p><strong>Goed!</strong> ${c.uitleg}</p>${c.extra?`<p>${esc(c.extra)}</p>`:""}</div>`;
+    const render=fb=>{ const lock=x.s==="good"; ov.innerHTML=`<div class="rgbox">${body()}</div>`; if(fb!=null) ov.querySelector("#rgfb").innerHTML=fb; else if(lock) ov.querySelector("#rgfb").innerHTML=fbGood(); else if(!direct&&shown) ov.querySelector("#rgfb").innerHTML=`<div class="feedback badf" role="status"><p><strong>Dit was nog niet goed.</strong> ${shown.parts?"De rode onderdelen kloppen niet. Verbeter ze.":"Kies een ander antwoord."}</p></div>`; wire(); };
+    const after=()=>{ if(!direct) return; /* per vraag nakijken */
+      const r=rgCheck(c,a); x.tries++; if(r.ok){ x.s="good"; x.a=a; if(x.first==null) x.first=x.tries===1; shown=null; render(fbGood()); return; }
+      x.s="bad"; if(x.first==null) x.first=false; shown=r; if(c.t==="mc"||c.t==="jo"){ x.wr=(x.wr||[]).concat(String(a)); a=null; }
+      const n=r.parts?r.parts.filter(Boolean).length:0;
+      render(`<div class="feedback badf" role="status"><p><strong>Nog niet goed.</strong> ${r.parts?`${n} van ${r.parts.length} goed. Verbeter de rode onderdelen en controleer opnieuw.`:"Probeer het nog een keer."}</p>${c.hint?`<p><strong>Hint:</strong> ${esc(c.hint)}</p>`:""}</div>`); };
+    const wire=()=>{ const q=s=>ov.querySelector(s);
+      q("#rgx").onclick=close; q("#rgback").onclick=close;
+      const okb=q("#rgok"); if(okb) okb.onclick=after;
+      const upd=()=>{ if(okb) okb.disabled=!rgDone(c,a); };
+      ov.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ a=b.dataset.a; shown=null; if(direct) after(); else { ov.querySelectorAll("[data-a]").forEach(z=>{ const s=z===b; z.classList.toggle("sel",s); z.classList.remove("correct","wrong"); z.setAttribute("aria-pressed",s); }); ov.querySelector("#rgfb").innerHTML=""; } });
+      ov.querySelectorAll("select[data-g]").forEach(s=>s.onchange=()=>{ a=Array.isArray(a)?a:c.gaps.map(()=>null); a[+s.dataset.g]=s.value||null; s.className=""; upd(); });
+      ov.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ a=Array.isArray(a)?a:c.items.map(()=>null); const r=+b.dataset.r, l=+b.dataset.l; a[r]=a[r]===l?null:l; ov.querySelectorAll(`[data-r="${r}"]`).forEach(z=>z.setAttribute("aria-pressed",a[r]===+z.dataset.l)); b.closest(".rgkr").classList.remove("ok","no"); upd(); });
+      ov.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ a=Array.isArray(a)?a:[]; const j=+b.dataset.e, p=a.indexOf(j); if(p>=0) a.splice(p,1); else a.push(j); shown=null; render(""); }); };
+    document.addEventListener("keydown",esck);
+    document.body.appendChild(ov); render(); const f=ov.querySelector(".opt:not([disabled]),select,[data-r],[data-e],#rgback"); if(f) f.focus(); }
+  draw(); window.scrollTo(0,0); }
+/* Word: het grid zelf (A4 of A3 liggend) en daarna een antwoordblad */
+async function rgWord(H,G){
+  const n=G.n, A3=n>=4, pw=A3?23811:16838, ph=A3?16838:11906, mar=680, W=Math.floor((pw-2*mar)/n), keep=WFMT.sz;
+  const fs={2:22,3:19,4:21,5:17}[n]; const rh=Math.floor((ph-2*mar-2000)/n*.72);
+  const P=(t,o)=>wP(t,Object.assign({after:30},o||{})), R=(t,o)=>wRun(t,o);
+  const qCell=(c,i)=>{ let b=P(R((i+1)+".  ",{b:1})+R(c.ask,{i:1,c:"333333"}),{after:40});
+    if(c.t==="mc"||c.t==="jo"){ if(c.q) b+=P(R(c.q,{b:c.t!=="jo"})); b+=c.t==="jo"?P("juist  /  onjuist",{before:40}):c.opts.map((o,j)=>P(R(RG_ABC[j]+"  ",{b:1})+R(o.label),{ind:200,after:20})).join(""); }
+    if(c.t==="gat"){ b+=P(c.parts.map(p=>typeof p==="string"?R(p):R(" ("+(p.g+1)+") ________ ",{b:1})).join(""))+P(R("Kies uit: ",{b:1})+R(c.bank.join("  –  "))); }
+    if(c.t==="kop"){ b+=P(c.bank.map((w,j)=>R(RG_ABC[j]+". ",{b:1})+R(w+"   ")).join(""))+c.items.map((it,r)=>P(R((r+1)+". ",{b:1})+R(it.d)+R("   ___",{b:1}),{after:30})).join(""); }
+    if(c.t==="chr"){ b+=c.evs.map((e,j)=>P(R(RG_ABC[j]+"  ",{b:1})+R(e.t),{ind:200,after:20})).join("")+P(c.evs.map(()=>"___").join("  →  "),{before:60}); }
+    return b; };
+  const aCell=(c,i)=>{ let t="";
+    if(c.t==="mc") { const j=c.opts.findIndex(o=>c.right.includes(o.id)); t=RG_ABC[j]+". "+c.opts[j].label; }
+    if(c.t==="jo") t=c.right.includes("goed")?"Juist":"Onjuist";
+    if(c.t==="gat") t=c.gaps.map((g,k)=>"("+(k+1)+") "+g).join("   ");
+    if(c.t==="kop") t=c.items.map((it,r)=>(r+1)+" "+RG_ABC[c.bank.indexOf(it.b)]).join("   ");
+    if(c.t==="chr") t=c.order.map(j=>RG_ABC[j]).join(" → ");
+    const ex=(c.t==="jo")?rgTxt(c.uitleg):"";
+    return P(R((i+1)+". ",{b:1})+R(RG_T[c.ty],{c:"555555"}))+P(R(t,{b:1}))+(ex?P(R(ex,{c:"444444"})):""); };
+  const grid=f=>{ const rows=[]; for(let r=0;r<n;r++) rows.push(Array.from({length:n},(_,k)=>{ const i=r*n+k; return wCell(f(G.cells[i],i),W,{box:1,top:1,pad:1}); })); return wTable(rows,Array(n).fill(W),rh); };
+  const ctx=H.parts?H.titel:H.titel;
+  let b=P(R("Retrieval grid: "+ctx,{b:1,sz:28}),{after:40})+P(R("Naam: ______________________     Klas: ________     ",{})+R("Beantwoord de vragen in de vakjes. HistoBoost",{c:"666666"}),{after:120});
+  b+=grid(qCell)+`<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="120"/></w:pPr>${R("Antwoorden bij het retrieval grid: "+ctx,{b:1,sz:28})}</w:p>`+grid(aCell)+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>';
+  WFMT.sz=fs; try{ await wSave("Retrieval-grid-"+wFile(ctx)+"-"+n+"x"+n+".docx",b,[],{w:pw,h:ph,orient:"landscape",m:mar}); } finally{ WFMT.sz=keep; } }
+{ const _m=hcModes;
+  hcModes=function(H){ const m=_m(H); if(!SHOW_RGRID) return m; let i=m.findIndex(x=>x[0]==="fabel"); m.splice(i<0?m.length:i+1,0,["rgrid","Retrieval grid","Een raster van 4 tot 25 korte vragen door elkaar over de gekozen stof. Klik een vakje aan en beantwoord de vraag. Ook als Word-werkblad"]); return m; }; }
+{ const _w=hcWhy;
+  hcWhy=function(H,m){ if(m==="rgrid") return rgEnough(H)?"":`Bij deze keuze is te weinig stof. Kies meer ${H.niveau==="tl"?"onderdelen":"deelvragen"}.`; return _w(H,m); }; }
+ICONS["m:rgrid"]='<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M10.6 12.2l1.2 1.2 2.4-2.6"/>';
 
 /* ---------- Ken je gewesten (tijdvak 5, KA 22 Opstand; HC Steden en burgers): kaart van de Zeventien Nederlanden ---------- */
 /* Gewestgrenzen overgenomen van de door de docent aangeleverde kaart 'De zeventien Nederlanden, 1543' (kleurvlakken uit die afbeelding gehaald en vereenvoudigd, dus bij benadering). Groningen en Drenthe zijn samengenomen tot Groningen en Ommelanden. Hints en uitleg (waar het gebied nu ligt) door Claude geschreven: docent graag controleren. */
@@ -12829,7 +13053,7 @@ if(SHOW_KAGALGJE){
 /* Oefeningen in het menu: eerst groeptegels, na een klik de oefeningen van die groep (een oefening mag in twee groepen staan) */
 (function(){
   const G=[["Leren en bestuderen","uitleg lees ov flash",'<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>'],
-    ["Kennis en feiten","quiz quizteams vc og koppelb fabel wie gk kruis eend",'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>'],
+    ["Kennis en feiten","quiz quizteams vc og koppelb fabel rgrid wie gk kruis eend",'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>'],
     ["Tijd en plaats","ka2tv tijd tijdlijn chrono tl hitster tijdmachine kaart order",'<path d="M12 21s-6.5-5.2-6.5-10.2a6.5 6.5 0 0113 0C18.5 15.8 12 21 12 21z"/><path d="M12 7.5v3.5l2.3 1.4"/>'],
     ["Verbanden","keten sudoku vbpuz five koppel vb2ka",'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'],
     ["Spellen en puzzels","memory kruis galgje vbpuz dertig verboden pictionary hitster wie klas bingo bingoklas formsquiz",'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/>'],
