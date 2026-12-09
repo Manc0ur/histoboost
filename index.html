@@ -8771,7 +8771,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209191822"; let last=0, shown=false;
+  const BUILD="20261209192417"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -11363,15 +11363,15 @@ function pswBank(niv){
     const dvs=[...new Set(bs.map(b=>b.dv))].sort((a,b)=>a-b), many=dvs.filter(n=>bs.filter(b=>b.dv===n).length>=9);
     (many.length?[...many,...(many.length>1?[null]:[])]:[null]).forEach(n=>{ const L=n==null?bs:bs.filter(b=>b.dv===n); if(new Set(L.map(b=>b.b.toLowerCase())).size<9) return; const LB=new Set(L.filter(b=>litStof(b.b)));
       bank.push({kind:"b",theme:`${T}: begrippen${n!=null&&dvs.length>1?` (deelvraag ${n})`:""}`,
-        build:()=>nine(L,b=>b.b.toLowerCase(),LB).map(b=>({a:b.b,d:PSW_ALT[b.b+"|"+b.d]||pswMask(b.d,[b.b,...b.b.split(/\s+/)])}))}); });
+        build:()=>nine(L,b=>b.b.toLowerCase(),LB).map(b=>({a:b.b,s:LB.has(b),d:PSW_ALT[b.b+"|"+b.d]||pswMask(b.d,[b.b,...b.b.split(/\s+/)])}))}); });
     const ps=WBI.filter(w=>w.hc&&w.hc[id]&&w.u&&w.n);
     const LP=new Set(ps.filter(w=>litStof(w.n)));
     if(new Set(ps.map(p=>p.n)).size>=9) bank.push({kind:"p",theme:`${T}: personen`,
-      build:()=>nine(ps,p=>p.n,LP).map(p=>{ const u=p.u.replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""); const s=pswSent(u); return {a:p.n,d:PSW_ALT[p.n+"|"+s]||pswMask(s,[p.n,...p.n.split(/\s+/)])}; })});
+      build:()=>nine(ps,p=>p.n,LP).map(p=>{ const u=p.u.replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""); const s=pswSent(u); return {a:p.n,s:LP.has(p),d:PSW_ALT[p.n+"|"+s]||pswMask(s,[p.n,...p.n.split(/\s+/)])}; })});
     const ev=(H.tijdlijn||[]).filter(e=>Number.isFinite(e.j)&&e.t&&!PSW_EXCL.has(e.t));
     const LY=new Set(ev.filter(e=>SYL&&SYL.includes(" "+Math.abs(Math.round(e.j))+" ")));
     if(new Set(ev.map(e=>Math.round(e.j))).size>=9) bank.push({kind:"y",theme:`${T}: jaartallen`,
-      build:()=>nine(ev,e=>Math.round(e.j),LY).map(e=>({y:Math.round(e.j),a:e.j<0?Math.abs(Math.round(e.j))+" v.C.":String(Math.round(e.j)),d:"Wanneer gebeurde dit? "+String(e.t).replace(/[.]$/,"")}))});
+      build:()=>nine(ev,e=>Math.round(e.j),LY).map(e=>({y:Math.round(e.j),s:LY.has(e),a:e.j<0?Math.abs(Math.round(e.j))+" v.C.":String(Math.round(e.j)),d:"Wanneer gebeurde dit? "+String(e.t).replace(/[.]$/,"")}))});
   });
   let UN=""; ids.forEach(id=>{ const H=HCDATA[id]; if(H&&!H.ob){ sylHC(H); UN+=SYL; } }); SYL=UN;
   /* Tijdvak-thema's: personen en jaartallen per tijdvak (alleen bij een thema met minstens 9 verschillende antwoorden). Tijdvakken: TV. havo: vanaf tijdvak 5. tl: alleen jaartallen en begrippen uit de eigen contexten. */
@@ -11381,19 +11381,19 @@ function pswBank(niv){
       const ttl=nm(n);
       if(niv!=="tl"){ const ps=[]; WBI.filter(w=>w.u&&w.n&&(w.tv||[]).includes(n)&&!tvo(n,"p",w.n)).forEach(w=>{ if(!ps.some(x=>x.n===w.n)) ps.push(w); });
         if(ps.length>=9){ SYL=SK; const LP=new Set(ps.filter(w=>litStof(w.n)));
-          bank.push({kind:"p",theme:ttl+": personen",build:()=>nine(ps,p=>p.n,LP).map(p=>{ const u=p.u.replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""); const s2=pswSent(u); return {a:p.n,d:PSW_ALT[p.n+"|"+s2]||pswMask(s2,[p.n,...p.n.split(/\s+/)])}; })}); } }
+          bank.push({kind:"p",theme:ttl+": personen",build:()=>nine(ps,p=>p.n,LP).map(p=>{ const u=p.u.replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""); const s2=pswSent(u); return {a:p.n,s:LP.has(p),d:PSW_ALT[p.n+"|"+s2]||pswMask(s2,[p.n,...p.n.split(/\s+/)])}; })}); } }
       const ev=[]; ids.forEach(id=>{ const H=HCDATA[id]; if(H) (H.tijdlijn||[]).forEach(e=>{ if(Number.isFinite(e.j)&&e.t&&!PSW_EXCL.has(e.t)&&tvY(e.j)===n) ev.push(e); }); });
       if(niv!=="tl") KA_TL.forEach(e=>{ if(e.tv===n&&Number.isFinite(e.j)&&e.t&&!PSW_EXCL.has(e.t)) ev.push(e); });
       if(niv!=="tl") PSW_TVX.forEach(e=>{ if(e.tv===n) ev.push(e); });
       PSW_TVF.add.forEach(([s_,tv,j,t])=>{ if(s_.includes(sc)&&tv===n&&niv!=="tl") ev.push({j,t,tv}); });
       for(let i=ev.length-1;i>=0;i--){ if(tvo(n,"y",nz(ev[i].t))) ev.splice(i,1); else ev[i]=tvt(n,ev[i]); }
       if(new Set(ev.map(e=>Math.round(e.j))).size>=9){ SYL=niv==="tl"?SYLs:SK; const LY=new Set(ev.filter(e=>SYL.includes(" "+Math.abs(Math.round(e.j))+" ")));
-        bank.push({kind:"y",theme:ttl+": jaartallen",build:()=>nine(ev,e=>Math.round(e.j),LY).map(e=>({y:Math.round(e.j),a:e.j<0?Math.abs(Math.round(e.j))+" v.C.":String(Math.round(e.j)),d:"Wanneer gebeurde dit? "+String(e.t).replace(/[.]$/,"")}))}); }
+        bank.push({kind:"y",theme:ttl+": jaartallen",build:()=>nine(ev,e=>Math.round(e.j),LY).map(e=>({y:Math.round(e.j),s:LY.has(e),a:e.j<0?Math.abs(Math.round(e.j))+" v.C.":String(Math.round(e.j)),d:"Wanneer gebeurde dit? "+String(e.t).replace(/[.]$/,"")}))}); }
     }
     if(niv==="tl") [[9,["wo1","interbellum","wo2"]],[10,["koudeoorlog","wereldorde"]]].forEach(([n,cx])=>{ const L=[]; cx.filter(c=>ids.includes(c)).forEach(c=>(HCDATA[c].begrippen||[]).filter(b=>b.b&&b.d&&b.b.length<=38).forEach(b=>{ if(!L.some(x=>x.b.toLowerCase()===b.b.toLowerCase())) L.push(b); }));
-      if(L.length>=9){ const LB=new Set(L.filter(b=>litStof(b.b))); bank.push({kind:"b",theme:nm(n)+": begrippen",build:()=>nine(L,b=>b.b.toLowerCase(),LB).map(b=>({a:b.b,d:PSW_ALT[b.b+"|"+b.d]||pswMask(b.d,[b.b,...b.b.split(/\s+/)])}))}); } });
+      if(L.length>=9){ const LB=new Set(L.filter(b=>litStof(b.b))); bank.push({kind:"b",theme:nm(n)+": begrippen",build:()=>nine(L,b=>b.b.toLowerCase(),LB).map(b=>({a:b.b,s:LB.has(b),d:PSW_ALT[b.b+"|"+b.d]||pswMask(b.d,[b.b,...b.b.split(/\s+/)])}))}); } });
     SYL=SYLs; }
-  PSW_X.forEach(th=>{ const L=th.items.filter(it=>(it[2]||th.lv).includes(niv[0])); const LX=new Set(L.filter(it=>litStof(it[0]))); if(new Set(L.map(i=>i[0])).size>=9) bank.push({kind:"x",theme:th.title,build:()=>nine(L,i=>i[0],LX).map(i=>({a:i[0],d:i[1]}))}); });
+  PSW_X.forEach(th=>{ const L=th.items.filter(it=>(it[2]||th.lv).includes(niv[0])); const LX=new Set(L.filter(it=>litStof(it[0]))); if(new Set(L.map(i=>i[0])).size>=9) bank.push({kind:"x",theme:th.title,build:()=>nine(L,i=>i[0],LX).map(i=>({a:i[0],s:LX.has(i),d:i[1]}))}); });
   if(niv!=="tl") (()=>{ const KAT=id=>KA.find(k=>k.n===id), pool=PSW_K.filter(e=>KAT(e[0])).map(e=>({id:e[0],tv:KAT(e[0]).tv,t:KAT(e[0]).t,p:e[1]}));
     const pl=pool.filter(x=>x.tv>=(niv==="havo"?5:1)), maxTv=niv==="havo"?2:1;
     if(pl.length>=9) bank.push({kind:"k",theme:"Kenmerkende aspecten en personen: door de tijd heen",hint:"Kies de persoon die past bij het kenmerkend aspect.",build:()=>{ for(let tr=0;tr<400;tr++){ const C=[],cnt={}; shuffle(pl.slice()).forEach(x=>{ if(C.length<9&&(cnt[x.tv]||0)<maxTv){ C.push(x); cnt[x.tv]=(cnt[x.tv]||0)+1; } }); if(C.length<9) continue; const ids=new Set(C.map(x=>x.id)); const res=C.map(x=>{ const ok=x.p.filter(n=>!(PSW_KALT[n]||[]).some(i=>i!==x.id&&ids.has(i))); return ok.length?{a:ok[Math.floor(Math.random()*ok.length)],d:x.t,lab:"Kenmerkend aspect"}:null; }); if(res.every(Boolean)) return res; } return nine(pl,x=>x.id).map(x=>({a:x.p[0],d:x.t,lab:"Kenmerkend aspect"})); }}); })();
@@ -11401,7 +11401,7 @@ function pswBank(niv){
     const nTv=new Set(pool.map(x=>x.tv)).size, maxTv=niv==="havo"?2:1;
     if(nTv>=6&&pool.length>=12) bank.push({kind:"k",theme:"Kenmerkende aspecten en begrippen: door de tijd heen",hint:"Kies het begrip dat past bij het kenmerkend aspect.",build:()=>{ for(let tr=0;tr<600;tr++){ const pk=[], cnt={}; shuffle(pool.slice()).forEach(x=>{ if(pk.length>=9||(cnt[x.tv]||0)>=maxTv||pk.some(y=>PSW_KBCONF.some(c=>c.includes(x.id)&&c.includes(y.id)))) return; pk.push(x); cnt[x.tv]=(cnt[x.tv]||0)+1; }); if(pk.length===9) return pk.map(x=>({a:x.p[Math.floor(Math.random()*x.p.length)],d:x.t,lab:"Kenmerkend aspect"})); } return nine(pool,x=>x.id).map(x=>({a:x.p[0],d:x.t,lab:"Kenmerkend aspect"})); }}); })();
   if(mapData().world){
-    PSW_M.forEach(th=>{ const L=th.items.filter(it=>(it[4]||th.lv).includes(niv[0])); const LM=new Set(L.filter(it=>litStof(it[0]))); if(new Set(L.map(i=>i[0])).size>=9) bank.push({kind:"m",theme:th.title,build:()=>nine(L,i=>i[0],LM).map(i=>({a:i[0],d:i[3],h:pswMapHint(th.title,i[0],i[3]),m:{map:th.map,lat:i[1],lon:i[2],w:i[5]||th.w,q:th.q}}))}); });
+    PSW_M.forEach(th=>{ const L=th.items.filter(it=>(it[4]||th.lv).includes(niv[0])); const LM=new Set(L.filter(it=>litStof(it[0]))); if(new Set(L.map(i=>i[0])).size>=9) bank.push({kind:"m",theme:th.title,build:()=>nine(L,i=>i[0],LM).map(i=>({a:i[0],s:LM.has(i),d:i[3],h:pswMapHint(th.title,i[0],i[3]),m:{map:th.map,lat:i[1],lon:i[2],w:i[5]||th.w,q:th.q}}))}); });
     if(typeof REIS!=="undefined"&&niv!=="tl") bank.push({kind:"m",theme:"Kaart: ontdekkingsreizigers",build:()=>nine(REIS.filter(r=>niv!=="havo"||r.n!=="Marco Polo"),r=>r.id).map(r=>({a:r.n,d:r.n+" ("+r.j+"). "+r.u,h:pswReisHint(r),m:{map:"world",seg:r.seg,q:"Wie maakte deze reis?"}}))});
   }
   { const LR=PSW_RIJKEN.filter(r=>r[2].includes(niv==="vwo"?"v":"h")); if(niv!=="tl"&&new Set(LR.map(r=>r[0])).size>=9) bank.push({kind:"m",theme:"Rijken op de kaart",build:()=>nine(LR,r=>r[0]).map(r=>({a:r[0],d:r[1],lab:"Kaart",m:{img:pswSvgUri(r[3]),rijk:1,q:"Welk rijk is rood gekleurd?"}}))}); }
@@ -11434,6 +11434,8 @@ function pswPick(bank){
       if(rd.length<4) break; out.push(...rd); }
     if(out.length===16) return out; }
   return shuffle(bank.slice()).slice(0,16); }
+const pswSt=(Q,a)=>Q&&Q.stars&&Q.stars.has(a)?' <span class="star sp" role="img" aria-label="verplichte stof">★</span>':"";
+const pswNote=Q=>Q&&Q.stars&&Q.stars.size?`<p class="starnote"><span class="star sp" aria-hidden="true">★</span> = staat in de stofomschrijving, dit moet je kennen.</p>`:"";
 function pswStart(back){
   back=typeof back==="function"?back:home;
   if(!mapData().world&&!window._pswMapFail){ app.innerHTML=`<button class="back" id="back">‹ Terug</button><h2>Countdown</h2><p class="note">De kaarten worden geladen…</p>`; app.querySelector("#back").onclick=back;
@@ -11442,7 +11444,7 @@ function pswStart(back){
   const pick=pswPick(bank);
   if(pick.length<16){ app.innerHTML=`<button class="back" id="back">‹ Terug</button><p class="note">Er zijn nog te weinig vragen voor dit niveau.</p>`; app.querySelector("#back").onclick=back; return; }
   const G={back,r:0,q:0,jokers:2,points:0,left:PSW_R[0].t,qs:pick.map(e=>{ const items=e.build(); let ans; if(e.kind==="y") ans=[...items].sort((a,b)=>a.y-b.y).map(x=>x.a); else ans=shuffle(items.map(x=>x.a));
-    return {kind:e.kind,theme:e.theme,hint:e.hint,items:shuffle(items),ans}; })};
+    return {kind:e.kind,theme:e.theme,hint:e.hint,items:shuffle(items),ans,stars:new Set(items.filter(x=>x.s).map(x=>x.a))}; })};
   window._pswG=G; pswCss(); pswIntro(G);
 }
 function pswMapSvg(m){
@@ -11531,7 +11533,7 @@ function pswQuestion(G){
     <h2 class="pswtheme">${otEsc(Q.theme)}</h2>
     ${Q.hint&&!done?`<p class="pswhint"><strong>${otEsc(Q.hint)}</strong></p>`:""}
     ${done?`<div class="pswcard"><div class="sub">Alle 9 antwoorden gegeven</div><p>Je kunt nog antwoorden aanpassen: klik op een gebruikt (doorgestreept) antwoord om het vrij te maken en kies daarna een ander antwoord. Klaar? Klik dan op Stop de tijd.</p></div>`:`<div class="pswcard" data-cur="${cur}"><div class="sub">${items[cur].lab||(items[cur].m?"Kaart":"Omschrijving")} ${n} van 9</div>${items[cur].m?pswMapSvg(items[cur].m)+(items[cur].h?`<p class="pswmh"><strong>Hint:</strong> ${otEsc(items[cur].h)}</p>`:""):`<p>${otEsc(items[cur].d)}</p>`}</div>`}
-    <div class="pswgrid" role="group" aria-label="Antwoorden">${ans.map((a,j)=>`<button class="pswans${usedBy[j]>=0?" used":""}" data-j="${j}" title="${usedBy[j]>=0?"Gebruikt. Klik om vrij te maken":""}">${otEsc(a)}</button>`).join("")}</div>
+    <div class="pswgrid" role="group" aria-label="Antwoorden">${ans.map((a,j)=>`<button class="pswans${usedBy[j]>=0?" used":""}" data-j="${j}" title="${usedBy[j]>=0?"Gebruikt. Klik om vrij te maken":""}">${otEsc(a)}${pswSt(Q,a)}</button>`).join("")}</div>${pswNote(Q)}
     <div class="pswact">${queue.length>1?`<button class="btn ghost" id="ppas">Pas</button>`:""}<button class="btn" id="pstop">Stop de tijd</button></div>`;
     app.querySelector("#back").onclick=()=>{ clearInterval(iv); G.back(); };
     app.querySelectorAll(".pswans").forEach(b=>b.onclick=()=>{ const j=+b.dataset.j, u=asg.indexOf(j);
@@ -11545,7 +11547,7 @@ function pswQuestion(G){
     ${pswHud(G,pswT(G.left))}
     <h2 class="pswtheme">${otEsc(Q.theme)}</h2>
     ${Q.hint?`<p class="pswhint"><strong>${otEsc(Q.hint)}</strong></p>`:""}
-    <div class="pswgrid ro" aria-label="Antwoorden van deze vraag">${ans.map(a=>`<div class="pswans">${otEsc(a)}</div>`).join("")}</div>
+    <div class="pswgrid ro" aria-label="Antwoorden van deze vraag">${ans.map(a=>`<div class="pswans">${otEsc(a)}${pswSt(Q,a)}</div>`).join("")}</div>${pswNote(Q)}
     <div class="pswact"><button class="btn" id="pvgo">Start de vraag</button></div>`;
     app.querySelector("#back").onclick=G.back;
     app.querySelector("#pvgo").onclick=()=>{ t0=performance.now(); left0=G.left; iv=setInterval(tick,200); draw(); window.scrollTo(0,0); };
@@ -11560,7 +11562,7 @@ function pswEval(G,Q,ok,asg){
     ${pswHud(G,pswT(G.left))}
     <h2 class="pswtheme">${otEsc(Q.theme)}</h2>
     <p class="lead">Je hebt <strong>${given} van 9</strong> antwoorden gegeven. Gegeven antwoorden zijn gekleurd.</p>
-    <div class="pswgrid ro" aria-label="Antwoorden die je hebt gegeven">${ans.map((a,j)=>`<div class="pswans ${asg.includes(j)?"given":"empty"}">${otEsc(a)}</div>`).join("")}</div>
+    <div class="pswgrid ro" aria-label="Antwoorden die je hebt gegeven">${ans.map((a,j)=>`<div class="pswans ${asg.includes(j)?"given":"empty"}">${otEsc(a)}${pswSt(Q,a)}</div>`).join("")}</div>
     <p class="note">Je ziet niet welke antwoorden goed zijn. Schat in hoeveel jokers je nodig hebt. Je hebt er ${R.need} goed nodig. Elke joker rekent één fout of leeg antwoord goed. Jokers die je te veel inzet, zijn weg. Elke joker kost ${PSW_JT} seconden van de tijd die je nog over hebt in deze ronde.</p>
     <div class="pswstep" role="group" aria-label="Aantal jokers"><button id="jm" aria-label="Minder jokers" ${n<=0?"disabled":""}>−</button><b>${n}</b><button id="jp" aria-label="Meer jokers" ${n>=maxJ?"disabled":""}>+</button><span class="sub">van ${G.jokers} ${G.jokers===1?"joker":"jokers"}${n?` · kost ${n*PSW_JT} s`:""}${maxJ<G.jokers?` · je hebt tijd voor ${maxJ}`:""}</span></div>
     <div class="pswact"><button class="btn" id="fin">Controleer met ${n} ${n===1?"joker":"jokers"}${n?` (−${n*PSW_JT} s)`:""}</button></div>`;
