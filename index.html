@@ -7471,7 +7471,7 @@ function exCv(q,st){
   const kaInfo=q.ka.length?`<p class="kas" style="margin-top:.8rem">Kenmerkende aspecten in dit correctievoorschrift: ${q.ka.map(n=>`KA ${n} (${esc(kaOf(n).t)})`).join("; ")}</p>`:"";
   const auto=st.auto?`<div class="autofb"><h3>Nagekeken door Claude: ${st.score??0} van ${q.cv.max} ${q.cv.max===1?"punt":"punten"}</h3>${st.auto.feedback?`<p>${esc(st.auto.feedback)}</p>`:""}${st.auto.tip?`<p><strong>Tip:</strong> ${esc(st.auto.tip)}</p>`:""}<p class="cvnote">Claude kan zich vergissen. Vergelijk je antwoord zelf met het correctievoorschrift hieronder en pas de vinkjes aan als je het er niet mee eens bent.</p></div>`:"";
   return `${auto}<details class="cv cvd" ${EXCV.open?"open":""}><summary><strong>Correctievoorschrift</strong> <span style="font-weight:400;color:var(--muted)">(maximaal ${q.cv.max} ${q.cv.max===1?"punt":"punten"})</span></summary>${rows}${kaInfo}
-    <div class="row" style="margin-top:1rem">${scored?`<p style="margin:0"><strong>Jouw score: <span id="sc">${st.score??0}</span> van ${q.cv.max}</strong> <span style="color:var(--muted)">(kies per onderdeel hoeveel punten je antwoord verdient)</span></p>`
+    <div class="row cvscore" style="margin-top:1rem">${scored?`<p style="margin:0"><strong>Jouw score: <span id="sc">${st.score??0}</span> van ${q.cv.max}</strong> <span style="color:var(--muted)">(kies per onderdeel hoeveel punten je antwoord verdient)</span></p>`
       :`<label><strong>Jouw score</strong> <select id="scsel" class="sel">${Array.from({length:q.cv.max+1},(_,i)=>`<option ${st.score===i?"selected":""}>${i}</option>`).join("")}</select> van ${q.cv.max}</label>`}</div></details>`;
 }
 function exMcHtml(q,st,shown){
@@ -8771,7 +8771,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209163144"; let last=0, shown=false;
+  const BUILD="20261209180311"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13507,7 +13507,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 (function(){
   const SS = window.speechSynthesis;
   if(!SS || typeof SpeechSynthesisUtterance === "undefined") return;
-  const SEL = ".hbo>div,.hbsimpel,.qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,#lnk article.dv,article.ovdv";
+  const SEL = ".hbo>div,.hbsimpel,.qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,details.cvd,.autofb,#lnk article.dv,article.ovdv";
   const KEY = "vl-aan", KEYT = "vl-tempo", KEYV = "vl-stem", KEYH = "vl-markeer";
   let aan = false, tempo = 1, hlAan = true;
   try{ aan = localStorage.getItem(KEY) === "1"; hlAan = localStorage.getItem(KEYH) !== "0";
@@ -13568,7 +13568,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode(n){
       if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
       const p = n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
-      if(p.closest(".vlb,.starnote,script,style,.hbtabs,.hblbl,.hbnote")) return NodeFilter.FILTER_REJECT;
+      if(p.closest(".vlb,.starnote,script,style,.hbtabs,.hblbl,.hbnote,.cvpts,.cvs,.cvwhy,.cvscore")) return NodeFilter.FILTER_REJECT;
       const hbx = p.closest(".hb"); if(hbx && el !== hbx && el.contains(hbx)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT; } });
     let n; while((n = w.nextNode())){ const v = n.nodeValue, re = /\S+/g; let m;
@@ -13654,7 +13654,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
       b.setAttribute("aria-label","Lees deze tekst voor"); b.title = "Lees voor";
       b.innerHTML = ICON;
       b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); lees(el, b); });
-      const kop = el.tagName === "ARTICLE" ? el.querySelector("h2,h3,h4") : null;
+      const kop = el.tagName === "ARTICLE" ? el.querySelector("h2,h3,h4") : el.tagName === "DETAILS" ? el.querySelector("summary") : null;
       if(kop) kop.appendChild(b); else el.appendChild(b); }); };
 
   /* eigen antwoord laten voorlezen: knopje onder elk antwoordvak */
