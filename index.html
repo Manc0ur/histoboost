@@ -4360,9 +4360,9 @@ function kaOverzicht(){
     return `<article class="dv ovdv" style="--c:${col(t.n)}">
       <h3>Tijdvak ${t.n}: ${esc(t.naam)} (${t.jaren})</h3>
       <h4 class="ovh">Kenmerkende aspecten</h4><ul class="ovul">${KA.filter(k=>k.tv===t.n&&kaOk(k)).map(k=>`<li><strong>${k.n}.</strong> ${esc(k.t)}</li>`).join("")}</ul>
-      ${B.length?`<h4 class="ovh">Begrippen</h4><dl class="ovdl">${B.map(b=>`<dt>${esc(b.a==="zuilen"?"De vijf zuilen van de islam":b.a.charAt(0).toUpperCase()+b.a.slice(1))}${verplicht(b.a)?" "+starHtml():""}</dt><dd>${esc(b.q)}</dd>`).join("")}</dl>`:""}
-      ${P.length?`<h4 class="ovh">Personen</h4><ul class="ovul">${P.map(p=>`<li>${pHtml(p)}${verplicht(p.n)?" "+starHtml():""}</li>`).join("")}</ul>`:""}
-      ${E.length?`<h4 class="ovh">Gebeurtenissen</h4><ol class="ovtl">${E.map(e=>{ const u=(e.u||(TLX[e.j]||[])[0]||"").trim(); return `<li><span class="yc">${fmtY(e.j)}</span><span><strong>${esc(e.t)}</strong>${verplicht(e.t)?" "+starHtml():""}${u?`<span class="ovu"> ${esc(u)}</span>`:""}</span></li>`; }).join("")}</ol>`:""}
+      ${B.length?`<div class="ovsec"><h4 class="ovh">Begrippen</h4><dl class="ovdl">${B.map(b=>`<dt>${esc(b.a==="zuilen"?"De vijf zuilen van de islam":b.a.charAt(0).toUpperCase()+b.a.slice(1))}${verplicht(b.a)?" "+starHtml():""}</dt><dd>${esc(b.q)}</dd>`).join("")}</dl></div>`:""}
+      ${P.length?`<div class="ovsec"><h4 class="ovh">Personen</h4><ul class="ovul">${P.map(p=>`<li>${pHtml(p)}${verplicht(p.n)?" "+starHtml():""}</li>`).join("")}</ul></div>`:""}
+      ${E.length?`<div class="ovsec"><h4 class="ovh">Gebeurtenissen</h4><ol class="ovtl">${E.map(e=>{ const u=(e.u||(TLX[e.j]||[])[0]||"").trim(); return `<li><span class="yc">${fmtY(e.j)}</span><span><strong>${esc(e.t)}</strong>${verplicht(e.t)?" "+starHtml():""}${u?`<span class="ovu"> ${esc(u)}</span>`:""}</span></li>`; }).join("")}</ol></div>`:""}
     </article>`; }).join("");
   app.innerHTML=`<div class="lnk tll" id="ovp"><button class="back" id="back">‹ Terug naar oefeningen</button>
   <h2>Stofoverzicht</h2>
@@ -4384,9 +4384,9 @@ function leesOverzicht(){
     const grp=H.parts&&(i===0||dvs[i-1].src!==d.src)?`<p class="dvgrp">${esc(d.srcT||"")}</p>`:"";
     return grp+`<article class="dv ovdv" style="--c:${col(d.c)}">
       <h3>${d.nr}. ${esc(d.vraag)} (${d.periode})</h3>
-      ${B.length?`<h4 class="ovh">Begrippen</h4><dl class="ovdl">${B.map(b=>`<dt>${esc(b.b)}${verplicht(b.b)?" "+starHtml():""}</dt><dd>${esc(b.d)}</dd>`).join("")}</dl>`:""}
-      ${P.length?`<h4 class="ovh">Personen</h4><ul class="ovul">${P.map(p=>`<li>${pHtml(p)}${verplicht(p.n)?" "+starHtml():""}</li>`).join("")}</ul>`:""}
-      ${E.length?`<h4 class="ovh">Gebeurtenissen</h4><ol class="ovtl">${E.map(e=>{ const u=(e.l?e.u||"":((X[e.j]||[])[0]||"")).trim(); return `<li><span class="yc${e.l?" ycp":""}">${e.l?esc(e.l):fmtY(e.j)}</span><span><strong>${esc(e.t)}</strong>${(e.l||verplicht(e.t))?" "+starHtml():""}${u?`<span class="ovu"> ${esc(u)}</span>`:""}</span></li>`; }).join("")}</ol>`:""}
+      ${B.length?`<div class="ovsec"><h4 class="ovh">Begrippen</h4><dl class="ovdl">${B.map(b=>`<dt>${esc(b.b)}${verplicht(b.b)?" "+starHtml():""}</dt><dd>${esc(b.d)}</dd>`).join("")}</dl></div>`:""}
+      ${P.length?`<div class="ovsec"><h4 class="ovh">Personen</h4><ul class="ovul">${P.map(p=>`<li>${pHtml(p)}${verplicht(p.n)?" "+starHtml():""}</li>`).join("")}</ul></div>`:""}
+      ${E.length?`<div class="ovsec"><h4 class="ovh">Gebeurtenissen</h4><ol class="ovtl">${E.map(e=>{ const u=(e.l?e.u||"":((X[e.j]||[])[0]||"")).trim(); return `<li><span class="yc${e.l?" ycp":""}">${e.l?esc(e.l):fmtY(e.j)}</span><span><strong>${esc(e.t)}</strong>${(e.l||verplicht(e.t))?" "+starHtml():""}${u?`<span class="ovu"> ${esc(u)}</span>`:""}</span></li>`; }).join("")}</ol></div>`:""}
     </article>`; }).join("");
   app.innerHTML=`<div class="lnk tll" id="ovp"><button class="back" id="back">‹ Terug naar oefeningen</button>
   <h2>${H.parts?"De examenstof van je onderwerpen":esc(H.titel)}</h2>
@@ -8771,7 +8771,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209181044"; let last=0, shown=false;
+  const BUILD="20261209191822"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13507,7 +13507,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 (function(){
   const SS = window.speechSynthesis;
   if(!SS || typeof SpeechSynthesisUtterance === "undefined") return;
-  const SEL = ".hbo>div,.hbsimpel,.qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,.fccard,.flash,.obdoelen,#pfb .note,#tll article.dv,details.cvd,.autofb,.sudmodel,#sex>.note,.gewfb,.otmodel,.hints .hintline,.exdoeblk,#lnk article.dv,article.ovdv";
+  const SEL = ".hbo>div,.hbsimpel,.qctx,.ask,.q,.kbron,.blq,.gktext,.bron,.bimgtxt,.feedback,.qhint,.exctx,.exq,.fccard,.flash,.ovsec,.pswcard,.obdoelen,#pfb .note,#tll article.dv,details.cvd,.autofb,.sudmodel,#sex>.note,.gewfb,.otmodel,.hints .hintline,.exdoeblk,#lnk article.dv,article.ovdv";
   const KEY = "vl-aan", KEYT = "vl-tempo", KEYV = "vl-stem", KEYH = "vl-markeer";
   let aan = false, tempo = 1, hlAan = true;
   try{ aan = localStorage.getItem(KEY) === "1"; hlAan = localStorage.getItem(KEYH) !== "0";
@@ -13568,7 +13568,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode(n){
       if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
       const p = n.parentElement; if(!p) return NodeFilter.FILTER_REJECT;
-      if(p.closest(".vlb,.starnote,script,style,.hbtabs,.hblbl,.hbnote,.cvpts,.cvs,.cvwhy,.cvscore,.dolinks,.fchint,.flash .hint,.fccard .qtag")) return NodeFilter.FILTER_REJECT;
+      if(p.closest(".vlb,.starnote,script,style,.hbtabs,.hblbl,.hbnote,.cvpts,.cvs,.cvwhy,.cvscore,.dolinks,.fchint,.flash .hint,.fccard .qtag,.star,.pswcard .sub,.pswcard svg")) return NodeFilter.FILTER_REJECT;
       const odx = p.closest(".obdoelen"); if(odx && el !== odx && el.contains(odx)) return NodeFilter.FILTER_REJECT;
       const hbx = p.closest(".hb"); if(hbx && el !== hbx && el.contains(hbx)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT; } });
@@ -13634,7 +13634,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
       try{ if(SS.paused && !pauze) SS.resume(); }catch(e){} }, 5000); };
 
   const lees = (el, btn) => { const zelfde = bezig === el; stop(); if(zelfde) return;
-    const woorden = woordenVan(el); if(woorden.length < (el.matches(".fccard,.flash") ? 1 : 6)) return;
+    const woorden = woordenVan(el); if(woorden.length < (el.matches(".fccard,.flash,.ovsec,.pswcard") ? 1 : 6)) return;
     el.classList.add("vlspeak"); if(btn) btn.setAttribute("aria-pressed","true");
     spreek(maakDelen(woorden), woorden, el); };
 
@@ -13647,9 +13647,10 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
   const plaatsKnoppen = () => { if(!aan) return;
     document.querySelectorAll(SEL).forEach(el=>{ if(el.dataset.vl) return;
       if(el.closest(".vlb")) return;
-      const kaart = el.matches(".fccard,.flash");
-      const t = (el.innerText || el.textContent || "").trim(); if(!kaart && t.length < 40) return;
+      const kaart = el.matches(".fccard,.flash"), sec = el.matches(".ovsec,.pswcard");
+      const t = (el.innerText || el.textContent || "").trim(); if(!kaart && !sec && t.length < 40) return;
       if(el.querySelector(".hb") && woordenVan(el).length < 6) return;
+      if(el.classList.contains("pswcard") && !woordenVan(el).length) return;
       el.dataset.vl = "1";
       const b = document.createElement("button");
       b.type = "button"; b.className = "vlb"; b.setAttribute("aria-pressed","false");
@@ -13658,7 +13659,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
       b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); lees(el, b); });
       if(kaart){ b.className = "vlb vlans"; b.setAttribute("aria-label","Lees de kaart voor"); b.title = "Lees de kaart voor";
         b.innerHTML = ICON + "<span>Lees kaart voor</span>"; el.insertAdjacentElement("afterend", b); return; }
-      const kop = el.tagName === "ARTICLE" ? el.querySelector("h2,h3,h4") : el.tagName === "DETAILS" ? el.querySelector("summary") : null;
+      const kop = el.tagName === "ARTICLE" ? el.querySelector("h2,h3,h4") : el.tagName === "DETAILS" ? el.querySelector("summary") : sec ? (el.querySelector("h4") || el.querySelector(".sub")) : null;
       if(kop) kop.appendChild(b); else el.appendChild(b); }); };
 
   /* eigen antwoord laten voorlezen: knopje onder elk antwoordvak */
