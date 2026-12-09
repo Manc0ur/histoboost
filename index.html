@@ -8812,7 +8812,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209234521"; let last=0, shown=false;
+  const BUILD="20261209235753"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10501,12 +10501,17 @@ function rgGat(t){ const P=parseGk(t.tekst); if(P.gaps.length<2) return null;
   if(!W.length) return null; const W3=W.filter(w=>w.n===3), L=W3.length?W3:W, w=L[Math.floor(Math.random()*L.length)];
   const ids=[...w.s.matchAll(/\u0001(\d+)\u0002/g)].map(m=>+m[1]), ans=ids.map(i=>P.gaps[i].a);
   if(new Set(ans.map(dNorm)).size<ans.length) return null;
-  const allA=[...new Set(P.gaps.map(g=>g.a))], an=new Set(ans.map(dNorm));
-  let ex=null; for(const i of ids){ const g=Object.assign({},P.gaps[i]); const d=gkDist(g,allA,(g.d||[]).filter(x=>x!==g.a),w.s.replace(/\u0001\d+\u0002/g," "),gkNear(t)).find(x=>!an.has(dNorm(x))&&!(" "+dNorm(w.s.replace(/\u0001\d+\u0002/g," | "))+" ").includes(" "+dNorm(x)+" ")); if(d){ ex=d; break; } }
-  if(!ex) return null;
+  const allA=[...new Set(P.gaps.map(g=>g.a))], an=new Set(ans.map(dNorm)), sentN=" "+dNorm(w.s.replace(/\u0001\d+\u0002/g," | "))+" ";
+  /* elke open plek heeft zijn eigen keuzelijst: het goede woord, drie afleiders bij precies die plek en één of twee goede woorden van andere open plekken */
+  const gopts=[];
+  for(let k=0;k<ids.length;k++){ const g=Object.assign({},P.gaps[ids[k]]);
+    let ds=gkDist(g,allA,(g.d||[]).filter(x=>x!==g.a),w.s.replace(/\u0001\d+\u0002/g," "),gkNear(t)).filter(x=>{ const n=dNorm(x); return !an.has(n)&&!sentN.includes(" "+n+" ")&&![...an].some(y=>y.includes(n)||n.includes(y)); });
+    if(ds.length<2) return null;
+    const oth=ans.filter((_,m)=>m!==k);
+    gopts.push(shuffle([...new Set([ans[k],...ds.slice(0,3),...oth])])); }
   const parts=[]; let last=0; const re=/\u0001(\d+)\u0002/g; let m, k=0; while((m=re.exec(w.s))){ parts.push(w.s.slice(last,m.index)); parts.push({g:k++}); last=re.lastIndex; } parts.push(w.s.slice(last));
   const full=parts.map(p=>typeof p==="string"?esc(p):`<strong>${esc(ans[p.g])}</strong>`).join("");
-  return {t:"gat",keys:ans.map(a=>"gk:"+a),ask:"Welke woorden horen op de open plekken? Er is één woord te veel.",parts,gaps:ans,bank:shuffle([...ans,ex]),uitleg:full,hint:""}; }
+  return {t:"gat",keys:ans.map(a=>"gk:"+a),ask:"Kies bij elke open plek het goede woord.",parts,gaps:ans,gopts,uitleg:full,hint:""}; }
 /* één vraag van soort t bij deelvraag d; U bevat wat al in het grid zit */
 function rgGen(H,t,d,U){
   const in1=x=>x.dv===d, cc=x=>x.c||(H.dv[x.dv-1]||{}).c, BX=H.bext||BEXT, X=e=>(H.tlx||TLX)[e.j], free=k=>!U.has(k), rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -10542,8 +10547,9 @@ function rgChr(H,U){ const sel=new Set(rgSel(H)), out=[];
   for(const e of shuffle(H.tijdlijn.filter(x=>sel.has(x.dv)))){ const t=onePart(e.t); if(U.has(e.t)||out.some(p=>ntClash(p,e)||Math.abs(p.j-e.j)<1)) continue; out.push({t,j:e.j,k:e.t}); if(out.length===5) break; }
   if(out.length<4) return null; out.forEach(e=>U.add(e.k));
   const evs=shuffle(out), order=[...evs.keys()].sort((a,b)=>evs[a].j-evs[b].j);
-  return {t:"chr",keys:out.map(e=>e.k),ask:`Zet de ${evs.length} gebeurtenissen in de goede volgorde, van eerder naar later.`,evs,order,uitleg:order.map(i=>`${esc(evs[i].t)} (${fmtY(evs[i].j)})`).join(" → ")}; }
-function rgLen(c){ const L=x=>String(x||"").length; if(c.t==="gat") return c.parts.reduce((a,p)=>a+(typeof p==="string"?L(p):12),0)+c.bank.reduce((a,w)=>a+L(w)+4,0);
+  let init=shuffle([...evs.keys()]); while(init.every((v,k)=>v===order[k])) init=shuffle(init);
+  return {t:"chr",init,keys:out.map(e=>e.k),ask:`Zet de ${evs.length} gebeurtenissen in de goede volgorde, van eerder naar later.`,evs,order,uitleg:order.map(i=>`${esc(evs[i].t)} (${fmtY(evs[i].j)})`).join(" → ")}; }
+function rgLen(c){ const L=x=>String(x||"").length; if(c.t==="gat") return c.parts.reduce((a,p)=>a+(typeof p==="string"?L(p):12),0)+c.gopts.reduce((a,o)=>a+o.reduce((b,w)=>b+L(w)+4,0),0);
   if(c.t==="kop") return c.items.reduce((a,it)=>a+L(it.d)+6,0)+c.bank.reduce((a,w)=>a+L(w)+4,0); if(c.t==="chr") return 0; return L(c.q)+(c.t==="jo"?0:c.opts.reduce((a,o)=>a+L(o.label)+4,0)); }
 function rgBuild(H,n){
   const maxL={2:9999,3:520,4:380,5:270}[n]||9999;
@@ -10566,7 +10572,7 @@ function rgCheck(c,a){
   if(c.t==="kop"){ const p=c.items.map((it,i)=>a&&a[i]!=null&&c.bank[a[i]]===it.b); return {ok:p.every(Boolean),parts:p}; }
   if(c.t==="chr"){ const p=c.order.map((ix,i)=>a&&a[i]===ix); return {ok:p.every(Boolean),parts:p}; }
   return {ok:false,parts:null}; }
-function rgDone(c,a){ if(a==null) return false; if(c.t==="mc"||c.t==="jo") return true; if(c.t==="gat") return c.gaps.every((_,i)=>a[i]!=null&&a[i]!==""); if(c.t==="kop") return c.items.every((_,i)=>a[i]!=null); if(c.t==="chr") return a.length===c.evs.length; return false; }
+function rgDone(c,a){ if(a==null) return false; if(c.t==="mc"||c.t==="jo") return true; if(c.t==="gat") return Array.isArray(a)&&c.gaps.every((_,i)=>a[i]!=null&&a[i]!==""); if(c.t==="kop") return c.items.every((_,i)=>a[i]!=null); if(c.t==="chr") return Array.isArray(a)&&a.length===c.evs.length; return false; }
 function rgPrev(c){ const cut=s=>{ s=rgTxt(s); return s.length>70?s.slice(0,68).replace(/\s+\S*$/,"")+"…":s; };
   if(c.t==="kop") return c.items.length+" begrippen bij hun omschrijving";
   if(c.t==="chr") return c.evs.length+" gebeurtenissen op volgorde";
@@ -10638,9 +10644,9 @@ function rgStart(prev){ rgCss(); const H=S.hc;
     const body=()=>{ const lock=x.s==="good", P=shown&&shown.parts, dis=lock?"disabled":"";
       let h=`<div class="rghd"><span class="t">Vraag ${i+1} · ${esc(RG_T[c.ty])}</span><button class="rgx" id="rgx" aria-label="Sluiten">×</button></div><div class="qcard"><p class="ask">${esc(c.ask)}</p>`;
       if(c.t==="mc"||c.t==="jo"){ h+=`${c.q?`<p class="q">${esc(c.q)}</p>`:""}<div class="opts ${c.t==="jo"?"g2":""}">${c.opts.map(o=>{ const sel=a!=null&&String(a)===o.id, cls=lock&&c.right.includes(o.id)?"correct":(shown&&sel?(shown.ok?"correct":"wrong"):(sel?"sel":"")); return `<button class="opt rgopt ${cls}" data-a="${esc(o.id)}" ${dis||((direct&&x.wr&&x.wr.includes(o.id))?"disabled":"")} aria-pressed="${sel}">${esc(o.label)}</button>`; }).join("")}</div>`; }
-      if(c.t==="gat"){ let k=0; h+=`<p class="rggat">${c.parts.map(p=>{ if(typeof p==="string") return esc(p); const g=p.g, v=a&&a[g]!=null?a[g]:"", cl=lock?"ok":(P?(P[g]?"ok":"no"):""); return `<select data-g="${g}" class="${cl}" ${dis} aria-label="Open plek ${g+1}"><option value="">…</option>${c.bank.map(w=>`<option ${w===v?"selected":""}>${esc(w)}</option>`).join("")}</select>`; }).join("")}</p><div class="rgbank" aria-label="Woorden">${c.bank.map(w=>`<span>${esc(w)}</span>`).join("")}</div>`; }
+      if(c.t==="gat"){ let k=0; h+=`<p class="rggat">${c.parts.map(p=>{ if(typeof p==="string") return esc(p); const g=p.g, v=a&&a[g]!=null?a[g]:"", cl=lock?"ok":(P?(P[g]?"ok":"no"):""); return `<select data-g="${g}" class="${cl}" ${dis} aria-label="Open plek ${g+1}"><option value="">…</option>${c.gopts[g].map(w=>`<option ${w===v?"selected":""}>${esc(w)}</option>`).join("")}</select>`; }).join("")}</p>`; }
       if(c.t==="kop"){ h+=`<div class="rgbl">${c.bank.map((w,j)=>`<div>${RG_ABC[j]}. ${esc(w)}</div>`).join("")}</div><div class="rgkop">${c.items.map((it,r)=>{ const cl=lock?"ok":(P?(P[r]?"ok":"no"):""); return `<div class="rgkr ${cl}"><span>${r+1}. ${esc(it.d)}</span><span class="rgl" role="group" aria-label="Letter bij omschrijving ${r+1}">${c.bank.map((_,j)=>`<button data-r="${r}" data-l="${j}" aria-pressed="${a&&a[r]===j}" ${dis}>${RG_ABC[j]}</button>`).join("")}</span></div>`; }).join("")}</div>`; }
-      if(c.t==="chr"){ const A=a||[]; h+=`<p class="note" style="margin:.4rem 0 0">Tik de gebeurtenissen aan in de goede volgorde. Tik nog eens om een gebeurtenis terug te zetten.</p><div class="rgchr">${c.evs.map((e,j)=>{ const pos=A.indexOf(j), cl=lock?"ok":(P&&pos>=0?(P[pos]?"ok":"no"):""); return `<button class="rgev ${pos>=0?"on":""} ${cl}" data-e="${j}" ${dis}><span class="pos">${pos>=0?pos+1:""}</span><span>${esc(e.t)}</span></button>`; }).join("")}</div>`; }
+      if(c.t==="chr"){ const A=a||c.init; h+=`<p class="note" style="margin:.4rem 0 0">Sleep de gebeurtenissen naar de goede volgorde: bovenaan de eerste, onderaan de laatste. Je kunt ook een gebeurtenis aantikken en de pijltjes omhoog of omlaag gebruiken.</p><ol class="order ${lock?"locked":""} rgol" style="list-style:none;padding:0;margin:.8rem 0 0">${A.map((j,k)=>{ const cl=lock?"correct":(P?(P[k]?"correct":"wrong"):""); return `<li class="orow ${cl}" data-id="${j}" tabindex="0" aria-label="${esc(c.evs[j].t)}, plek ${k+1}"><span class="pos">${k+1}</span><span class="txt">${esc(c.evs[j].t)}</span>${lock?"":`<span class="grip" aria-hidden="true">⠿</span>`}</li>`; }).join("")}</ol>`; }
       h+=`</div><div id="rgfb"></div><div class="row" style="margin-top:.8rem;gap:.5rem;flex-wrap:wrap">${!lock&&direct&&c.t!=="mc"&&c.t!=="jo"?`<button class="btn" id="rgok" ${rgDone(c,a)?"":"disabled"}>Controleer</button>`:""}<button class="btn ${!lock&&direct&&c.t!=="mc"&&c.t!=="jo"?"ghost":""}" id="rgback">Terug naar het grid</button></div>`;
       return h; };
     const fbGood=()=>`<div class="feedback good" role="status"><p><strong>Goed!</strong> ${c.uitleg}</p>${c.extra?`<p>${esc(c.extra)}</p>`:""}</div>`;
@@ -10657,7 +10663,7 @@ function rgStart(prev){ rgCss(); const H=S.hc;
       ov.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ a=b.dataset.a; shown=null; if(direct) after(); else { ov.querySelectorAll("[data-a]").forEach(z=>{ const s=z===b; z.classList.toggle("sel",s); z.classList.remove("correct","wrong"); z.setAttribute("aria-pressed",s); }); ov.querySelector("#rgfb").innerHTML=""; } });
       ov.querySelectorAll("select[data-g]").forEach(s=>s.onchange=()=>{ a=Array.isArray(a)?a:c.gaps.map(()=>null); a[+s.dataset.g]=s.value||null; s.className=""; upd(); });
       ov.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ a=Array.isArray(a)?a:c.items.map(()=>null); const r=+b.dataset.r, l=+b.dataset.l; a[r]=a[r]===l?null:l; ov.querySelectorAll(`[data-r="${r}"]`).forEach(z=>z.setAttribute("aria-pressed",a[r]===+z.dataset.l)); b.closest(".rgkr").classList.remove("ok","no"); upd(); });
-      ov.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{ a=Array.isArray(a)?a:[]; const j=+b.dataset.e, p=a.indexOf(j); if(p>=0) a.splice(p,1); else a.push(j); shown=null; render(""); }); };
+      const ol=ov.querySelector(".rgol"); if(ol&&x.s!=="good") makeSortable(ol,ids=>{ a=ids.map(Number); shown=null; ol.querySelectorAll("li").forEach((li,k)=>{ li.querySelector(".pos").textContent=k+1; li.classList.remove("correct","wrong"); }); ov.querySelector("#rgfb").innerHTML=""; upd(); }); };
     document.addEventListener("keydown",esck);
     document.body.appendChild(ov); render(); const f=ov.querySelector(".opt:not([disabled]),select,[data-r],[data-e],#rgback"); if(f) f.focus(); }
   draw(); window.scrollTo(0,0); }
@@ -10668,7 +10674,7 @@ async function rgWord(H,G){
   const P=(t,o)=>wP(t,Object.assign({after:30},o||{})), R=(t,o)=>wRun(t,o);
   const qCell=(c,i)=>{ let b=P(R((i+1)+".  ",{b:1})+R(c.ask,{i:1,c:"333333"}),{after:40});
     if(c.t==="mc"||c.t==="jo"){ if(c.q) b+=P(R(c.q,{b:c.t!=="jo"})); b+=c.t==="jo"?P("juist  /  onjuist",{before:40}):c.opts.map((o,j)=>P(R(RG_ABC[j]+"  ",{b:1})+R(o.label),{ind:200,after:20})).join(""); }
-    if(c.t==="gat"){ b+=P(c.parts.map(p=>typeof p==="string"?R(p):R(" ("+(p.g+1)+") ________ ",{b:1})).join(""))+P(R("Kies uit: ",{b:1})+R(c.bank.join("  –  "))); }
+    if(c.t==="gat"){ b+=P(c.parts.map(p=>typeof p==="string"?R(p):R(" ("+(p.g+1)+") ________ ",{b:1})).join(""))+c.gopts.map((o,g)=>P(R("("+(g+1)+") ",{b:1})+R(o.join("  /  ")),{ind:200,after:20})).join(""); }
     if(c.t==="kop"){ b+=P(c.bank.map((w,j)=>R(RG_ABC[j]+". ",{b:1})+R(w+"   ")).join(""))+c.items.map((it,r)=>P(R((r+1)+". ",{b:1})+R(it.d)+R("   ___",{b:1}),{after:30})).join(""); }
     if(c.t==="chr"){ b+=c.evs.map((e,j)=>P(R(RG_ABC[j]+"  ",{b:1})+R(e.t),{ind:200,after:20})).join("")+P(c.evs.map(()=>"___").join("  →  "),{before:60}); }
     return b; };
