@@ -8776,7 +8776,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261209203846"; let last=0, shown=false;
+  const BUILD="20261209205234"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10285,7 +10285,8 @@ button.fvslot{cursor:pointer}
 .fvmsg{min-height:1.6rem;font-weight:700;margin:.5rem 0}
 .fvmodel{margin:.6rem 0;padding:.6rem .75rem;border-radius:12px;border:2px solid var(--line)}
 .fvmodel .fvl{margin:.25rem 0;font-size:.9rem}.fvmodel .fvl b{font-size:.7rem;letter-spacing:.03em;text-transform:uppercase;opacity:.7;display:block}
-.fvbtns{gap:1rem;margin-top:1.2rem}.fvbtns .btn{min-height:3rem;padding-left:1.1rem;padding-right:1.1rem}`;
+.fvbtns{gap:1rem;margin-top:1.2rem}
+@media(min-width:700px){.fvpool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem .8rem;align-items:start;margin-top:.6rem}.fvcol h4{margin:.4rem 0 .3rem;min-height:2.2em;display:flex;align-items:flex-end}.fvchip{font-size:.86rem;padding:.45rem .55rem;margin:.35rem 0}.fvcol .note{font-size:.82rem;padding:.5rem .6rem}}.fvbtns .btn{min-height:3rem;padding-left:1.1rem;padding-right:1.1rem}`;
   document.head.appendChild(s); }
 function fiveStart(prev){
   fiveCss(); const L=fiveSets(); if(!L.length){ kaBackMenu(); return; }
@@ -10313,7 +10314,7 @@ function fiveStart(prev){
           :`<button class="fvslot ${cls}" data-s="${i}" aria-label="${esc(D.types[t])}: ${esc(txt(c))}. Tik om terug te zetten."><span class="fvt">${esc(D.types[t])}</span>${esc(txt(c))}${st.chk[st.act]?`<span class="fvt" style="margin:.2rem 0 0">${cls==="ok"?"Goed":"Hoort niet bij deze set"}</span>`:""}</button>`; }).join("")}</div>
       <p class="fvmsg" role="status">${st.chk[st.act]?(okN(st.act)===NT-1?"Deze set klopt helemaal.":`${okN(st.act)} van ${NT-1} kaartjes in deze set staan goed. Het rode ${NT-1-okN(st.act)===1?"kaartje hoort":"zijn kaartjes die horen"} niet bij ${NT-1-okN(st.act)===1?"deze set":"deze set"}. Tik erop om het terug te zetten.`):(full?"Alle vakken zijn gevuld. Kijk deze set na.":"")}</p>
       <div class="row fvbtns"><button class="btn" id="chk"${full?"":" disabled"}>Controleer deze set</button><button class="btn ghost" id="clr">Opnieuw beginnen</button></div>
-      <div class="fvpool">${[1,2,3,4].map(t=>{ const L2=st.pool.filter(c=>c%5===t); return `<h4>${esc(D.types[t])}${L2.length?` (${L2.length})`:""}</h4>${L2.length?L2.map(c=>`<button class="fvchip" data-c="${c}">${esc(txt(c))}</button>`).join(""):`<p class="note">Alle kaartjes van deze soort zijn geplaatst.</p>`}`; }).join("")}</div>
+      <div class="fvpool">${[1,2,3,4].map(t=>{ const L2=st.pool.filter(c=>c%5===t); return `<div class="fvcol"><h4>${esc(D.types[t])}${L2.length?` (${L2.length})`:""}</h4>${L2.length?L2.map(c=>`<button class="fvchip" data-c="${c}">${esc(txt(c))}</button>`).join(""):`<p class="note">Alle kaartjes van deze soort zijn geplaatst.</p>`}</div>`; }).join("")}</div>
       <div class="row fvbtns"><button class="btn ghost" id="giveup">Toon de oplossing</button></div>`;
     }
     app.innerHTML=h;
