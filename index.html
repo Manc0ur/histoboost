@@ -2958,7 +2958,9 @@ function pickRound(key,items,idOf,n=10,lit){
   saveSt(key,st);
   return shuffle(picked).map(id=>byId.get(id));
 }
-function record(key,id,good,label){ try{ KL.add(key,id,good?1:0,1,label); }catch(e){} const st=loadSt(key); id=String(id); st.wrong=st.wrong.filter(x=>x!==id); if(!good) st.wrong.push(id); saveSt(key,st); }
+function record(key,id,good,label,ans){ try{ KL.add(key,id,good?1:0,1,label,good?null:ans); }catch(e){} const st=loadSt(key); id=String(id); st.wrong=st.wrong.filter(x=>x!==id); if(!good) st.wrong.push(id); saveSt(key,st); }
+/* het gegeven (foute) antwoord in tekst, voor het overzicht van de docent */
+function gegeven(q,ids){ try{ return [].concat(ids).map(a=>{ if(a==null||a===""||a==="__tijd") return ""; const o=((q&&q.opts)||[]).find(x=>String(x.id)===String(a)); return KL.strip(o?(o.label||o.html||o.id):a); }).filter(Boolean).join(" + "); }catch(e){ return ""; } }
 function statusLine(key,ids){
   const st=loadSt(key), set=new Set(ids.map(String));
   const seen=st.seen.filter(id=>set.has(id)).length, wr=st.wrong.filter(id=>set.has(id)).length;
@@ -3077,7 +3079,7 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     if(good) score++; else wrong.push(q);
     if(teams&&good) TM[turn()]++;
     if(sd&&LV&&!good){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } if(sd&&!LV) sdMark(good);
-    if(key) record(key,q.id,good,KL.qLab(q));
+    if(key) record(key,q.id,good,KL.qLab(q),gegeven(q,sel));
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; b.classList.remove("sel"); const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(sel.includes(v)) b.classList.add("wrong");});
     const head=teams?(good?`Goed! Een punt voor ${esc(teams[turn()])}.${sd&&!LV&&sdNote?" "+sdNote:""}`:(sd?`${lostMsg()} De goede antwoorden zijn groen gemaakt.`:"Helaas, geen punt. De goede antwoorden zijn groen gemaakt.")):good?"Goed!":"Helaas. De goede antwoorden zijn groen gemaakt.";
     app.querySelector("#fb").innerHTML=`<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p></div>
@@ -3089,7 +3091,7 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     const q=qs[i], rights=[].concat(q.right).map(String), good = rights.includes(a);
     const btn=app.querySelector(`[data-a="${CSS.escape(a)}"]`);
     if(!good && !q.tried && q.opts.length>2 && !teams){
-      q.tried=true; btn.classList.add("wrong"); btn.disabled=true;
+      q.tried=true; q.wr=(q.wr||[]).concat(a); btn.classList.add("wrong"); btn.disabled=true;
       app.querySelector("#fb").innerHTML = `<div class="feedback badf" role="status"><p><strong>Niet goed.</strong> Probeer het nog een keer.</p>${q.hint?`<p><strong>Hint:</strong> ${esc(q.hint)}</p>`:""}</div>`;
       return;
     }
@@ -3097,7 +3099,7 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
     if(good&&first) score++; else wrong.push(q);
     if(teams&&good) TM[turn()]++;
     if(sd&&LV&&!good){ LV[cur]--; if(LV[cur]<=0){ alive[cur]=false; outAt[cur]=i+1; } } if(sd&&!LV) sdMark(good);
-    if(key) record(key,q.id,good&&first,KL.qLab(q));
+    if(key) record(key,q.id,good&&first,KL.qLab(q),gegeven(q,(q.wr&&q.wr.length)?q.wr[0]:(good?"":a)));
     app.querySelectorAll("[data-a]").forEach(b=>{b.disabled=true; const v=b.dataset.a; if(rights.includes(v)) b.classList.add("correct"); else if(v===a) b.classList.add("wrong");});
     const head = teams ? (good?`Goed! Een punt voor ${esc(teams[turn()])}.${sd&&!LV&&sdNote?" "+sdNote:""}`:(sd?`${lostMsg()} Het goede antwoord is groen gemaakt.`:"Helaas, geen punt. Het goede antwoord is groen gemaakt.")) : good ? (first?"Goed!":"Goed, in de tweede poging.") : "Helaas. Het goede antwoord is groen gemaakt.";
     app.querySelector("#fb").innerHTML = `<div class="feedback ${good?"good":"badf"}" role="status"><p><strong>${teams&&timedOut?"De tijd is om. ":""}${head}</strong> ${q.uitleg}</p>${q.extra?`<p>${esc(q.extra)}</p>`:""}</div>
@@ -4438,7 +4440,7 @@ function hcKoppelB(prev){
     </div>
     ${checked&&all?statusLine(key,pool.map(b=>b.b)):""}`;
     app.querySelector("#back").onclick=hcMenu;
-    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ round.forEach((b,i)=>record(key,b.b,isRight(i),(typeof BT==="function"?BT(b.b):"Begrip")+": "+b.b)); recorded=true; } draw(); };
+    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ round.forEach((b,i)=>record(key,b.b,isRight(i),(typeof BT==="function"?BT(b.b):"Begrip")+": "+b.b,place[i]===null?"niets neergelegd":KL.strip(chips[place[i]].t))); recorded=true; } draw(); };
     const f=app.querySelector("#fix"); if(f) f.onclick=()=>{ checked=false; round.forEach((b,i)=>{ if(!isRight(i)) place[i]=null; }); draw(); };
     const sh=app.querySelector("#show"); if(sh) sh.onclick=()=>{ round.forEach((b,i)=>{ place[i]=chips.findIndex(x=>x.of===i); }); shown=true; draw(); };
     const nw=app.querySelector("#new"); if(nw) nw.onclick=()=>hcKoppelB();
@@ -5480,7 +5482,7 @@ function tlEx({all,key,back,again,X,tv}){
     app.querySelector("#back").onclick=back;
     const c=app.querySelector("#check"); if(c) c.onclick=()=>{
       checked=true;
-      if(!recorded){ years.forEach(y=>{ let e=null; try{ e=evOf(place[y]); }catch(x){} record(key,place[y],place[y]===y,"Gebeurtenis: "+(e&&e.t?KL.strip(e.t):"")+" ("+place[y]+")"); }); recorded=true; }
+      if(!recorded){ years.forEach(y=>{ let e=null; try{ e=evOf(place[y]); }catch(x){} record(key,place[y],place[y]===y,"Gebeurtenis: "+(e&&e.t?KL.strip(e.t):"")+" ("+place[y]+")","neergelegd bij "+y); }); recorded=true; }
       draw();
     };
     const f=app.querySelector("#fix"); if(f) f.onclick=()=>{checked=false;draw();};
@@ -6202,7 +6204,7 @@ function gatenkaas({key,texts,back,title,prev}){
     ${checked?"":`<div class="bank" data-bank="1" aria-label="Woorden">${bank.map(i=>`<button class="wchip ${sel===i?"sel":""}" data-w="${i}">${esc(words[i])}</button>`).join("")||`<span class="gph">Alle gaten zijn gevuld. Sleep een woord hierheen om het terug te zetten.</span>`}</div>`}`;
 
     app.querySelector("#back").onclick=back;
-    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ record(key,T.titel,gaps.every((g,i)=>isRight(i)),"Tekst: "+KL.strip(T.titel)); recorded=true; } draw(); };
+    const c=app.querySelector("#check"); if(c) c.onclick=()=>{ checked=true; if(!recorded){ record(key,T.titel,gaps.every((g,i)=>isRight(i)),"Tekst: "+KL.strip(T.titel),gaps.map((g,i)=>isRight(i)?"":(place[i]===null?"leeg":KL.strip(words[place[i]]))+" in plaats van "+KL.strip(g.a)).filter(Boolean).join("; ")); recorded=true; } draw(); };
     const f=app.querySelector("#fix"); if(f) f.onclick=()=>{checked=false;draw();};
     const sh=app.querySelector("#show"); if(sh) sh.onclick=()=>{ gaps.forEach((g,i)=>{place[i]=words.indexOf(g.a);}); shown=true; draw(); };
     const nw=app.querySelector("#new"); if(nw) nw.onclick=()=>gatenkaas({key,texts,back,title,prev:T.titel});
@@ -8284,7 +8286,7 @@ function wieBenIk({pool,others,key,back,again,begr=[],begrAll=[]}){
     if(id===p.id){ const pts=NH+1-shown; total+=pts; results.push({p,pts}); record(key,p.id,shown<=2,"Persoon: "+KL.strip(typeof wnm==="function"?wnm(p):(p.n||p.id))); done=true; last={good:true,pts}; draw(); return; }
     wrong.add(id);
     if(shown<NH){ shown++; last=null; draw(); const fb=app.querySelector("#fb"); fb.innerHTML=`<div class="feedback badf" role="status"><p><strong>Dat ben ik niet.</strong> Je krijgt er een hint bij.</p></div>`; }
-    else { results.push({p,pts:0}); record(key,p.id,false,"Persoon: "+KL.strip(typeof wnm==="function"?wnm(p):(p.n||p.id))); done=true; last={good:false,pts:0}; draw(); }
+    else { results.push({p,pts:0}); record(key,p.id,false,"Persoon: "+KL.strip(typeof wnm==="function"?wnm(p):(p.n||p.id)),[...wrong].map(x=>{ const o=opts.find(y=>y.id===x); return KL.strip(o?(typeof wnm==="function"?wnm(o):(o.n||o.id)):x); }).filter(Boolean).join(", ")); done=true; last={good:false,pts:0}; draw(); }
   }
   let last=null;
   function feedback(){
@@ -8766,7 +8768,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261208145140"; let last=0, shown=false;
+  const BUILD="20261209104028"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -12865,6 +12867,7 @@ KL.css=()=>{ if(document.getElementById("klcss")) return; const s=document.creat
 .kl .kov{margin:.7rem 0;border:1px solid var(--line);border-radius:12px;padding:.5rem .8rem;background:var(--surface)}.kl .kov>summary{cursor:pointer;font-weight:800}
 .kl .kov-w{overflow-x:auto;margin:.4rem 0}.kl .kov-tb{border-collapse:collapse;font-size:.88rem;width:100%}.kl .kov-tb th,.kl .kov-tb td{border-bottom:1px solid var(--line);padding:.3rem .45rem;text-align:center;white-space:nowrap}.kl .kov-tb th[scope=row],.kl .kov-tb thead th:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
 .kl .kov-t{display:block;max-width:7rem;overflow:hidden;text-overflow:ellipsis}.kl .kov-tijd{color:var(--ok);font-weight:800}.kl .kov-laat{color:#a35a00;font-weight:800}.kl .kov-niet{color:var(--bad);font-weight:800}.kl .kov-open{color:var(--muted)}.kl .kov-sum{font-weight:700;border-left:1px solid var(--line)}
+.kl .kfa{display:inline-block;background:var(--bad-bg);border:1px solid var(--bad);border-radius:999px;padding:.05rem .5rem;margin:.12rem .15rem 0 0;color:var(--ink)}
 .kl .ktk-pl{margin:.6rem 0 0}.kl .ktk-pl summary{cursor:pointer;color:var(--muted);font-size:.9rem;font-weight:700}
 .kl .ktk-pl ul{list-style:none;margin:.4rem 0 0;padding:0}
 .kl .ktk-pl li{display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;border-bottom:1px solid var(--line);font-size:.92rem}
@@ -13383,7 +13386,7 @@ KL.parse=t=>{ const m=String(t||"").match(/^(Begrip|Persoon|Gebeurtenis|Examenvr
 /* inzicht: wat gaat goed, wat gaat moeilijk, per soort leerstof */
 KL.inzicht=function(R,opt){ opt=opt||{}; const minN=opt.min||2, who=opt.perStudent;
   const rs=R.filter(r=>r.max>0&&r.item), by=new Map();
-  rs.forEach(r=>{ const k=r.item; let o=by.get(k); if(!o){ const pp=KL.parse(k); o={item:k,k:pp.k,t:pp.t,n:0,f:0,st:new Map(),ex:new Set()}; by.set(k,o); } o.n++; const bad=r.score<r.max; if(bad){ o.f++; o.st.set(r.username,(o.st.get(r.username)||0)+1); } o.ex.add(r.oefening); });
+  rs.forEach(r=>{ const k=r.item; let o=by.get(k); if(!o){ const pp=KL.parse(k); o={item:k,k:pp.k,t:pp.t,n:0,f:0,st:new Map(),fa:new Map(),ex:new Set()}; by.set(k,o); } o.n++; const bad=r.score<r.max; if(bad){ o.f++; o.st.set(r.username,(o.st.get(r.username)||0)+1); const a=String(r.a||"").trim(); if(a) o.fa.set(a,(o.fa.get(a)||0)+1); } o.ex.add(r.oefening); });
   const all=[...by.values()], cnt={}; all.forEach(o=>cnt[o.k]=(cnt[o.k]||0)+1);
   const kinds=Object.keys(KL.soort).filter(k=>cnt[k]);
   let sel=opt.sel&&cnt[opt.sel]?opt.sel:"";
@@ -13391,7 +13394,8 @@ KL.inzicht=function(R,opt){ opt=opt||{}; const minN=opt.min||2, who=opt.perStude
   const hard=L.filter(o=>o.n>=minN&&o.f>0).sort((a,b)=>b.f/b.n-a.f/a.n||b.n-a.n).slice(0,opt.top||15);
   const good=L.filter(o=>o.n>=Math.max(minN,3)&&o.f===0||o.n>=4&&o.f/o.n<=.1).sort((a,b)=>b.n-a.n).slice(0,opt.goodTop||10);
   const row=(o,bad)=>{ const p=Math.round(o.f/o.n*100); const stu=[...o.st].sort((a,b)=>b[1]-a[1]).map(([u,n])=>u+(n>1?" ("+n+"×)":""));
-    return `<details style="margin:.2rem 0"><summary style="font-weight:400"><span class="small">${esc(o.k)}</span> ${esc(o.t)} <span class="${bad?"low":"hi"}" style="white-space:nowrap">${bad?`${o.f} van ${o.n} fout`:`${o.n}× goed`}</span></summary><div class="small" style="padding:.3rem 0 .5rem .8rem">${bad?`${p}% fout · geoefend in ${[...o.ex].map(KL.nm).map(esc).join(", ")}${!who&&stu.length?`<br>Fout bij: ${esc(stu.join(", "))}`:""}`:`Geoefend in ${[...o.ex].map(KL.nm).map(esc).join(", ")}`}</div></details>`; };
+    const fa=[...o.fa].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([a,n])=>`<span class="kfa">${esc(a)}${n>1?" ("+n+"\u00d7)":""}</span>`);
+    return `<details style="margin:.2rem 0"><summary style="font-weight:400"><span class="small">${esc(o.k)}</span> ${esc(o.t)} <span class="${bad?"low":"hi"}" style="white-space:nowrap">${bad?`${o.f} van ${o.n} fout`:`${o.n}× goed`}</span></summary><div class="small" style="padding:.3rem 0 .5rem .8rem">${bad?`${p}% fout · geoefend in ${[...o.ex].map(KL.nm).map(esc).join(", ")}${fa.length?`<br><strong>Fout gegeven antwoord:</strong> ${fa.join(" ")}`:""}${!who&&stu.length?`<br>Fout bij: ${esc(stu.join(", "))}`:""}`:`Geoefend in ${[...o.ex].map(KL.nm).map(esc).join(", ")}`}</div></details>`; };
   return {kinds,cnt,sel,html:`<div class="tabs">${[""].concat(kinds).map(k=>`<button class="btn ghost" data-inz="${k}" aria-pressed="${sel===k}">${k?KL.soort[k]:"Alles"}${k?` (${cnt[k]})`:""}</button>`).join("")}</div>
     <h3 style="margin-top:.4rem">${who?"Hier heeft deze leerling moeite mee":"Extra aandacht in de klas"}</h3>${hard.length?hard.map(o=>row(o,1)).join(""):`<p class="small">Nog geen vragen die vaak fout gaan.${minN>1?" Er zijn minstens "+minN+" antwoorden per vraag nodig.":""}</p>`}
     <h3>${who?"Dit gaat goed":"Dit gaat goed in de klas"}</h3>${good.length?good.map(o=>row(o,0)).join(""):`<p class="small">Nog te weinig gegevens.</p>`}`}; };
