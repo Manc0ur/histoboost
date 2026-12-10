@@ -8812,7 +8812,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210073838"; let last=0, shown=false;
+  const BUILD="20261210081412"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10781,19 +10781,19 @@ function rgRight(c){ if(c.t==="mc"||c.t==="jo") return `<p><strong>Goed antwoord
   if(c.t==="chr") return `<div class="rgm-ans"><p><strong>Goede volgorde:</strong></p><ol>${c.order.map(ix=>`<li>${esc(c.evs[ix].t)}</li>`).join("")}</ol></div>`;
   return ""; }
 function rgGame(){ rgCss(); rgmCss(); const H=S.hc;
-  const C=S.rgm=S.rgm||{n:5,time:60,steal:true,names:["Team Oranje","Team Blauw"]};
+  const C=S.rgm=S.rgm||{n:5,time:60,steal:true,names:["Team Oranje","Team Blauw"]}; C.time=Math.min(60,C.time||0);
   const back=`<button class="back" id="back">‹ Terug naar oefeningen</button><h1>4 op een rij</h1>`; let G=null;
   const setup=(msg)=>{ app.innerHTML=back+`<p class="lead">Twee teams, één scherm. Kies om de beurt een vakje en beantwoord de vraag. Goed? Dan is het vakje van jullie. Wie als eerste vier vakjes op een rij heeft (horizontaal, verticaal of diagonaal), wint.</p>
     ${msg?`<p class="note">${msg}</p>`:""}
     <div class="rgset"><span class="lab">Teams</span><input class="rgm-in" id="n0" value="${esc(C.names[0])}" maxlength="24" aria-label="Naam team 1"><input class="rgm-in" id="n1" value="${esc(C.names[1])}" maxlength="24" aria-label="Naam team 2"></div>
     <div class="rgset"><span class="lab">Grootte</span><div class="rgchips">${[4,5].map(k=>`<button class="rgchip" data-n="${k}" aria-pressed="${k===C.n}">${k} x ${k}</button>`).join("")}</div></div>
-    <div class="rgset"><span class="lab">Tijd per vraag</span><div class="rgchips">${[[0,"Geen"],[30,"30 s"],[60,"60 s"],[90,"90 s"]].map(([k,l])=>`<button class="rgchip" data-t="${k}" aria-pressed="${k===C.time}">${l}</button>`).join("")}</div></div>
-    <div class="rgset"><span class="lab">Bij een fout antwoord</span><div class="rgchips"><button class="rgchip" data-s="1" aria-pressed="${C.steal}">Tegenstander krijgt een nieuwe vraag</button><button class="rgchip" data-s="0" aria-pressed="${!C.steal}">Beurt gaat gewoon door</button></div></div>
-    <details class="rgm-rules"><summary>Spelregels</summary><ul><li>Je ziet op het bord alleen het soort vraag. Kies dus slim: een makkelijk vakje voor jezelf of een blokkade voor de tegenstander.</li><li>Antwoord goed en het vakje is van jullie. Bij een fout antwoord zie je het goede antwoord met uitleg, en krijgt de tegenstander een nieuwe vraag van hetzelfde soort. Beantwoordt die die goed, dan is het vakje van de tegenstander.</li><li>Gebeurtenissen in de goede volgorde zetten, begrippen koppelen en gaatjes invullen duren langer. Daar krijg je dubbel zoveel tijd voor.</li><li>Is het bord vol zonder vier op een rij? Dan wint het team met de meeste vakjes.</li></ul></details>
+    <div class="rgset"><span class="lab">Tijd per vraag</span><div style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap"><input type="range" id="tm" min="0" max="60" step="5" value="${Math.min(60,C.time)}" style="flex:1;min-width:10rem;max-width:20rem" aria-label="Tijd per vraag in seconden"><strong id="tmv" style="min-width:4.5rem">${C.time?C.time+" s":"Geen"}</strong></div><p style="margin:.3rem 0 0;font-size:.85rem;opacity:.75">Op 0 is er geen tijdslimiet. Gebeurtenissen ordenen, begrippen koppelen en gatenkaas krijgen dubbel zoveel tijd.</p></div>
+    <div class="rgset"><span class="lab">Bij een fout antwoord</span><div class="rgchips"><button class="rgchip" data-s="1" aria-pressed="${C.steal}">Tegenstander mag het vakje overnemen met een nieuwe vraag</button><button class="rgchip" data-s="0" aria-pressed="${!C.steal}">Geen overname: het vakje blijft vrij</button></div></div>
+    <details class="rgm-rules"><summary>Spelregels</summary><ul><li>Je ziet op het bord alleen het soort vraag. Kies dus slim: een makkelijk vakje voor jezelf of een blokkade voor de tegenstander.</li><li>Antwoord goed en het vakje is van jullie. Bij een fout antwoord zie je het goede antwoord met uitleg. Staat overname aan, dan krijgt de tegenstander een nieuwe vraag van hetzelfde soort en wordt het vakje van de tegenstander bij een goed antwoord. Anders blijft het vakje vrij en is de tegenstander aan de beurt.</li><li>Gebeurtenissen ordenen, begrippen koppelen en gaatjes invullen duren langer. Daar krijg je dubbel zoveel tijd voor.</li><li>Is het bord vol zonder vier op een rij? Dan wint het team met de meeste vakjes.</li></ul></details>
     <div class="row" style="margin-top:.6rem"><button class="btn" id="go">Start het spel</button></div>`;
     const q=s=>app.querySelector(s); q("#back").onclick=hcMenu;
     ["#n0","#n1"].forEach((s,k)=>q(s).oninput=e=>{ C.names[k]=e.target.value.trim()||(k?"Team Blauw":"Team Oranje"); });
-    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ C.n=+b.dataset.n; setup(); }); app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ C.time=+b.dataset.t; setup(); }); app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ C.steal=b.dataset.s==="1"; setup(); });
+    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ C.n=+b.dataset.n; setup(); }); q("#tm").oninput=e=>{ C.time=+e.target.value; q("#tmv").textContent=C.time?C.time+" s":"Geen"; }; app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ C.steal=b.dataset.s==="1"; setup(); });
     q("#go").onclick=()=>{ if(C.names[0]===C.names[1]) C.names[1]+=" 2"; start(); }; window.scrollTo(0,0); };
   const start=()=>{ const board=rgBuild(H,C.n), N=C.n*C.n;
     if(board.length<N){ setup(`Bij deze keuze is er te weinig stof voor een bord van ${C.n} bij ${C.n}. Kies een kleiner bord of meer ${H.niveau==="tl"?"onderdelen":"deelvragen"}.`); return; }
@@ -10804,8 +10804,8 @@ function rgGame(){ rgCss(); rgmCss(); const H=S.hc;
     app.innerHTML=back+`<div class="rgm-teams">${[0,1].map(t=>`<div class="rgm-team rgm-${RGM[t].c} ${G.turn===t&&!G.over?"act":""}"><span class="sy" aria-hidden="true">${RGM[t].sy}</span><div><strong>${esc(C.names[t])}</strong><span class="sc">${sc[t]} ${sc[t]===1?"vakje":"vakjes"}</span></div></div>`).join("")}</div>
       ${G.over?endH:`<p class="rgm-turn rgm-${RGM[G.turn].c}" role="status">${esc(C.names[G.turn])} is aan de beurt. Kies een vakje.</p>`}
       <div class="rggrid n${G.n}" style="grid-template-columns:repeat(${G.n},minmax(0,1fr))">${G.board.map((c,i)=>{ const o=G.own[i]; return o>=0?`<button class="rgc ${RGM[o].cls} ${win.has(i)?"win":""}" disabled aria-label="Vakje ${i+1}, van ${esc(C.names[o])}"><span class="nr">${i+1}</span><span class="big" aria-hidden="true">${RGM[o].sy}</span></button>`:`<button class="rgc" data-i="${i}" ${G.over?"disabled":""} aria-label="Vakje ${i+1}: ${esc(RG_T[c.ty])}"><span class="nr">${i+1}</span><span class="tg">${esc(RG_K[c.ty])}</span><span class="tg ts">${esc(RG_S[c.ty])}</span></button>`; }).join("")}</div>
-      <div class="row" style="margin-top:.6rem;flex-wrap:wrap;gap:.5rem"><button class="btn ${G.over?"":"ghost"}" id="again">${G.over?"Nog een spel":"Nieuw spel"}</button><button class="btn ghost" id="set">Instellingen</button></div>`;
-    const q=s=>app.querySelector(s); q("#back").onclick=hcMenu; q("#again").onclick=start; q("#set").onclick=()=>setup();
+      <div class="row" style="margin-top:.6rem;flex-wrap:wrap;gap:.5rem"><button class="btn ${G.over?"":"ghost"}" id="again">${G.over?"Nog een spel":"Opnieuw beginnen"}</button></div>`;
+    const q=s=>app.querySelector(s); q("#back").onclick=hcMenu; q("#again").onclick=()=>setup();
     app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>ask(+b.dataset.i,G.turn,false)); window.scrollTo(0,0); };
   /* één vraag voor één team */
   function ask(i,team,steal){ let c=G.board[i], other=1-team;
