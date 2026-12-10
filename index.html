@@ -3406,7 +3406,7 @@ function qChrono(evs,c,tag,X){
 function qJaar(e,evs,c,tag,X){
   const others=[...new Set(evs.filter(x=>Math.round(x.j)!==Math.round(e.j)).sort((a,b)=>Math.abs(a.j-e.j)-Math.abs(b.j-e.j)).map(x=>x.j))].filter((y,i,ar)=>ar.findIndex(z=>Math.round(z)===Math.round(y))===i).slice(0,6);
   if(others.length<3) return null;
-  const opts=shuffle([e.j,...pickN(others,3)]), x=X?X(e):null;
+  const opts=[e.j,...pickN(others,3)].sort((a,b)=>a-b), x=X?X(e):null; /* jaartallen op volgorde van tijd */
   return {id:"jr"+e.j,ask:QTAG("Wanneer?")+"In welk jaar gebeurde dit?",q:e.t,c:c(e),right:String(e.j),
     opts:opts.map(j=>({id:String(j),label:fmtY(j)})),hint:x?x[1]:"",uitleg:`Dit gebeurde <strong>${inY(e.j,0,1)}</strong>.`,extra:x?x[0]:""};
 }
@@ -8815,7 +8815,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210131934"; let last=0, shown=false;
+  const BUILD="20261210132325"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
