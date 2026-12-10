@@ -3219,8 +3219,8 @@ function bgTake(L,n,pref,partial){ const ks=["b","p","e"], w=bgWant(n), ls={}, t
   if(rem>0&&!partial) return null;
   return ks.flatMap(k=>ls[k].slice(0,t[k])); }
 const bgTot=L=>L.b.length+L.p.length+L.e.length;
-function bgSecHtml(){ return `<div class="bgsec"><p style="margin:.8rem 0 .3rem"><strong>Grootte van de bingokaart</strong></p><div class="row" role="group" aria-label="Grootte van de bingokaart"><button type="button" class="btn ${BGS===4?"":"ghost"}" id="bgs4" aria-pressed="${BGS===4}">4 bij 4 (16 vakjes)</button><button type="button" class="btn ${BGS===5?"":"ghost"}" id="bgs5" aria-pressed="${BGS===5}">5 bij 5 (25 vakjes)</button></div><p style="margin:.6rem 0 .2rem"><strong id="bgsl"></strong></p><input type="range" id="bgsec" min="10" max="25" step="1" value="${BG_SEC}" aria-label="Seconden per omschrijving" style="width:100%;max-width:26rem"></div>`; }
-function bgSecBind(onSize){ [4,5].forEach(n=>{ const b=app.querySelector("#bgs"+n); b.onclick=()=>{ const ch=BGS!==n; BGS=n; if(ch&&onSize) return onSize(); [4,5].forEach(m=>{ const c=app.querySelector("#bgs"+m); c.classList.toggle("ghost",m!==n); c.setAttribute("aria-pressed",m===n); }); }; }); const sl=app.querySelector("#bgsec"), lab=()=>{ BG_SEC=+sl.value; app.querySelector("#bgsl").textContent=BG_SEC+" seconden per omschrijving"; }; lab(); sl.oninput=lab; }
+function bgSecHtml(){ return `<div class="bgsec"><p style="margin:.8rem 0 .3rem"><strong>Grootte van de bingokaart</strong></p><div class="row" role="group" aria-label="Grootte van de bingokaart"><button type="button" class="btn ${BGS===4?"":"ghost"}" id="bgs4" aria-pressed="${BGS===4}">4 bij 4 (16 vakjes)</button><button type="button" class="btn ${BGS===5?"":"ghost"}" id="bgs5" aria-pressed="${BGS===5}">5 bij 5 (25 vakjes)</button></div><p style="margin:.6rem 0 .2rem"><strong id="bgsl"></strong></p><input type="range" id="bgsec" min="0" max="25" step="1" value="${BG_SEC}" aria-label="Seconden per omschrijving" style="width:100%;max-width:26rem"><p class="note" id="bgsnote" style="margin:.3rem 0 0"></p></div>`; }
+function bgSecBind(onSize){ [4,5].forEach(n=>{ const b=app.querySelector("#bgs"+n); b.onclick=()=>{ const ch=BGS!==n; BGS=n; if(ch&&onSize) return onSize(); [4,5].forEach(m=>{ const c=app.querySelector("#bgs"+m); c.classList.toggle("ghost",m!==n); c.setAttribute("aria-pressed",m===n); }); }; }); const sl=app.querySelector("#bgsec"), lab=()=>{ let v=+sl.value; if(v>0&&v<10){ v=v<5?0:10; sl.value=v; } BG_SEC=v; app.querySelector("#bgsl").textContent=v?v+" seconden per omschrijving":"0 seconden: oneindig"; app.querySelector("#bgsnote").textContent=v?"":"Op 0 is de tijd per omschrijving oneindig. Er loopt geen klok: je gaat zelf naar de volgende omschrijving met de knop Volgende omschrijving."; }; lab(); sl.oninput=lab; }
 function bgMenu(scope,back){
   const tot=bgTot(bgPool(scope)), okPlay=tot>=25;
   app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
@@ -3282,12 +3282,16 @@ function bgKlasPlay(scope,back,ser){
     q("#bgdl").innerHTML=k?`<ol class="bgdlist">${seq.slice(0,k).map((x,i)=>`<li value="${i+1}"><strong>${esc(x.cell)}</strong></li>`).join("")}</ol>`:`<p class="note">Er is nog niets voorgelezen.</p>`; };
   function nextCall(){ ci++; show=false; q("#bgshow").textContent="Toon antwoord"; if(ci>=seq.length){ clearT(); paint(); list(); q("#bgmain").disabled=true; return; } end=Date.now()+BG_SEC*1000; paint(); list(); }
   function startT(){ clearT(); tmr=setInterval(()=>{ const el=q("#bgtime"); if(!el||!el.isConnected){ clearT(); return; } if(paused) return;
+      if(!BG_SEC){ el.textContent="∞"; el.classList.remove("low"); q("#bgbar").style.width="100%"; return; }
       const left=Math.max(0,end-Date.now()); el.textContent=Math.ceil(left/1000)+" s"; q("#bgbar").style.width=(left/(BG_SEC*1000)*100)+"%"; el.classList.toggle("low",left<=3000); if(left<=0) nextCall(); },200); }
   q("#back").onclick=()=>{ clearT(); bgKlas(scope,back,ser); };
   q("#bgmain").onclick=()=>{ const b=q("#bgmain");
     if(!started){ started=true; b.textContent="Pauze"; nextCall(); startT(); return; }
-    if(!paused){ rem=end-Date.now(); paused=true; b.textContent="Ga verder"; q("#bgdone").open=true; }
-    else { end=Date.now()+Math.max(rem,1500); paused=false; b.textContent="Pauze"; q("#bgdone").open=false; } };
+    if(!paused){ rem=end-Date.now(); paused=true; b.textContent="Ga verder"; }
+    else { end=Date.now()+Math.max(rem,1500); paused=false; b.textContent="Pauze"; } };
+  if(!BG_SEC){ q(".bgctl").insertAdjacentHTML("beforeend",`<button class="btn" id="bgnx" disabled>Volgende omschrijving ›</button>`);
+    q("#bgnx").onclick=()=>{ if(!started||ci>=seq.length) return; nextCall(); if(ci>=seq.length) q("#bgnx").disabled=true; };
+    const m0=q("#bgmain").onclick; q("#bgmain").onclick=()=>{ m0(); q("#bgnx").disabled=!started||ci>=seq.length; }; }
   q("#bgshow").onclick=()=>{ if(!started||ci>=seq.length) return; show=!show; q("#bgshow").textContent=show?"Verberg antwoord":"Toon antwoord"; paint(); };
   paint(); list(); window.scrollTo(0,0);
 }
@@ -3304,7 +3308,7 @@ function bgPlay(scope,back){
   app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
     <div class="meta"><span>Bingo</span><span id="bgcnt"></span></div>
     <div class="bgph" id="bgph"></div>
-    <div class="bgcall" role="status"><div class="bgtop"><span id="bgn"></span><span class="bgtime" id="bgtime">${BG_SEC} s</span></div><div class="bgbar" aria-hidden="true"><i id="bgbar"></i></div><p class="bgtxt" id="bgtxt">Lees eerst rustig je kaart. Klik op Start als je klaar bent. Daarna verschijnt elke ${BG_SEC} seconden een omschrijving.</p></div>
+    <div class="bgcall" role="status"><div class="bgtop"><span id="bgn"></span><span class="bgtime" id="bgtime">${BG_SEC?BG_SEC+" s":"∞"}</span></div><div class="bgbar" aria-hidden="true"><i id="bgbar"></i></div><p class="bgtxt" id="bgtxt">Lees eerst rustig je kaart. Klik op Start als je klaar bent. ${BG_SEC?`Daarna verschijnt elke ${BG_SEC} seconden een omschrijving.`:"Daarna ga je zelf naar de volgende omschrijving met de knop Volgende omschrijving."}</p></div>
     <div class="bgg" id="bgg" style="grid-template-columns:repeat(${G},1fr)">${grid.map((x,i)=>`<button type="button" class="bgc" data-i="${i}" aria-pressed="false">${esc(x.cell)}</button>`).join("")}</div>
     <div class="bgctl"><button class="btn" id="bgrun">Start de omschrijvingen</button><button class="btn bgbingo" id="bgbingo" disabled>BINGO!</button><button class="btn ghost" id="bgpause" disabled>Pauze</button></div>
     <div id="bgres"></div>`;
@@ -3316,6 +3320,7 @@ function bgPlay(scope,back){
   function nextCall(){ ci++; if(ci>=seq.length){ clearT(); callTxt(); q("#bgtime").textContent=""; q("#bgbar").style.width="0%"; if(!q("#bggive")) q(".bgctl").insertAdjacentHTML("beforeend",`<button class="btn ghost" id="bggive">Opgeven</button>`), q("#bggive").onclick=()=>finish(false); return; }
     called.add(seq[ci].id); end=Date.now()+BG_SEC*1000; callTxt(); }
   function startT(){ clearT(); tmr=setInterval(()=>{ const el=q("#bgtime"); if(!el||!el.isConnected){ clearT(); return; } if(paused) return;
+      if(!BG_SEC){ el.textContent="∞"; el.classList.remove("low"); q("#bgbar").style.width="100%"; return; }
       const left=Math.max(0,end-Date.now()); el.textContent=Math.ceil(left/1000)+" s"; q("#bgbar").style.width=(left/(BG_SEC*1000)*100)+"%"; el.classList.toggle("low",left<=3000); if(left<=0) nextCall(); },200); }
   q("#back").onclick=()=>{ clearT(); back(); };
   q("#bgg").onclick=e=>{ const b=e.target.closest(".bgc"); if(!b||over) return; const i=+b.dataset.i; if(marked.has(i)) marked.delete(i); else marked.add(i); paint(); };
@@ -3359,7 +3364,7 @@ async function bgWord(scope,n,ser){
   if(cards.length<n) throw new Error("kaarten");
   const G=BGS, ix=[...Array(G).keys()], cw=Math.floor(9300/G), ws=Array(G).fill(cw), cs=Array(G).fill(700);
   const hdr=(t,w)=>wCell(wP(wRun(t,{b:1}),{after:0}),w,{box:1,fill:"E8F0FA",pad:1}), cel=(t,w,o)=>wCell(wP(wRun(t,o||{}),{after:0}),w,{box:1,pad:1,top:1});
-  let b=wH("Bingo: "+titel,1)+wP("Zo speelt de klas: lees elke "+BG_SEC+" seconden de volgende omschrijving voor, in de volgorde van de lijst hieronder. Bij een gebeurtenis lees je de vraag voor, bijvoorbeeld ‘Wat gebeurde er in 1648?’. De leerlingen kruisen op de eigen kaart aan wat bij de omschrijving past. Eerst speelt de klas voor een lijn (een rij, een kolom of een diagonaal), daarna voor twee lijnen en als laatste voor de volle kaart.",{after:100})
+  let b=wH("Bingo: "+titel,1)+wP("Zo speelt de klas: lees "+(BG_SEC?"elke "+BG_SEC+" seconden":"steeds")+" de volgende omschrijving voor, in de volgorde van de lijst hieronder. Bij een gebeurtenis lees je de vraag voor, bijvoorbeeld ‘Wat gebeurde er in 1648?’. De leerlingen kruisen op de eigen kaart aan wat bij de omschrijving past. Eerst speelt de klas voor een lijn (een rij, een kolom of een diagonaal), daarna voor twee lijnen en als laatste voor de volle kaart.",{after:100})
     +wP("Roept een leerling BINGO, stop dan met voorlezen. Kijk welke vakjes de leerling heeft aangekruist en lees op het controleblad achterin de nummers van dezelfde vakjes af. De bingo is goed als al die nummers kleiner zijn dan of gelijk aan het nummer van de laatst voorgelezen omschrijving.",{after:100})
     +wP("In totaal zijn er "+n+" verschillende kaarten en "+N+" omschrijvingen.",{c:"666666"})
     +wH("Voorleeslijst",2)
@@ -8822,7 +8827,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210101445"; let last=0, shown=false;
+  const BUILD="20261210101745"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
