@@ -97,6 +97,8 @@ button{font:inherit;color:inherit}
 .qctx .ogev{display:block;margin:0 0 .2rem;padding:.7rem .9rem;border-left:4px solid var(--muted);border-radius:.5rem;background:rgba(255,255,255,.06);font-size:1.15rem;font-weight:700;line-height:1.35;color:var(--ink);letter-spacing:0}
 .qctx .ogev em{display:block;font-style:normal;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.25rem}
 .qctx{margin:0 0 .5rem;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.01em}
+.qcard .ask.qtg{margin:0 0 .5rem}
+.qcard .q+.ask.qa2{margin:.7rem 0 .6rem}
 .qcard .ask .qtag{font-size:1em;font-weight:700;padding:.05rem .65rem;color:var(--ink);vertical-align:.05em}
 .qcard .q{font-size:1.25rem;font-weight:700;margin:0;color:var(--or)}
 .qcard .q[data-k]{color:var(--or)}
@@ -2236,7 +2238,7 @@ const TL_INTER = mkHC({
     "Je kunt de staatkundige kaart van Europa in deze periode herkennen. Enkele bepalingen van de Vrede van Versailles: strafbepalingen voor Duitsland zoals herstelbetalingen / gebiedsafstand / demilitarisatie, het ontstaan van nieuwe staten en de oprichting van de Volkenbond.",
     "De gevolgen van de economische crisis voor het vertrouwen in de democratie in Europa en vooral voor Duitsland: parlementaire democratie / Republiek van Weimar / Dolkstootlegende / bezetting van het Ruhrgebied (1923) / inflatie / mislukte staatsgreep door Hitler (1923) / opleven van de economie in Duitsland (Dawesplan, 1924) / Duitsland lid van de Volkenbond (1926) / Beurskrach op Wall Street (1929) / de wereldwijde economische crisis / Duitsland extra zwaar getroffen."]},
    {nr:2,c:9,periode:"1922–1939",vraag:"Totalitaire staten: nazi-Duitsland en de Sovjet-Unie",sub:"Europa (en de wereld)",ka:[],tekst:[
-    "Nazi-Duitsland als voorbeeld van een extreemrechtse totalitaire staat: kenmerken van het nationaalsocialisme en overeenkomsten en verschillen met het fascisme in Italië / machtsovername door de nazi's (1933) / afschaffing van de parlementaire democratie / dictatuur / Führer(principe) / censuur / propaganda / indoctrinatie / geheime politie / persoonsverheerlijking / herbewapening / gebruikmaken van bestaand antisemitisme / rassenleer / rassenwetten / Kristallnacht (1938) / vervolging van ‘niet-arische’ bevolkingsgroepen en politieke tegenstanders / concentratiekampen / NSDAP / SA / SS / Gestapo / Hitlerjugend / Bund Deutscher Mädel.",
+    "Nazi-Duitsland als voorbeeld van een extreemrechtse totalitaire staat: kenmerken van het nationaalsocialisme en overeenkomsten en verschillen met het fascisme in Italië / machtsovername door de nazi's (1933) / afschaffing van de parlementaire democratie / dictatuur / Führer(principe) / terreur / gelijkschakeling / totalitair / censuur / propaganda / indoctrinatie / vervolging van tegenstanders / geheime politie / persoonsverheerlijking / herbewapening / gebruikmaken van bestaand antisemitisme / rassenleer / rassenwetten / Kristallnacht (1938) / vervolging van ‘niet-arische’ bevolkingsgroepen en politieke tegenstanders / concentratiekampen / NSDAP / SA / SS / Gestapo / Hitlerjugend / Bund Deutscher Mädel.",
     "Buitenlandse politiek: Lebensraum / Heim ins Reich / Conferentie van München (1938) / appeasementpolitiek / Anschluss (1938) / niet-aanvalsverdrag (1939).",
     "De Sovjet-Unie als voorbeeld van een extreemlinkse totalitaire staat: communisme / rol van de communistische partij / planeconomie / vijfjarenplan / collectivisatie / stalinisme: totalitair, persoonsverheerlijking, indoctrinatie, censuur, propaganda, terreur, geheime politie, vervolging van tegenstanders, showprocessen, strafkampen, zuiveringen. Personen: Hitler, Mussolini, Lenin, Stalin."]},
    {nr:3,c:9,periode:"1919–1939",vraag:"Nederland in het Interbellum",sub:"Nederland en staatsinrichting",ka:[],tekst:[
@@ -2350,7 +2352,7 @@ const TL_WO2 = mkHC({
    {nr:2,c:9,periode:"1940–1945",vraag:"Nederland bezet",sub:"Nederland en staatsinrichting",ka:[],tekst:[
     "Mobilisatie / Duitse inval (10 mei 1940) / bombardement op Rotterdam / capitulatie / bezetting / Nederlandse regering en koningshuis in ballingschap.",
     "NSB / Jodenvervolging / Februaristaking (1941) / deportaties (via doorgangskamp Westerbork naar vernietigingskampen zoals Auschwitz) / collaboratie / aanpassing en verzet / ‘goed en fout’ / landverraders / censuur / gedwongen tewerkstelling / razzia's / onderduiken / persoonsbewijzen / overleven in bezettingstijd / distributiestelsel met bonkaarten / Spoorwegstaking (1944) / Hongerwinter.",
-    "Operatie Market Garden / slag om Arnhem (1944) / bevrijding van Nederland (5 mei 1945) / Dag van de Vrijheid. Staatsinrichting: aantasting van de rechtsstaat / gelijkschakeling. Personen: Anne Frank, koningin Wilhelmina."]},
+    "Operatie Market Garden / slag om Arnhem (1944) / bevrijding van Nederland (5 mei 1945). Jaarlijkse herdenkingen: 4 mei dodenherdenking / 5 mei Dag van de Vrijheid. Staatsinrichting: aantasting van de rechtsstaat / gelijkschakeling. Personen: Anne Frank, koningin Wilhelmina."]},
    {nr:3,c:9,periode:"1942–1945",vraag:"Nederlands-Indië in de oorlog",sub:"Nederland",ka:[],tekst:[
     "1942: Japanse bezetting van de Nederlandse kolonie Nederlands-Indië / kampen / dwangarbeid / Indonesisch nationalisme.",
     "Bevrijding van Indonesië (15 augustus 1945). Persoon: Soekarno. Jaartallen: 10 mei 1940, 1941, 1942, 1944, 5 mei 1945."]}
@@ -3066,7 +3068,7 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
       <div class="meta"><span>${esc(title)}</span><span>Vraag ${i+1}${sd?"":" van "+qs.length}</span></div>
       ${sd?"":`<div class="progress"><i style="width:${i/qs.length*100}%"></i></div>`}
       ${teams?`<p class="tmturn" style="--tc:${TMCOL[turn()%TMCOL.length]}"><span class="tmtime" id="tmtime">${TMSEC} s</span>Aan de beurt: <strong>${esc(teams[turn()])}</strong>${LV?` <span class="tmlv" aria-label="${lv(LV[turn()])}">${"♥".repeat(LV[turn()])} ${lv(LV[turn()])}</span>`:""}${sd?`<br><span class="tmleft">Nog in het spel: ${teams.map((t,k)=>alive[k]?esc(t)+(LV?" ("+LV[k]+")":""):"").filter(Boolean).join(", ")}</span>`:""}</p><div class="tmbarw" aria-hidden="true"><i id="tmbar"></i></div>`:""}
-      <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""}>${q.ctx?`<p class="qctx">${q.ctx}</p>`:""}<p class="ask">${q.ask}</p>${q.qhtml?`<div class="kbron">${q.qhtml}</div>`:`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p>`}
+      <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""}>${q.ctx?`<p class="qctx">${q.ctx}</p>`:""}${(!q.qhtml&&qFirst(q.ask,q.q))?(()=>{ const tg=(String(q.ask).match(/^\s*<span class="qtag">[\s\S]*?<\/span>\s*/)||[""])[0], rest=String(q.ask).slice(tg.length); return (tg?`<p class="ask qtg">${tg}</p>`:"")+`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p><p class="ask qa2">${rest}</p>`; })():`<p class="ask">${q.ask}</p>${q.qhtml?`<div class="kbron">${q.qhtml}</div>`:`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p>`}`}
       <div class="opts ${tvGrid?"tv":""} ${optGrid?(optGrid===3?"g3":"g2"):""}">${q.opts.map(o=>`<button class="opt ${o.c?"tvopt":""}" ${o.c?`style="--c:${col(o.c)}"`:""} data-a="${o.id}">${o.html||esc(o.label)}</button>`).join("")}</div></div>
       <div id="fb"></div>`;
     app.querySelector("#back").onclick=()=>{ clearT(); back(); };
@@ -3393,6 +3395,8 @@ async function bgWord(scope,n,ser){
 const TVPER=[["Prehistorie",[1]],["Oudheid",[2]],["Middeleeuwen",[3,4]],["Vroegmoderne Tijd",[5,6,7]],["Moderne Tijd",[8,9,10]]];
 /* ---------- Quiz: allerlei oefeningen door elkaar (zonder examenvragen) ---------- */
 const QTAG = t => `<span class="qtag">${t}</span> `;
+/* Oranje tekst eerst, daarna de vraag; niet bij opdrachten ("Kies ...") en bronvragen */
+const qFirst=(ask,q)=>!!q&&!/^Kies /.test(String(q))&&!/^(Lees de bron|Bekijk de bron)/.test(String(ask).replace(/<[^>]*>/g,"").trim());
 const pickN = (arr,n) => shuffle(arr).slice(0,n);
 function qChrono(evs,c,tag,X){
   // vier gebeurtenissen met verschillende jaren: welke was het eerst?
@@ -3401,7 +3405,7 @@ function qChrono(evs,c,tag,X){
   const late=Math.random()<.5, first=pool.reduce((a,b)=>(late?a.j>b.j:a.j<b.j)?a:b), x=X?X(first):null;
   return {id:"chr"+(late?"L":"")+pool.map(p=>p.j).join("-"),ask:QTAG(tag)+(late?"Welke gebeurtenis was het laatst?":"Welke gebeurtenis was het eerst?"),q:late?"Kies de gebeurtenis die het laatst plaatsvond.":"Kies de gebeurtenis die het vroegst plaatsvond.",k:"-",c:c(first),right:"e"+first.j,
     opts:pool.map(p=>({id:"e"+p.j,label:p.t})),hint:late?"Zoek de gebeurtenis die bij de jongste periode hoort.":"Zoek de gebeurtenis die bij de vroegste periode hoort.",
-    rv:1,review:`${late?"Het laatst":"Het eerst"}: <strong>${esc(first.t)}</strong> (${fmtY(first.j)})`,revNote:x?x[0]:"",uitleg:`${esc(first.t)}: <strong>${fmtY(first.j)}</strong>. De andere: ${pool.filter(p=>p!==first).sort((a,b)=>a.j-b.j).map(p=>`${esc(p.t)} (${fmtY(p.j)})`).join("; ")}.`,extra:x?x[0]:""};
+    rv:1,review:`${late?"Het laatst":"Het eerst"}: <strong>${esc(first.t)}</strong> (${fmtY(first.j)})`,revNote:"",uitleg:`${esc(first.t)}: <strong>${fmtY(first.j)}</strong>. De andere: ${pool.filter(p=>p!==first).sort((a,b)=>a.j-b.j).map(p=>`${esc(p.t)} (${fmtY(p.j)})`).join("; ")}.`,extra:""};
 }
 function qJaar(e,evs,c,tag,X){
   const others=[...new Set(evs.filter(x=>Math.round(x.j)!==Math.round(e.j)).sort((a,b)=>Math.abs(a.j-e.j)-Math.abs(b.j-e.j)).map(x=>x.j))].filter((y,i,ar)=>ar.findIndex(z=>Math.round(z)===Math.round(y))===i).slice(0,6);
@@ -8815,7 +8819,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210132325"; let last=0, shown=false;
+  const BUILD="20261210133657"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10638,6 +10642,7 @@ function rgExtra(H,c){ const X=H.tlx||TLX, BX=H.bext||BEXT, av=rgTxt([c.q,c.uitl
   if(!r&&(c.ty==="bd"||c.ty==="jo")&&bgs.length) set(rgRelated(H,bgs.map(k=>k+" "+((H.begrippen.find(b=>b.b===k)||{}).d||"")).join(" "),av),"relb");
   /* alleen bij vragen zonder begrip of persoon als ingang: zinnen die inhoudelijk aansluiten bij de vraag zelf */
   if(!r&&c.ty!=="bd"&&c.ty!=="wie"&&!bgs.length&&c.t!=="kop") set(rgRelated(H,keys.join(" ")+" "+av+" "+(c.t==="chr"?c.evs.map(e=>e.t).join(" "):""),av),"rel");
+  if(c.t==="chr"){ c.exSrc=""; return ""; } /* chronologie: alleen jaartallen met gebeurtenissen */
   c.exSrc=src||(old?"old":""); return r||old; }
 /* één vraag van soort t bij deelvraag d; U bevat wat al in het grid zit */
 function rgGen(H,t,d,U){
@@ -10772,8 +10777,8 @@ function rgStart(prev){ rgCss(); const H=S.hc;
       draw(); const el=app.querySelector(`[data-i="${i}"]`); if(el) el.focus(); };
     const esck=e=>{ if(e.key==="Escape") close(); };
     const body=()=>{ const lock=x.s==="good", P=shown&&shown.parts, dis=lock?"disabled":"";
-      let h=`<div class="rghd"><span class="t">Vraag ${i+1} · ${esc(RG_T[c.ty])}</span><button class="rgx" id="rgx" aria-label="Sluiten">×</button></div><div class="qcard"><p class="ask">${esc(c.ask)}</p>`;
-      if(c.t==="mc"||c.t==="jo"){ h+=`${c.q?`<p class="q">${esc(c.q)}</p>`:""}<div class="opts ${c.t==="jo"?"g2":""}">${c.opts.map(o=>{ const sel=a!=null&&String(a)===o.id, cls=lock&&c.right.includes(o.id)?"correct":(shown&&sel?(shown.ok?"correct":"wrong"):(sel?"sel":"")); return `<button class="opt rgopt ${cls}" data-a="${esc(o.id)}" ${dis||((direct&&x.wr&&x.wr.includes(o.id))?"disabled":"")} aria-pressed="${sel}">${esc(o.label)}</button>`; }).join("")}</div>`; }
+      let h=`<div class="rghd"><span class="t">Vraag ${i+1} · ${esc(RG_T[c.ty])}</span><button class="rgx" id="rgx" aria-label="Sluiten">×</button></div><div class="qcard">${(c.t==="mc"||c.t==="jo")&&qFirst(c.ask,c.q)?`<p class="q">${esc(c.q)}</p><p class="ask qa2">${esc(c.ask)}</p>`:`<p class="ask">${esc(c.ask)}</p>`}`;
+      if(c.t==="mc"||c.t==="jo"){ h+=`${c.q&&!qFirst(c.ask,c.q)?`<p class="q">${esc(c.q)}</p>`:""}<div class="opts ${c.t==="jo"?"g2":""}">${c.opts.map(o=>{ const sel=a!=null&&String(a)===o.id, cls=lock&&c.right.includes(o.id)?"correct":(shown&&sel?(shown.ok?"correct":"wrong"):(sel?"sel":"")); return `<button class="opt rgopt ${cls}" data-a="${esc(o.id)}" ${dis||((direct&&x.wr&&x.wr.includes(o.id))?"disabled":"")} aria-pressed="${sel}">${esc(o.label)}</button>`; }).join("")}</div>`; }
       if(c.t==="gat"){ let k=0; h+=`<p class="rggat">${c.parts.map(p=>{ if(typeof p==="string") return esc(p); const g=p.g, v=a&&a[g]!=null?a[g]:"", cl=lock?"ok":(P?(P[g]?"ok":"no"):""); return `<select data-g="${g}" class="${cl}" ${dis} aria-label="Open plek ${g+1}"><option value="">…</option>${c.gopts[g].map(w=>`<option ${w===v?"selected":""}>${esc(w)}</option>`).join("")}</select>`; }).join("")}</p>`; }
       if(c.t==="kop"){ h+=`<div class="rgbl">${c.bank.map((w,j)=>`<div>${RG_ABC[j]}.&nbsp;${esc(w)}</div>`).join("")}</div><div class="rgkop">${c.items.map((it,r)=>{ const cl=lock?"ok":(P?(P[r]?"ok":"no"):""); return `<div class="rgkr ${cl}"><span>${r+1}. ${esc(it.d)}</span><span class="rgl" role="group" aria-label="Letter bij omschrijving ${r+1}">${c.bank.map((_,j)=>`<button data-r="${r}" data-l="${j}" aria-pressed="${a&&a[r]===j}" ${dis}>${RG_ABC[j]}</button>`).join("")}</span></div>`; }).join("")}</div>`; }
       if(c.t==="chr"){ const A=a||c.init; h+=`<p class="note" style="margin:.4rem 0 0">Sleep de gebeurtenissen naar de goede volgorde: bovenaan de eerste, onderaan de laatste. Je kunt ook een gebeurtenis aantikken en de pijltjes omhoog of omlaag gebruiken.</p><ol class="order ${lock?"locked":""} rgol" style="list-style:none;padding:0;margin:.8rem 0 0">${A.map((j,k)=>{ const cl=lock?"correct":(P?(P[k]?"correct":"wrong"):""); return `<li class="orow ${cl}" data-id="${j}" tabindex="0" aria-label="${esc(c.evs[j].t)}, plek ${k+1}"><span class="pos">${k+1}</span><span class="txt">${esc(c.evs[j].t)}</span>${lock?"":`<span class="grip" aria-hidden="true">⠿</span>`}</li>`; }).join("")}</ol>`; }
@@ -10888,8 +10893,8 @@ function rgGame(){ rgCss(); rgmCss(); const H=S.hc;
     const base=C.time?C.time*((c.t==="mc"||c.t==="jo")?1:2):0, t0=Date.now();
     const ready=()=>c.t==="chr"?true:rgDone(c,a);
     const view=()=>{ const lock=done, P=res&&res.parts;
-      let h=`<div class="rghd rgm-hd"><span class="t">${RGM[team].sy} ${esc(C.names[team])}${steal?" · overname":""} · ${esc(RG_T[c.ty])}</span></div>${base&&!done?`<div class="rgm-bar" id="bar" role="timer" aria-label="Resterende tijd"><i></i></div>`:""}<div class="qcard"><p class="ask">${esc(c.ask)}</p>`;
-      if(c.t==="mc"||c.t==="jo") h+=`${c.q?`<p class="q">${esc(c.q)}</p>`:""}<div class="opts ${c.t==="jo"?"g2":""}">${c.opts.map(o=>{ const sel=a!=null&&String(a)===o.id, cls=lock?(c.right.includes(o.id)?"correct":(sel?"wrong":"")):(sel?"sel":""); return `<button class="opt rgopt ${cls}" data-a="${esc(o.id)}" ${lock?"disabled":""} aria-pressed="${sel}">${esc(o.label)}</button>`; }).join("")}</div>`;
+      let h=`<div class="rghd rgm-hd"><span class="t">${RGM[team].sy} ${esc(C.names[team])}${steal?" · overname":""} · ${esc(RG_T[c.ty])}</span></div>${base&&!done?`<div class="rgm-bar" id="bar" role="timer" aria-label="Resterende tijd"><i></i></div>`:""}<div class="qcard">${(c.t==="mc"||c.t==="jo")&&qFirst(c.ask,c.q)?`<p class="q">${esc(c.q)}</p><p class="ask qa2">${esc(c.ask)}</p>`:`<p class="ask">${esc(c.ask)}</p>`}`;
+      if(c.t==="mc"||c.t==="jo") h+=`${c.q&&!qFirst(c.ask,c.q)?`<p class="q">${esc(c.q)}</p>`:""}<div class="opts ${c.t==="jo"?"g2":""}">${c.opts.map(o=>{ const sel=a!=null&&String(a)===o.id, cls=lock?(c.right.includes(o.id)?"correct":(sel?"wrong":"")):(sel?"sel":""); return `<button class="opt rgopt ${cls}" data-a="${esc(o.id)}" ${lock?"disabled":""} aria-pressed="${sel}">${esc(o.label)}</button>`; }).join("")}</div>`;
       if(c.t==="gat") h+=`<p class="rggat">${c.parts.map(p=>{ if(typeof p==="string") return esc(p); const g=p.g, v=a&&a[g]!=null?a[g]:"", cl=lock?(P&&P[g]?"ok":"no"):""; return `<select data-g="${g}" class="${cl}" ${lock?"disabled":""} aria-label="Open plek ${g+1}"><option value="">…</option>${c.gopts[g].map(w=>`<option ${w===v?"selected":""}>${esc(w)}</option>`).join("")}</select>`; }).join("")}</p>`;
       if(c.t==="kop") h+=`<div class="rgbl">${c.bank.map((w,j)=>`<div>${RG_ABC[j]}.&nbsp;${esc(w)}</div>`).join("")}</div><div class="rgkop">${c.items.map((it,r)=>{ const cl=lock?(P&&P[r]?"ok":"no"):""; return `<div class="rgkr ${cl}"><span>${r+1}. ${esc(it.d)}</span><span class="rgl" role="group" aria-label="Letter bij omschrijving ${r+1}">${c.bank.map((_,j)=>`<button data-r="${r}" data-l="${j}" aria-pressed="${a&&a[r]===j}" ${lock?"disabled":""}>${RG_ABC[j]}</button>`).join("")}</span></div>`; }).join("")}</div>`;
       if(c.t==="chr"){ const A=a||c.init; h+=`<p class="note" style="margin:.4rem 0 0">Sleep de gebeurtenissen naar de goede volgorde: bovenaan de eerste, onderaan de laatste.</p><ol class="order ${lock?"locked":""} rgol" style="list-style:none;padding:0;margin:.8rem 0 0">${A.map((j,k)=>{ const cl=lock?(P&&P[k]?"correct":"wrong"):""; return `<li class="orow ${cl}" data-id="${j}" tabindex="0" aria-label="${esc(c.evs[j].t)}, plek ${k+1}"><span class="pos">${k+1}</span><span class="txt">${esc(c.evs[j].t)}</span>${lock?"":`<span class="grip" aria-hidden="true">⠿</span>`}</li>`; }).join("")}</ol>`; }
