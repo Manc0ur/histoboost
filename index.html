@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
+<script>try{var _t=localStorage.getItem("hb_theme");if(_t==="light"||_t==="dark")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HistoBoost</title>
@@ -692,6 +693,11 @@ body.kqon{overflow:hidden}
 .seg{gap:.4rem}
 .sudpool{gap:.75rem .65rem}
 .sudscore{gap:.65rem;margin-top:.6rem}.sudscore .sudsc{padding:.5rem .85rem;min-height:2.6rem}
+.themebtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + .7rem);right:.9rem;z-index:30;width:2.5rem;height:2.5rem;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;font:inherit}
+.themebtn:hover{border-color:var(--focus)}.themebtn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.themebtn svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.themebtn.inrow{position:static;width:2.25rem;height:2.25rem;flex:0 0 auto;border-width:1.5px}.themebtn.inrow svg{width:1.15rem;height:1.15rem}
+@media print{.themebtn{display:none}}
 </style>
 <script>
 /* Anonieme gebruikstelling (GoatCounter, geen cookies): alleen op histoboost.nl */
@@ -716,6 +722,7 @@ body.kqon{overflow:hidden}
 </script>
 </head>
 <body>
+<button type="button" class="themebtn" id="themebtn"></button>
 <div class="minihead" id="minihead" hidden><button type="button" class="logobtn" aria-label="HistoBoost, naar het beginscherm" data-logohome><svg class="lgic" viewBox="0 0 70 70" aria-hidden="true"><rect x="4" y="4" width="62" height="62" rx="12" fill="#ff5a5f"/><rect x="16" y="14" width="9" height="42" rx="2" fill="#fff"/><rect x="45" y="14" width="9" height="42" rx="2" fill="#fff"/><rect x="25" y="33.5" width="20" height="9" fill="#fff"/><path d="M35 9l-12 14h8v9h8v-9h8z" fill="#ffc93c"/></svg><span class="lgt">HISTO<svg class="lgar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V5M5 11l7-7 7 7" fill="none" stroke="#ffc93c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>BOOST</span></button></div>
 <main class="wrap" id="app"></main>
 <script>
@@ -8820,7 +8827,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210163232"; let last=0, shown=false;
+  const BUILD="20261210165930"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -14545,6 +14552,116 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 /* Terugval voor afbeeldingen als losse bestanden ontbreken (bijv. in de testomgeving): laad ze uit tlshard/ */
 (function(){var C={};function sh(ex){if(!C[ex])C[ex]=fetch("tlshard/"+ex+".json").then(function(r){return r.ok?r.json():null}).catch(function(){return null});return C[ex]}
 document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||t.dataset.sh)return;var s=t.getAttribute("src")||"";var m=s.match(/^tlb\/(.+?)_b\d+\.webp$/);if(!m)return;t.dataset.sh="1";sh(m[1]).then(function(d){if(d&&d[s])t.src=d[s]})},true)})();
+</script>
+<script>
+/* Meldvlaggetje: bij elke vraag kan een leerling of docent een fout of opmerking doorgeven (komt in de tabel hb.feedback; docent graag controleren). */
+const SHOW_FEEDBACK=true; /*live: aan sinds 2026-12-10*/
+(function(){
+  if(!SHOW_FEEDBACK) return;
+  const app=document.getElementById("app"); if(!app) return;
+  const css=document.createElement("style"); css.textContent=`
+.fbhost{position:relative}
+.qcard.fbhost{padding-right:2.9rem}
+.fbflag{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:var(--bad);cursor:pointer;opacity:.75;vertical-align:middle;flex:0 0 auto}
+.fbflag:hover,.fbflag:focus-visible{opacity:1;background:var(--bad-bg)}
+.fbflag:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.fbflag svg{width:1.05rem;height:1.05rem;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.qcard>.fbflag,.fbhost>.fbflag.fbabs{position:absolute;top:.55rem;right:.5rem}
+.meta .fbflag{margin-left:.35rem}
+.fbov{position:fixed;inset:0;z-index:200;background:rgba(10,15,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:6vh .8rem;overflow:auto}
+.fbbox{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.2rem 1.1rem;width:100%;max-width:30rem}
+.fbbox h3{margin:0 0 .3rem;font-size:1.15rem}
+.fbbox p{margin:.2rem 0 .6rem;color:var(--muted);font-size:.95rem}
+.fbbox .fbctx{font-size:.85rem;border-left:3px solid var(--line);padding-left:.6rem;margin:.4rem 0 .8rem;max-height:5.5rem;overflow:auto}
+.fbbox textarea{width:100%;min-height:7rem;box-sizing:border-box;font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:.6rem .7rem;resize:vertical}
+.fbbox textarea:focus{outline:3px solid var(--focus);outline-offset:1px}
+.fbbox .fbrow{display:flex;gap:.6rem;align-items:center;margin-top:.7rem;flex-wrap:wrap}
+.fbbox .fbrow .fbn{margin-left:auto;font-size:.85rem;color:var(--muted)}
+.fbbox button.fbsend,.fbbox button.fbcancel{font:inherit;font-weight:700;border-radius:999px;padding:.5rem 1.1rem;cursor:pointer}
+.fbbox button.fbsend{background:var(--ink);color:var(--bg);border:1.5px solid var(--ink)}
+.fbbox button.fbcancel{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.fbbox button:disabled{opacity:.5;cursor:default}
+.fbmsg{font-weight:700;margin-top:.6rem}
+.fbmsg.bad{color:var(--bad)}.fbmsg.ok{color:var(--ok)}
+@media print{.fbflag{display:none}}`;
+  document.head.appendChild(css);
+  const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+  const clean=t=>String(t||"").replace(/\s+/g," ").trim();
+  const cid=()=>{ try{ let c=localStorage.getItem("hb_fbc"); if(!c){ c=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem("hb_fbc",c); } return c; }catch(e){ return window.__fbc||(window.__fbc=Math.random().toString(36).slice(2)); } };
+  const textOf=(el,max)=>{ const k=el.cloneNode(true); k.querySelectorAll(".fbflag,script,style").forEach(x=>x.remove()); return clean(k.textContent).slice(0,max); };
+  function context(host){
+    const meta=app.querySelector(".meta"); const sp=meta?[...meta.children].map(x=>textOf(x,80)):[];
+    const h=app.querySelector("h2,h1:not(.logo)"); const dlg=host.closest('[role="dialog"]');
+    const o=(sp[0]||(h?textOf(h,80):"")||"onbekend");
+    const label=dlg?clean(dlg.getAttribute("aria-label")):"";
+    const tag=[sp[1]&&sp[1]!==o?sp[1]:"",label].filter(Boolean).join(" · ");
+    let body=(host.classList.contains("meta")||host.dataset.fbscreen)?textOf(app,900).replace(meta?textOf(meta,200):textOf(host,200),"").trim():textOf(host,900);
+    body=body.replace(/^\s*[×✕]\s*/,"");
+    return {o:o.slice(0,80),tag:tag,i:[tag,body].filter(Boolean).join(" | ").slice(0,1000)};
+  }
+  async function open(host){
+    if(document.querySelector(".fbov")) return;
+    const ctx=context(host), last=document.activeElement;
+    const ov=document.createElement("div"); ov.className="fbov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","Fout of opmerking melden");
+    ov.innerHTML='<div class="fbbox"><h3>Fout of opmerking melden</h3><p>Klopt er iets niet bij deze vraag, of heb je een opmerking? Schrijf het hieronder. Vul geen namen of andere persoonsgegevens in.</p><div class="fbctx"></div><textarea maxlength="500" aria-label="Je melding" placeholder="Wat klopt er niet?"></textarea><div class="fbrow"><button type="button" class="fbsend">Versturen</button><button type="button" class="fbcancel">Annuleren</button><span class="fbn">0 / 500</span></div><div class="fbmsg" role="status" aria-live="polite"></div></div>';
+    ov.querySelector(".fbctx").textContent=ctx.o+(ctx.tag?" · "+ctx.tag:"");
+    document.body.appendChild(ov);
+    const ta=ov.querySelector("textarea"), send=ov.querySelector(".fbsend"), msg=ov.querySelector(".fbmsg"), n=ov.querySelector(".fbn");
+    const close=()=>{ ov.remove(); try{ last&&last.focus&&last.focus(); }catch(e){} };
+    ["keydown","keyup","keypress"].forEach(ev=>ov.addEventListener(ev,e=>{ e.stopPropagation(); if(ev==="keydown"&&e.key==="Escape") close(); }));
+    ov.addEventListener("click",e=>{ if(e.target===ov) close(); });
+    ov.querySelector(".fbcancel").onclick=close;
+    ta.addEventListener("input",()=>{ n.textContent=ta.value.length+" / 500"; });
+    send.onclick=async()=>{
+      const m=ta.value.trim(); if(m.length<3){ msg.className="fbmsg bad"; msg.textContent="Schrijf eerst kort wat er niet klopt."; ta.focus(); return; }
+      send.disabled=true; msg.className="fbmsg"; msg.textContent="Bezig met versturen…";
+      let ver=""; try{ const r=await fetch("version.json",{cache:"no-store"}); if(r.ok){ const j=await r.json(); ver=String(j.v||""); } }catch(e){}
+      const niv=(typeof S!=="undefined"&&S&&S.niveau)?S.niveau:"";
+      try{ const r=await KL.rpc("hb_feedback_add",{p_item:{o:ctx.o,i:ctx.i,n:niv,v:ver,m:m,c:cid()}});
+        if(r&&r.ok){ msg.className="fbmsg ok"; msg.textContent="Bedankt! Je melding is verstuurd."; ta.disabled=true; ov.querySelector(".fbcancel").textContent="Sluiten"; setTimeout(()=>{ if(document.body.contains(ov)) close(); },1800); }
+        else if(r&&r.error==="te_vaak"){ msg.className="fbmsg bad"; msg.textContent="Je hebt kort geleden al veel meldingen verstuurd. Probeer het later nog eens."; send.disabled=false; }
+        else { msg.className="fbmsg bad"; msg.textContent="Versturen is niet gelukt. Controleer je melding en probeer het opnieuw."; send.disabled=false; }
+      }catch(e){ msg.className="fbmsg bad"; msg.textContent="Versturen is niet gelukt. Controleer je internetverbinding en probeer het later nog eens."; send.disabled=false; }
+    };
+    setTimeout(()=>ta.focus(),30);
+  }
+  const mk=(host)=>{ const b=document.createElement("button"); b.type="button"; b.className="fbflag"; b.innerHTML=ICON; b.title="Fout of opmerking melden"; b.setAttribute("aria-label","Fout of opmerking melden bij deze vraag"); b.addEventListener("click",e=>{ e.stopPropagation(); e.preventDefault(); open(host); }); return b; };
+  function scan(){
+    const cards=[...app.querySelectorAll(".qcard")];
+    cards.forEach(c=>{ if(c.querySelector(":scope>.fbflag")) return; c.classList.add("fbhost"); c.insertBefore(mk(c),c.firstChild); });
+    if(!cards.length){ const meta=app.querySelector(".meta");
+      if(meta){ if(!meta.querySelector(".fbflag")){ const t=meta.lastElementChild||meta; t.appendChild(mk(meta)); } }
+      else if(app.querySelector(".orow,.tlwrap,.ovsec")){ const hd=app.querySelector("h2,h1:not(.logo)");
+        if(hd&&!hd.querySelector(".fbflag")){ hd.dataset.fbscreen="1"; hd.appendChild(mk(hd)); } } }
+    document.querySelectorAll('.rgov').forEach(ov=>{ const box=ov.firstElementChild; if(box&&!box.querySelector(":scope>.fbflag")){ box.classList.add("fbhost"); const b=mk(box); b.classList.add("fbabs"); box.insertBefore(b,box.firstChild); } });
+  }
+  let raf=0; const sched=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; scan(); }); };
+  new MutationObserver(sched).observe(app,{childList:true,subtree:true});
+  new MutationObserver(sched).observe(document.body,{childList:true});
+  scan();
+})();
+</script>
+<script>
+(function(){
+  const root=document.documentElement, btn=document.getElementById("themebtn");
+  const eff=()=>root.getAttribute("data-theme")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  const paint=()=>{ const d=eff()==="dark"; btn.innerHTML=d?SUN:MOON; btn.setAttribute("aria-label",d?"Schakel naar lichte weergave":"Schakel naar donkere weergave"); btn.title=d?"Lichte weergave":"Donkere weergave"; };
+  btn.onclick=()=>{ const n=eff()==="dark"?"light":"dark"; root.setAttribute("data-theme",n); try{ localStorage.setItem("hb_theme",n); }catch(e){} paint(); };
+  paint();
+  /* de knop staat in dezelfde rij als Voorlezen en Inloggen; zonder die rij zweeft hij rechtsboven */
+  let raf=0;
+  const place=()=>{ raf=0; let t=document.querySelector("#app .klchipw");
+    if(!t){ const mh=document.getElementById("minihead"); if(mh&&!mh.hidden) t=mh.querySelector(".mhright"); }
+    if(t){ if(btn.parentNode!==t) t.appendChild(btn); btn.classList.add("inrow"); }
+    else { if(btn.parentNode!==document.body) document.body.insertBefore(btn,document.body.firstChild); btn.classList.remove("inrow"); } };
+  const sched=()=>{ if(!raf) raf=requestAnimationFrame(place); };
+  const app=document.getElementById("app"), mhd=document.getElementById("minihead");
+  if(app) new MutationObserver(sched).observe(app,{childList:true,subtree:true});
+  if(mhd) new MutationObserver(sched).observe(mhd,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+  setTimeout(place,300); setTimeout(place,900);
+})();
 </script>
 </body>
 </html>
