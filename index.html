@@ -8815,7 +8815,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210122119"; let last=0, shown=false;
+  const BUILD="20261210123841"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13377,7 +13377,9 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
   /* Sorteeroefeningen: een ronde telt pas mee als de volgorde goed is ("Helemaal goed!"), niet bij Opnieuw schudden */
   const ORDERX=new Set(["keten","chrono","tijd"]);
   const U={}; window.LOCK_N=N; window.LOCK_U=U;
-  const KEY="hb_oefenslot", NEED=2, wantU=id=>U[id]>0?U[id]:NEED, END="#again,#nieuw,#dtagain,#vbagain,#pcagain,#kqnew,#new", ENDX={galgje:"#next",sudoku:"#sshow"}, ENDALL=END+",#next,#sshow,#kwnew,#pnew,#rgnew", SPECIAL={kruis:["#kwfb",/Helemaal goed/],piramide:["#pfb",/Goed! Alle acht/],rgrid:["#rggreen",/Het hele grid is groen/]}, BLOCKB={sudoku:"#snew",kruis:"#kwnew",piramide:"#pnew",rgrid:"#rgnew"}; let mem={c:{},l:{}}, cur=null, armed=false, shown=false; const counted=new WeakSet();
+  const KEY="hb_oefenslot", NEED=2, cs=()=>{ try{ const se=KL.sess(); if(!se||se.role!=="leerling") return null; return (KL.cfg&&KL.cfg.slot)||null; }catch(e){ return null; } }, /* slotinstellingen van de docent voor deze klas */
+    nOf=id=>{ const c=cs(), e=c&&c.ex&&c.ex[id]; return e&&e.n!==undefined?e.n:N[id]; },
+    wantU=id=>{ const c=cs(), e=c&&c.ex&&c.ex[id]; return e&&e.u>0?e.u:(c&&c.u>0?c.u:(U[id]>0?U[id]:NEED)); }, END="#again,#nieuw,#dtagain,#vbagain,#pcagain,#kqnew,#new", ENDX={galgje:"#next",sudoku:"#sshow"}, ENDALL=END+",#next,#sshow,#kwnew,#pnew,#rgnew", SPECIAL={kruis:["#kwfb",/Helemaal goed/],piramide:["#pfb",/Goed! Alle acht/],rgrid:["#rggreen",/Het hele grid is groen/]}, BLOCKB={sudoku:"#snew",kruis:"#kwnew",piramide:"#pnew",rgrid:"#rgnew"}; let mem={c:{},l:{}}, cur=null, armed=false, shown=false; const counted=new WeakSet();
   const load=()=>{ try{ const v=JSON.parse(localStorage.getItem(KEY)); if(v&&v.c&&v.l) return v; }catch(e){} return mem; };
   const save=v=>{ mem=v; try{ localStorage.setItem(KEY,JSON.stringify(v)); }catch(e){} };
   const isTile=id=>id&&!/^g\d+$/.test(id)&&N[id]!==undefined;
@@ -13387,15 +13389,15 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
   const need=id=>{ const ids=new Set(tiles().map(x=>x.dataset.m).filter(m=>!NOUNLOCK.has(m))); if(!ids.size) return wantU(id); ids.delete(id); return Math.min(wantU(id),ids.size); };
   const nm=id=>{ const t=tiles().find(x=>x.dataset.m===id); return t?((t.querySelector("strong")||{}).textContent||id):id; };
   /* Het slotje werkt alleen op maandag t/m vrijdag van 8:30 tot 16:00 (tijd in Nederland); buiten die tijden is alles vrij en telt niets mee */
-  const active=()=>{ try{ const se=KL.sess(); if(se&&se.role==="docent") return false; }catch(e){} /* ingelogde docent: geen slotjes */ try{ const p={}; new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Amsterdam",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+  const active=()=>{ try{ const se=KL.sess(); if(se&&se.role==="docent") return false; const c=cs(); if(c&&c.off) return false; }catch(e){} /* ingelogde docent: geen slotjes */ try{ const p={}; new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Amsterdam",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
       const m=(+p.hour)*60+(+p.minute); return ["Mon","Tue","Wed","Thu","Fri"].includes(p.weekday)&&m>=510&&m<960; }catch(e){ const d=new Date(), m=d.getHours()*60+d.getMinutes(); return d.getDay()>=1&&d.getDay()<=5&&m>=510&&m<960; } };
   window.LOCK_ACTIVE=active;
   function complete(id){ if(!active()) return; const v=load(); v.c[id]=(v.c[id]||0)+1;
     if(!NOUNLOCK.has(id)) Object.keys(v.l).forEach(L=>{ if(L!==id&&!v.l[L].d.includes(id)) v.l[L].d.push(id); });
-    if(N[id]>0&&v.c[id]>=N[id]&&!v.l[id]) v.l[id]={d:[]};
+    { const nn=nOf(id); if(nn>0&&v.c[id]>=nn&&!v.l[id]) v.l[id]={d:[]}; }
     save(v); }
   function unlockCheck(){ if(!active()){ const o=load(); if(Object.keys(o.c||{}).length||Object.keys(o.l||{}).length||Object.keys(o.pr||{}).length) save({c:{},l:{},pr:{}}); return {c:{},l:{}}; } /* buiten lestijd wordt alles gereset, zodat de volgende lesdag leeg begint */
-   const v=load(); let ch=false; Object.keys(v.l).forEach(L=>{ if(v.l[L].d.length>=need(L)){ delete v.l[L]; v.c[L]=0; ch=true; } }); if(ch) save(v); return v; }
+   const v=load(); let ch=false; Object.keys(v.l).forEach(L=>{ if(nOf(L)===0||v.l[L].d.length>=need(L)){ delete v.l[L]; v.c[L]=0; ch=true; } }); if(ch) save(v); return v; }
   function toast(msg){ let t=document.getElementById("locktoast"); if(!t){ t=document.createElement("div"); t.id="locktoast"; t.setAttribute("role","status"); document.body.appendChild(t); } t.textContent=msg; t.classList.add("on"); clearTimeout(t.__t); t.__t=setTimeout(()=>t.classList.remove("on"),6000); }
   const css=document.createElement("style"); css.textContent=`.item.lockd{opacity:.6}.item.lockd .lockb{display:block;font-weight:800;font-size:.85rem;margin-top:.2rem}.lockn{border:2px solid var(--line);border-radius:10px;padding:.6rem .8rem;margin:.6rem 0;font-weight:700}#locktoast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:min(32rem,92vw);background:var(--ink);color:var(--bg);padding:.8rem 1rem;border-radius:12px;font-weight:700;z-index:99;display:none;box-shadow:0 6px 24px rgba(0,0,0,.35)}#locktoast.on{display:block}`; document.head.appendChild(css);
   app.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-m]"); if(!t||!app.contains(t)) return; const id=t.dataset.m; if(/^g\d+$/.test(id)) return;
@@ -13921,6 +13923,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     <label for="ksn">Deel van de site</label><select id="ksn" class="ksel"><option value="">Geen vaste stof</option><optgroup label="Onderbouw"><option value="ob" ${F.niv==="ob"?"selected":""}>Onderbouw</option></optgroup><optgroup label="Bovenbouw">${["tl","havo","vwo"].map(x=>`<option value="${x}" ${F.niv===x?"selected":""}>${x==="tl"?"GL/TL":x.toUpperCase()}</option>`).join("")}</optgroup></select>
     <div id="kstof"></div>
     <h3 style="margin-top:1.2rem">Oefeningen aan of uit</h3><p class="small">Uitgezette oefeningen zijn verborgen voor leerlingen die ingelogd zijn. Je ziet alleen de oefeningen die bij de gekozen stof horen.</p><div id="kmodes" style="display:grid;grid-template-columns:1fr 1fr;column-gap:1rem;align-items:start"></div>
+    <h3 style="margin-top:1.4rem">Slotjes</h3><div id="kslot"></div>
     <div class="row"><button class="btn" id="ksave">Instellingen opslaan</button></div>`;
     KL._C=C;
     const readSt=()=>({tv:[...app.querySelectorAll("[data-stv]:checked")].map(x=>+x.dataset.stv),hc:[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc),
@@ -13947,7 +13950,30 @@ KL.klas=async function(cid,view){ view=view||"home";
       app.querySelector("#kmodes").innerHTML=L.map(([m,t])=>`<div style="break-inside:avoid;margin:.3rem 0"><div style="display:flex;align-items:flex-start;gap:.4rem"><label style="display:flex;align-items:flex-start;gap:.4rem;font-weight:400;margin:0;flex:1"><input type="checkbox" data-mo="${m}" ${OFF.has(m)?"":"checked"}><span>${esc(t)}</span></label>${KL.desc[m]?`<button type="button" class="linkbtn" data-help="${m}" aria-expanded="false" aria-label="Uitleg bij ${esc(t)}" style="border:1.5px solid var(--muted);border-radius:50%;width:1.5rem;height:1.5rem;padding:0;line-height:1;font-weight:700;color:var(--muted);background:none;cursor:pointer;flex:none">?</button>`:""}</div><p class="small" data-helptxt="${m}" hidden style="margin:.2rem 0 .2rem 1.65rem">${esc(KL.desc[m]||"")}</p></div>`).join("")||`<p class="small">Geen oefeningen bij deze stof.</p>`;
       app.querySelectorAll("[data-help]").forEach(b=>b.onclick=()=>{ const t=app.querySelector(`[data-helptxt="${b.dataset.help}"]`); t.hidden=!t.hidden; b.setAttribute("aria-expanded",!t.hidden); }); };
     KL._syncOff=()=>{ syncOff(); return [...OFF]; };
-    setTimeout(()=>{ const sn=app.querySelector("#ksn"); if(sn){ drawStof(); drawModes(); sn.onchange=()=>{ drawStof(); drawModes(); }; app.querySelector("#kstof").addEventListener("change",e=>{ if(e.target.matches("[data-stv],[data-shc]")) drawModes(); }); } },0);
+    /* slotjes per oefening: C.slot={off:true,u:aantal,ex:{id:{n:rondes (0=nooit),u:aantal}}}; alleen afwijkingen van de standaard worden bewaard */
+    const SL=JSON.parse(JSON.stringify(C.slot||{})); SL.ex=SL.ex||{};
+    const LN=window.LOCK_N||{}, RONDES=[1,2,3,4,5,6,8,10];
+    if(!document.getElementById("kslcss")){ const st=document.createElement("style"); st.id="kslcss"; st.textContent=`.ksl-top{border:2px solid var(--line);border-radius:12px;padding:.8rem .9rem;margin:.6rem 0;background:var(--surface)}.ksl-top label,.ksl-r label{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--ink)}.ksl-top label{display:flex;align-items:center;gap:.5rem;font-weight:400;margin:.25rem 0}.ksl-top p{margin:.5rem 0 0;line-height:1.9}.ksl-top select,.ksl-r select{font:inherit;padding:.3rem .45rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}.ksl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.6rem}.ksl-r{border:2px solid var(--line);border-radius:12px;padding:.7rem .8rem;background:var(--surface)}.ksl-r.off{background:transparent}.ksl-r.off .ksl-c{opacity:.45}.ksl-h{display:flex;align-items:center;gap:.5rem;font-weight:800;margin:0 0 .45rem}.ksl-h input{width:1.2rem;height:1.2rem}.ksl-c{display:grid;grid-template-columns:1fr;gap:.4rem}.ksl-c label{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-weight:400;margin:0}.ksl-h label{font-size:1rem!important}.ksl-x{font-size:.85rem;color:var(--muted);margin:.3rem 0 .6rem}#kslot label{text-transform:none!important;letter-spacing:0!important;font-size:.95rem!important;color:var(--ink)!important;font-weight:400}#kslot .ksl-top label strong,#kslot .ksl-h label{font-weight:800!important;font-size:1rem!important}#kslot .ksl-top p{font-size:.95rem}`; document.head.appendChild(st); }
+    const slotRead=()=>{ const el=app.querySelector("#kslot"); if(!el||!el.dataset.ok) return; SL.off=!app.querySelector("#ksmaster").checked; const du=+app.querySelector("#ksu").value; if(du===2) delete SL.u; else SL.u=du;
+      el.querySelectorAll("[data-sm]").forEach(r=>{ const m=r.dataset.sm, aan=r.querySelector("[data-sa]").checked, n=+r.querySelector("[data-sn]").value, u=+r.querySelector("[data-su]").value, e={};
+        if(!aan) e.n=0; else if(n!==LN[m]) e.n=n; if(u>0) e.u=u; if(Object.keys(e).length) SL.ex[m]=e; else delete SL.ex[m]; }); };
+    KL._slotOut=()=>{ slotRead(); const o={}; if(SL.off) o.off=true; if(SL.u&&SL.u!==2) o.u=SL.u; if(Object.keys(SL.ex).length) o.ex=SL.ex; return Object.keys(o).length?o:null; };
+    const drawSlot=()=>{ const el=app.querySelector("#kslot"); if(!el) return; slotRead(); syncOff(); const n=app.querySelector("#ksn").value, st=readSt();
+      const L=KL.modesFor(n,n==="tl"?[]:st.tv,st.hc).filter(([m])=>LN[m]>0&&!OFF.has(m)).sort((a,b)=>a[1].localeCompare(b[1],"nl",{sensitivity:"base"}));
+      const du=SL.u||2, master=!SL.off;
+      el.dataset.ok="1";
+      el.innerHTML=`<p class="small">Met een slotje voorkom je dat leerlingen steeds dezelfde oefening doen. Na een aantal afgemaakte rondes gaat een oefening op slot. Een leerling opent hem weer door een paar <em>andere</em> oefeningen af te maken. Voorbeeld: Memory gaat op slot na 2 rondes en gaat weer open na 2 andere oefeningen.</p>
+      <ul class="small" style="margin:.2rem 0 .6rem 1.1rem"><li>Het slotje geldt alleen voor leerlingen die in deze klas zijn ingelogd, en alleen op maandag tot en met vrijdag van 8:30 tot 16:00. Daarbuiten is alles vrij.</li><li>Een oefening die onderdeel is van een taak die nog open staat, gaat nooit op slot.</li><li>Teamspellen tellen niet mee om een slotje te openen.</li><li>Oefeningen waarbij een ronde geen duidelijk einde heeft of die je met de hele klas speelt (zoals flashcards, examenvragen en Klas Quiz) staan niet in de lijst en gaan nooit op slot.</li><li>Jij zelf, ingelogd als docent, krijgt nooit een slotje.</li></ul>
+      <div class="ksl-top"><label><input type="checkbox" id="ksmaster" ${master?"checked":""}><strong>Slotjes gebruiken in deze klas</strong></label>
+        <p>Een leerling opent een oefening die op slot staat door standaard <select id="ksu" aria-label="Aantal andere oefeningen om te ontgrendelen" ${master?"":"disabled"}>${[1,2,3,4,5].map(k=>`<option value="${k}" ${k===du?"selected":""}>${k}</option>`).join("")}</select> andere ${du===1?"oefening":"oefeningen"} af te maken.</p></div>
+      <p class="ksl-x">Per oefening kun je de standaardinstelling aanpassen. Haal het vinkje weg om een oefening nooit op slot te laten gaan.</p>
+      <div class="ksl-grid">${L.map(([m,t])=>{ const e=SL.ex[m]||{}, eff=e.n!==undefined?e.n:LN[m], aan=eff>0, sh=aan?eff:(LN[m]||2), ru=[...new Set([...RONDES,sh])].sort((a,b)=>a-b), eu=e.u||0;
+        return `<div class="ksl-r ${aan&&master?"":"off"}" data-sm="${m}"><p class="ksl-h"><input type="checkbox" data-sa id="ksa-${m}" ${aan?"checked":""} ${master?"":"disabled"} aria-label="Slotje aan bij ${esc(t)}"><label for="ksa-${m}" style="margin:0;font-weight:800;text-transform:none">${esc(t)}</label></p>
+          <div class="ksl-c"><label>Op slot na <select data-sn ${aan&&master?"":"disabled"}>${ru.map(k=>`<option value="${k}" ${k===sh?"selected":""}>${k}</option>`).join("")}</select> ${sh===1?"ronde":"rondes"}</label>
+          <label>Open met <select data-su ${aan&&master?"":"disabled"}><option value="0" ${eu?"":"selected"}>standaard (${du})</option>${[1,2,3,4,5].map(k=>`<option value="${k}" ${k===eu?"selected":""}>${k}</option>`).join("")}</select> andere oefeningen</label></div></div>`; }).join("")||`<p class="small">Geen oefeningen bij deze stof die op slot kunnen.</p>`}</div>`;
+      el.onchange=ev=>{ if(ev.target.matches("#ksmaster,#ksu,[data-sa],[data-sn],[data-su]")){ drawSlot(); } }; };
+    KL._drawSlot=drawSlot;
+    setTimeout(()=>{ const sn=app.querySelector("#ksn"); if(sn){ drawStof(); drawModes(); drawSlot(); sn.onchange=()=>{ drawStof(); drawModes(); drawSlot(); }; app.querySelector("#kstof").addEventListener("change",e=>{ if(e.target.matches("[data-stv],[data-shc]")){ drawModes(); drawSlot(); } }); app.querySelector("#kmodes").addEventListener("change",e=>{ if(e.target.matches("[data-mo]")) drawSlot(); }); } },0);
   } else if(view==="kleur"){
     const K=KL.kl(CS&&CS.kleur);
     body=`<h3>Kleur van de klas</h3><p class="small">Met een kleur herken je je klassen sneller in het overzicht. Leerlingen zien deze kleur niet.</p>
@@ -13971,7 +13997,7 @@ KL.klas=async function(cid,view){ view=view||"home";
     const kp=app.querySelector("#kfper"); if(kp) kp.onchange=()=>{ KL._psel={cid,p:kp.value}; KL.klas(cid,view); }; }
   if(view==="lastig"){ const box=app.querySelector("#kinz"), O=KL._inz; const redraw=()=>{ box.innerHTML=KL.inzicht(R,O).html; KL.inzBind(box,R,O,redraw); }; KL.inzBind(box,R,O,redraw); }
   if(view==="taken"&&app.querySelector("#kxn")){ const C=KL._C; KL.exPicker(C,async()=>{ const sn=app.querySelector("#ksn"); return true; },cid,view); }
-  if(view==="instel"||view==="taken"){ const C=KL._C, save=async(msg)=>{ if(view==="instel") C.off=KL._syncOff(); const sn=app.querySelector("#ksn"); if(sn){ if(sn.value==="ob"){ C.stof={niv:"ob",tv:[],hc:[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc),klas:+((app.querySelector("#ksk")||{}).value)||1,lw:(app.querySelector("#kslw")||{}).value||"tlh"}; }
+  if(view==="instel"||view==="taken"){ const C=KL._C, save=async(msg)=>{ if(view==="instel"){ C.off=KL._syncOff(); const so=KL._slotOut&&KL._slotOut(); if(so) C.slot=so; else delete C.slot; } const sn=app.querySelector("#ksn"); if(sn){ if(sn.value==="ob"){ C.stof={niv:"ob",tv:[],hc:[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc),klas:+((app.querySelector("#ksk")||{}).value)||1,lw:(app.querySelector("#kslw")||{}).value||"tlh"}; }
       else if(sn.value){ const tv=[...app.querySelectorAll("[data-stv]:checked")].map(x=>+x.dataset.stv), hc=[...app.querySelectorAll("[data-shc]:checked")].map(x=>x.dataset.shc); C.stof={niv:sn.value,tv,hc};
       const ko=[...app.querySelectorAll("[data-ska]")].filter(x=>!x.checked).map(x=>+x.dataset.ska); if(ko.length) C.stof.kaOff=ko;
       const dv={}; hc.forEach(id=>{ const all=[...app.querySelectorAll(`[data-sdv="${id}"]`)]; const on=all.filter(x=>x.checked).map(x=>+x.dataset.n); if(all.length&&on.length&&on.length<all.length) dv[id]=on; }); if(Object.keys(dv).length) C.stof.dv=dv; } else delete C.stof; } try{ await KL.rpc("hb_class_settings_set",{p_token:KL.tok(),p_class_id:cid,p_settings:C}); return true; }catch(err){ KL.say(KL.msg(err.message),1); return false; } };
