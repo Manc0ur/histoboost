@@ -8812,7 +8812,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210081412"; let last=0, shown=false;
+  const BUILD="20261210094033"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -14245,6 +14245,23 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
   const leesTekst = t => { stop(); t = String(t).replace(/\s+/g," ").trim(); if(!t) return;
     const woorden = t.split(" ").map(w=>({ w })); spreek(maakDelen(woorden), null, {}); };
 
+  /* de woorden van een selectie, met hun plaats in de tekst, zodat er ook bij een selectie meegelezen wordt */
+  const woordenVanRange = r => { const uit = [];
+    let root = r.commonAncestorContainer; if(root.nodeType === 3) root = root.parentNode;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode(n){
+      if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      const p = n.parentElement; if(!p || p.closest(".vlb,.vlsel,.vlbalk,script,style")) return NodeFilter.FILTER_REJECT;
+      try{ if(!r.intersectsNode(n)) return NodeFilter.FILTER_REJECT; }catch(e){ return NodeFilter.FILTER_REJECT; }
+      return NodeFilter.FILTER_ACCEPT; } });
+    let n; while((n = w.nextNode())){ const v = n.nodeValue;
+      const a = n === r.startContainer ? r.startOffset : 0, z = n === r.endContainer ? r.endOffset : v.length;
+      const re = /\S+/g, stuk = v.slice(a, z); let m;
+      while((m = re.exec(stuk))) uit.push({ node:n, s:a + m.index, e:a + m.index + m[0].length, w:m[0] }); }
+    return uit; };
+  const leesSelectie = r => { stop(); let woorden = []; try{ woorden = woordenVanRange(r); }catch(e){}
+    if(!woorden.length) return false;
+    spreek(maakDelen(woorden), woorden, {}); return true; };
+
   const ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const ICON_UIT = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 3.5l17 17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>';
 
@@ -14296,8 +14313,12 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
     if(!selKnop){ selKnop = document.createElement("button");
       selKnop.type = "button"; selKnop.className = "vlsel"; selKnop.innerHTML = ICON + "<span>Lees voor</span>";
       selKnop.addEventListener("mousedown", e=>e.preventDefault());
-      selKnop.addEventListener("click", () => { const tx = String(document.getSelection()).trim();
-        verbergSel(); leesTekst(tx); });
+      selKnop.addEventListener("click", () => { const sel = document.getSelection(), tx = String(sel).trim();
+        const r = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+        verbergSel();
+        /* de selectie opheffen, anders ligt de blauwe selectiekleur over de markering heen */
+        try{ sel.removeAllRanges(); }catch(e){}
+        if(!(r && leesSelectie(r))) leesTekst(tx); });
       document.body.appendChild(selKnop); }
     selKnop.style.display = "inline-flex";
     selKnop.style.left = Math.max(8, Math.min(window.innerWidth - 140, box.left + box.width/2 - 60)) + "px";
