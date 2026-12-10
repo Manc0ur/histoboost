@@ -2769,7 +2769,7 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
   upd();
   menuScroll("home");
 }
-function startPractice(ids,tvs){ let w=false; try{ w=!KL.sess()&&!sessionStorage.getItem("kl-warned"); }catch(e){}
+function startPractice(ids,tvs){ let w=false; try{ w=!KL.sess()&&!sessionStorage.getItem("kl-warned")&&KL.lastOpen(); }catch(e){}
   if(!w) return _startPractice(ids,tvs);
   try{ sessionStorage.setItem("kl-warned","1"); }catch(e){}
   const o=document.createElement("div"); o.setAttribute("role","dialog"); o.setAttribute("aria-modal","true"); o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem";
@@ -8812,7 +8812,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210094033"; let last=0, shown=false;
+  const BUILD="20261210100039"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13624,7 +13624,7 @@ KL.stofDv=ids=>{ const f=KL.stofOn(); if(!f||!f.dv||!S.hc||!S.hc.dv) return; con
   H.dv.forEach(d=>{ const src=d.src||H.id, nr=d.srcNr||d.nr, L=f.dv[src]; if(!L||L.includes(nr)) sel.add(d.nr); });
   if(sel.size) S.dvSel=sel; };
 KL.loadCfg=async()=>{ const se=KL.sess(); if(!se||se.role!=="leerling"){ KL.cfg=null; return; }
-  try{ const r=await KL.rpc("hb_student_settings",{p_token:se.token}); KL.cfg=r||{}; try{ localStorage.setItem("kl-cfg",JSON.stringify(KL.cfg)); }catch(e){} KL.hide(); return KL.applyStof(false); }catch(e){} return false; };
+  try{ const r=await KL.rpc("hb_student_settings",{p_token:se.token}); KL.cfg=r||{}; try{ localStorage.setItem("kl-cfg",JSON.stringify(KL.cfg)); localStorage.setItem("kl-lt",JSON.stringify(KL.cfg.tasks||[])); }catch(e){} KL.hide(); return KL.applyStof(false); }catch(e){} return false; };
 KL.dl=d=>{ if(!d) return ""; const tm=d.length>10, t=new Date(tm?d:d+"T23:59:59"); if(isNaN(t)) return ""; return t.toLocaleDateString("nl-NL",{day:"numeric",month:"short"})+(tm?" om "+t.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):""); };
 KL.taskCss=()=>{ if(document.getElementById("kltaskcss")) return; const st=document.createElement("style"); st.id="kltaskcss"; st.textContent=`
 .kltasks{background:rgba(38,95,138,.07);border:1px solid var(--line);border-radius:14px;padding:.85rem 1rem 1rem}
@@ -13657,6 +13657,10 @@ KL.ts=x=>{ if(!x) return 0; const d=new Date(String(x).length>10?x:x+"T23:59:59"
 KL.tsS=x=>{ if(!x) return 0; const d=new Date(String(x).length>10?x:x+"T00:00"); return isNaN(d)?0:d.getTime(); };
 KL.taskDone=t=>{ if(t.kind==="exam") return t.done>=t.n; if(!KL.taskOs(t).length) return false; return t.done>=t.n&&(t.pct||0)>=(t.p||0); };
 KL.taskSoon=t=>!!t.s&&KL.tsS(t.s)>Date.now();
+/* heeft de klas van de laatste leerling op dit apparaat nog taken openstaan? Alleen dan waarschuwen we bij niet inloggen */
+KL.lastOpen=()=>{ let T=[]; try{ T=JSON.parse(localStorage.getItem("kl-lt")||"[]")||[]; }catch(e){}
+  if(!T.length&&KL.cfg&&KL.cfg.tasks) T=KL.cfg.tasks;
+  return T.some(t=>{ try{ return !KL.taskWeg(t)&&!KL.taskSoon(t)&&!KL.taskDone(t); }catch(e){ return false; } }); };
 /* een taak verdwijnt bij de leerling vijf dagen na het afronden, of zeven dagen na de uiterste datum */
 KL.TWEG=5*864e5; KL.TWEGD=7*864e5;
 KL.taskWeg=t=>{ const now=Date.now(); if(KL.taskSoon(t)) return false;
