@@ -8820,7 +8820,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210152109"; let last=0, shown=false;
+  const BUILD="20261210152613"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10767,7 +10767,7 @@ function rgStart(prev){ rgCss(); const H=S.hc;
     const q=s=>app.querySelector(s);
     q("#back").onclick=hcMenu;
     app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ if(+b.dataset.n===G.n) return; S.rgN=+b.dataset.n; rgStart({n:S.rgN,mode:G.mode}); });
-    app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ if(b.dataset.mode===G.mode) return; S.rgMode=G.mode=b.dataset.mode; G.st=G.cells.map(()=>({a:null,s:"open",tries:0,first:null,chk:null})); G.checked=false; draw(); });
+    app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ if(b.dataset.mode===G.mode) return; S.rgMode=G.mode=b.dataset.mode; /* voortgang bewaren: goede vakjes blijven goed, ingevulde antwoorden blijven staan */ G.st=G.st.map((x,i)=>{ if(x.s==="good") return x; const c=G.cells[i], a=x.a; return Object.assign({},x,{s:(a!=null&&rgDone(c,a))?(G.mode==="later"?"filled":(x.s==="bad"?"bad":"open")):"open",chk:null,aChk:undefined}); }); G.checked=G.mode==="later"&&G.st.some(x=>x.s==="good"); draw(); });
     q("#rgnew").onclick=()=>{ fresh(); draw(); };
     if(q("#rgchk")) q("#rgchk").onclick=()=>{ G.st.forEach((x,i)=>{ if(x.s==="filled"||x.s==="bad"){ const r=rgCheck(G.cells[i],x.a); x.chk=r; x.aChk=Array.isArray(x.a)?[...x.a]:x.a; x.s=r.ok?"good":"bad"; if(x.first==null) x.first=r.ok; } }); G.checked=true; draw(); };
     wBind(q("#rgword"),q("#rgmsg"),()=>rgWord(H,G));
