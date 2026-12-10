@@ -294,6 +294,14 @@ body.lzhide .lzsticky .lzscroll{display:none}
 @media(min-width:1200px){.list:has(>.item[data-m]),.list:has(>.item[data-v]){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1700px){.list:has(>.item[data-m]),.list:has(>.item[data-v]){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:2300px){.list:has(>.item[data-m]),.list:has(>.item[data-v]){grid-template-columns:repeat(5,minmax(0,1fr))}}
+.list>.item[data-m]{position:relative}
+.gbadge{display:inline-flex;align-items:center;gap:.3rem;font-size:.72rem;font-weight:800;line-height:1;padding:.28rem .55rem .28rem .4rem;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);white-space:nowrap}
+.gbadge svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.item>.gbadge{position:absolute;top:.7rem;right:.7rem}
+.gbadge.team{border-color:hsl(32 80% 45%);color:hsl(32 80% 32%)}.gbadge.klas{border-color:hsl(215 70% 50%);color:hsl(215 65% 38%)}
+:root[data-theme="dark"] .gbadge.team{color:hsl(32 90% 68%)}:root[data-theme="dark"] .gbadge.klas{color:hsl(215 90% 75%)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gbadge.team{color:hsl(32 90% 68%)}:root:not([data-theme="light"]) .gbadge.klas{color:hsl(215 90% 75%)}}
+.gblegend{grid-column:1/-1;margin:.1rem 0 .2rem;font-size:.85rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem}
 .item .ico{flex:none;width:2.6rem;height:2.6rem;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:var(--focus)}
 .item .ico svg{width:1.45rem;height:1.45rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .item:disabled .ico{opacity:.5}
@@ -368,6 +376,7 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .kwclues li.on .kwn,.kwclues li.on b{color:var(--focus)}
 .kwn{font-weight:700;min-width:1.4rem;text-align:right}
 .kwl{color:var(--muted);white-space:nowrap}
+.memn{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.2rem 0 .8rem}.memn .lab{font-weight:700;margin-right:.3rem}.memnb{font:inherit;font-size:.9rem;font-weight:700;padding:.35rem .8rem;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.memnb[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .memgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.6rem}
 @media(max-width:520px){.memgrid{grid-template-columns:repeat(2,1fr)}}
 .memcard{min-height:8.2rem;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:.35rem;text-align:left;padding:.6rem .65rem;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s,border-color .15s}
@@ -3380,39 +3389,6 @@ async function bgWord(scope,n,ser){
   await wSave("Bingo-"+wFile(titel)+"-"+n+"-kaarten.docx",b,[]);
 }
 
-/* ---------- Quiz voor Forms: 40 quizvragen als Word-bestand voor Snel importeren in Microsoft Forms (met het goede antwoord en 1 punt per vraag) ---------- */
-const SHOW_FORMS=false;
-const FQ_N=40;
-function formsQs(scope){
-  const plain=h=>String(h==null?"":h).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#39;|&rsquo;/g,"’").replace(/\s+/g," ").trim();
-  const raw=fillQuiz(scope==="ka"?kaQuizGens():hcQuizGens(),FQ_N*3), out=[], seen=new Set();
-  raw.forEach(q=>{ if(q.multi||q.qhtml||!Array.isArray(q.opts)) return; const r=[].concat(q.right).map(String); if(r.length!==1) return;
-    const labs=q.opts.map(o=>plain(o.label!=null?o.label:o.html)); if(labs.length<3||labs.length>6||labs.some(l=>!l)||new Set(labs.map(l=>l.toLowerCase())).size!==labs.length) return;
-    const gi=q.opts.findIndex(o=>String(o.id)===r[0]); if(gi<0) return;
-    const ask=plain(String(q.ask||"").replace(/<span class="qtag">[^<]*<\/span>/,"")), cx=plain(q.ctx), body=plain(q.q), tx=[/deelvraag \d|^Tijdvak \d/.test(cx)?"":cx,body&&!/[.?!…:]$/.test(body)?body+".":body,ask].filter(Boolean).join(" ");
-    if(!tx||tx.length>900||seen.has(tx)) return; seen.add(tx); out.push({tx,labs,gi}); });
-  return out.slice(0,FQ_N);
-}
-async function formsWord(scope){
-  const qs=window._fq||[]; if(qs.length<10) throw new Error("vragen");
-  const titel=scope==="hc"?((S.hc&&S.hc.titel)||"Quiz"):"Kenmerkende aspecten", L="ABCDEF";
-  let b=wH("Quiz: "+titel,1);
-  qs.forEach((q,i)=>{ b+=wP((i+1)+". "+q.tx,{keep:1,after:40})+q.labs.map((l,j)=>wP(L[j]+". "+l,{keep:1,after:0})).join("")+wP("ANSWER: "+L[q.gi],{keep:1,after:0})+wP("POINT: 1",{after:220}); });
-  await wSave("Quiz-voor-Forms-"+wFile(titel)+".docx",b,[]);
-}
-function formsQuiz(scope,back){
-  app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
-  <h2 style="margin-top:.5rem">Quiz voor Forms</h2>
-  <p class="lead">Maak een Word-bestand met ${FQ_N} quizvragen om in Microsoft Forms te laden. Elke vraag heeft meerdere antwoorden, het goede antwoord en 1 punt. Je hoeft in Forms dus niets meer aan te geven.</p>
-  <ul class="bgrules"><li>Het bestand bevat alleen vragen met tekst. Vragen met een foto, kaart of tijdlijn staan er niet in.</li>
-  <li>De uitleg bij de antwoorden kan niet mee. Die kun je in Forms zelf als feedback toevoegen.</li>
-  <li>Elke keer dat je downloadt, krijg je andere vragen.</li></ul>
-  <section class="section"><h3>Laden in Forms</h3><ol class="bgrules"><li>Ga naar forms.office.com en kies Snel importeren.</li><li>Kies Uploaden vanaf dit apparaat en selecteer het Word-bestand.</li><li>Controleer de vragen en klik op Opslaan.</li></ol></section>
-  <div class="row"><button class="btn" id="fqgo">Download ${FQ_N} vragen voor Forms</button></div><p class="note" id="fqmsg" role="status"></p>`;
-  app.querySelector("#back").onclick=back;
-  wBind(app.querySelector("#fqgo"),app.querySelector("#fqmsg"),()=>formsWord(scope),()=>{ try{ window._fq=formsQs(scope); }catch(e){ window._fq=[]; } return window._fq.length<10?"Bij deze keuze zijn te weinig tekstvragen. Kies meer "+kiesWat()+".":""; });
-  window.scrollTo(0,0);
-}
 /* ---------- Menu kenmerkende aspecten ---------- */
 const TVPER=[["Prehistorie",[1]],["Oudheid",[2]],["Middeleeuwen",[3,4]],["Vroegmoderne Tijd",[5,6,7]],["Moderne Tijd",[8,9,10]]];
 /* ---------- Quiz: allerlei oefeningen door elkaar (zonder examenvragen) ---------- */
@@ -3797,7 +3773,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="quiz" ${count?"":"disabled"}><span class="txt"><strong>${SHOW_QTEAMS?"Quiz Solo":"Quiz"}</strong><span class="sub">Allerlei soorten vragen door elkaar</span></span></button>
       ${SHOW_QTEAMS?`<button class="item" data-m="quizteams" ${count?"":"disabled"}><span class="txt"><strong>Quiz Teams</strong><span class="sub">Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale</span></span></button>`:""}
       ${SHOW_BINGO?`<button class="item" data-m="bingo" ${count?"":"disabled"}><span class="txt"><strong>Bingo Solo</strong><span class="sub">Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Elke 10 seconden verschijnt een omschrijving</span></span></button>`:""}
-      ${SHOW_FORMS?`<button class="item" data-m="formsquiz" ${count?"":"disabled"}><span class="txt"><strong>Quiz voor Forms</strong><span class="sub">Een Word-bestand met 40 quizvragen en de goede antwoorden, om in Microsoft Forms te laden</span></span></button>`:""}
+      
       ${SHOW_BINGO?`<button class="item" data-m="bingoklas" ${count?"":"disabled"}><span class="txt"><strong>Bingo Klas</strong><span class="sub">Voor op het digibord: elke 10 seconden een nieuwe omschrijving, met kaarten in Word voor 2 tot 32 leerlingen</span></span></button>`:""}
       <button class="item" data-m="vc" ${count?"":"disabled"}><span class="txt"><strong>Verandering en continuïteit</strong><span class="sub">Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen tijdvakken</span></span></button>
       <button class="item" data-m="klas" ${count?"":"disabled"}><span class="txt"><strong>Klas Quiz</strong><span class="sub">Voor op het digibord: vragen met vier gekleurde antwoorden (I, II, III, IV). Leerlingen steken een kaartje of hun vingers op</span></span></button>
@@ -3807,7 +3783,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="flash" ${count?"":"disabled"}><span class="txt"><strong>Flashcards</strong><span class="sub">Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist</span></span></button>
     </div>
   </section>`;
-  sorteerMenu(["quiz","quizteams","bingo","bingoklas","formsquiz","ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","eend","fabel","gk","kruis","wie","chrono","tl","hitster","tijdmachine","mc","vc","klas","exam","proef"]);
+  sorteerMenu(["quiz","quizteams","bingo","bingoklas","ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","eend","fabel","gk","kruis","wie","chrono","tl","hitster","tijdmachine","mc","vc","klas","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.tv; S.sel.has(n)?S.sel.delete(n):S.sel.add(n); kaMenu();});
   app.querySelectorAll("[data-tvper]").forEach(b=>b.onclick=()=>{const tvs=TVPER[+b.dataset.tvper][1]; if(tvs.every(n=>S.sel.has(n))) tvs.forEach(n=>S.sel.delete(n)); else tvs.forEach(n=>S.sel.add(n)); kaMenu();});
@@ -3818,7 +3794,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
     app.querySelectorAll("[data-kanone]").forEach(b=>b.onclick=()=>{ KA.filter(k=>k.tv===+b.dataset.kanone).forEach(k=>S.kaOff.add(k.n)); S.kaOpen=true; rr(); });
     const kd=app.querySelector("#kasel"); if(kd) kd.addEventListener("toggle",()=>{ S.kaOpen=kd.open; }); }
   app.querySelector("#none").onclick=()=>{S.sel=new Set(); kaMenu();};
-  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({ov:kaOverzicht,order:tvOrder,klas:()=>klasQuiz({scope:"ka",back:kaMenu}),ka2tv:()=>kaQuiz("ka2tv"),vb2ka:()=>kaQuiz("vb2ka"),cards:cards,flash:()=>flashcards({scope:"ka",key:"flash-ka",back:kaMenu}),gk:kaGatenkaas,keten:()=>ocMenu("ka"),tijdmachine:kaTijdmachine,tl:kaTijdlijn,chrono:kaTijd,sudoku:()=>{kaAsHc();sudokuStart();},vbpuz:()=>{kaAsHc();vbpuzStart();},exam:kaExam,proef:()=>proefMenu("ka"),quiz:kaMix,quizteams:()=>quizTeams(kaQuizGens,kaMenu),bingo:()=>bgMenu("ka",kaMenu),bingoklas:()=>bgKlas("ka",kaMenu),formsquiz:()=>formsQuiz("ka",kaMenu),hitster:kaHitster,wie:kaWie,kruis:kaKruis,mc:kaMC,vc:()=>vcStart(kaMenu),memory:kaMemory,eend:kaEend,fabel:kaFabel})[b.dataset.m]());
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({ov:kaOverzicht,order:tvOrder,klas:()=>klasQuiz({scope:"ka",back:kaMenu}),ka2tv:()=>kaQuiz("ka2tv"),vb2ka:()=>kaQuiz("vb2ka"),cards:cards,flash:()=>flashcards({scope:"ka",key:"flash-ka",back:kaMenu}),gk:kaGatenkaas,keten:()=>ocMenu("ka"),tijdmachine:kaTijdmachine,tl:kaTijdlijn,chrono:kaTijd,sudoku:()=>{kaAsHc();sudokuStart();},vbpuz:()=>{kaAsHc();vbpuzStart();},exam:kaExam,proef:()=>proefMenu("ka"),quiz:kaMix,quizteams:()=>quizTeams(kaQuizGens,kaMenu),bingo:()=>bgMenu("ka",kaMenu),bingoklas:()=>bgKlas("ka",kaMenu),hitster:kaHitster,wie:kaWie,kruis:kaKruis,mc:kaMC,vc:()=>vcStart(kaMenu),memory:kaMemory,eend:kaEend,fabel:kaFabel})[b.dataset.m]());
   menuScroll("ka");
 }
 
@@ -3974,7 +3950,7 @@ function hcModes(H){ return [...(lzPass(H).length&&false?[["uitleg","Lees en bea
          ["gk","Gatenkaas","Sleep begrippen, personen en gebeurtenissen naar de juiste plek in een tekst"],
          ["quiz",SHOW_QTEAMS?"Quiz Solo":"Quiz","Allerlei soorten vragen door elkaar"],
          ...(SHOW_BINGO?[["bingo","Bingo Solo","Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Elke 10 seconden verschijnt een omschrijving"],["bingoklas","Bingo Klas","Voor op het digibord: elke 10 seconden een nieuwe omschrijving, met kaarten in Word voor 2 tot 32 leerlingen"]]:[]),
-         ...(SHOW_FORMS?[["formsquiz","Quiz voor Forms","Een Word-bestand met 40 quizvragen en de goede antwoorden, om in Microsoft Forms te laden"]]:[]),
+         
          ...(SHOW_QTEAMS?[["quizteams","Quiz Teams","Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale"]]:[]),
          ["klas","Klas Quiz","Voor op het digibord: vragen met vier gekleurde antwoorden (I, II, III, IV). Leerlingen steken een kaartje of hun vingers op"],
          ...(hcExamList(true).length?[["exam","Examenvragen",`Echte vragen uit de centrale examens ${H.niveau==="tl"?"gl/tl":H.niveau||"vwo"} over ${H.parts?(H.niveau==="tl"?"deze onderwerpen":"deze contexten"):H.niveau==="tl"?"dit onderwerp":"deze context"} (${(()=>{ const t=hcExamList(true).length, n=S.dvSel.size&&S.dvSel.size<H.dv.length?hcExamList(false).length:t; return n<t?`${n} vragen bij je ${H.niveau==="tl"?"gekozen onderdelen":"gekozen deelvragen"}, ${t} in totaal`:`${t} vragen`; })()})`],["proef","Proefexamen",PESUB]]:[])]
@@ -4017,13 +3993,13 @@ function hcMenu(){ CTX="hc"; LEESOV=false; LEESVID=false;
     </div>
     ${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}
   </section>`;
-  sorteerMenu(["quiz","quizteams","bingo","bingoklas","formsquiz","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","denker","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
+  sorteerMenu(["quiz","quizteams","bingo","bingoklas","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","denker","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.dv; S.dvSel.has(n)?S.dvSel.delete(n):S.dvSel.add(n); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"});});
   app.querySelectorAll("[data-dvkachip]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvkachip; S.kaOff.has(n)?S.kaOff.delete(n):S.kaOff.add(n); S.hc=mkMix([kaPart(S.hcTvs),...S.hcIds]); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"}); });
   app.querySelectorAll("[data-dvchev]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvchev; if(!S.dvkaOpen) S.dvkaOpen=new Set(); const pn=b.closest(".dvcard").querySelector(".dvpanel"), o=pn.hidden; pn.hidden=!o; b.setAttribute("aria-expanded",o); o?S.dvkaOpen.add(n):S.dvkaOpen.delete(n); });
   const dvd=app.querySelector("#dvsel"); if(dvd) dvd.addEventListener("toggle",()=>{ S.dvOpen=dvd.open; });
-  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),five:()=>fiveStart(),rgrid:()=>rgStart(),rgame:()=>rgGame(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),bingo:()=>bgMenu("hc",hcMenu),bingoklas:()=>bgKlas("hc",hcMenu),formsquiz:()=>formsQuiz("hc",hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,eend:hcEend,kaart:hcMap})[b.dataset.m]());
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),five:()=>fiveStart(),rgrid:()=>rgStart(),rgame:()=>rgGame(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),bingo:()=>bgMenu("hc",hcMenu),bingoklas:()=>bgKlas("hc",hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,eend:hcEend,kaart:hcMap})[b.dataset.m]());
   menuScroll("hc:"+S.hc.id);
 }
 
@@ -7887,7 +7863,13 @@ const stofFirst=(arr,txt)=>{ if(!SYL||!arr.length) return arr; const a=[],b=[]; 
 const pickLit=(L,txt)=>{ if(!SYL||!L.length) return L[Math.floor(Math.random()*L.length)]; const lit=L.filter(x=>verplicht(txt(x))); const P=lit.length&&Math.random()<.85?lit:L; return P[Math.floor(Math.random()*P.length)]; };
 const STARTIP="Staat in de stofomschrijving: dit moet je kennen";
 const starHtml=()=>`<span class="star" role="img" tabindex="0" aria-label="verplichte stof" title="${STARTIP}" data-tip="${STARTIP}">★</span>`;
+const GB_SVG={team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.2 2.5-5.3 5.5-5.3s5.5 2.1 5.5 5.3"/><path d="M14.5 14.2c.7-.3 1.3-.4 2-.4 2.6 0 4.5 1.8 4.5 4.6"/></svg>',klas:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="9" cy="10" r="1.2"/><circle cx="12" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/></svg>'};
+const GB={quizteams:"team",dertig:"team",verboden:"team",pictionary:"team",rgame:"team",klas:"klas",bingoklas:"klas"}, GB_T={team:"Teams",klas:"Hele klas"}, GB_L={team:"Voor twee of meer teams, op één scherm of op papier",klas:"Voor de hele klas, op het digibord"};
 function decorate(){
+  // wie speelt mee? klein label rechtsboven op de tegel (geen label = je doet het alleen)
+  app.querySelectorAll(".item[data-m]:not([data-gb])").forEach(b=>{ b.dataset.gb="1"; const g=GB[b.dataset.m]; if(!g) return; b.insertAdjacentHTML("beforeend",`<span class="gbadge ${g}" title="${GB_L[g]}" role="img" aria-label="${GB_L[g]}">${GB_SVG[g]}${GB_T[g]}</span>`); });
+  app.querySelectorAll(".list").forEach(l=>{ if(l.querySelector(":scope > .gblegend")||!l.querySelector(":scope > .item .gbadge")) return;
+    const lg=`<p class="gblegend">Geen label: je doet de oefening alleen. <span class="gbadge team">${GB_SVG.team}Teams</span> teams spelen tegen elkaar. <span class="gbadge klas">${GB_SVG.klas}Hele klas</span> voor op het digibord.</p>`, mb=l.querySelector(":scope > .mgback"); if(mb) mb.insertAdjacentHTML("afterend",lg); else l.insertAdjacentHTML("afterbegin",lg); });
   // symbooltjes in menu's
   app.querySelectorAll(".item:not([data-ico])").forEach(b=>{
     const k=b.dataset.m?("m:"+b.dataset.m):b.dataset.go?("g:"+b.dataset.go):b.dataset.hc?("hc:"+b.dataset.hc):b.dataset.v?("v:"+b.dataset.v):null;
@@ -7958,7 +7940,7 @@ const ICONS={
  "m:map":I.globe,
  "m:flash":'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3.5h11.5a2 2 0 0 1 2 2V17"/><path d="M7.5 12h4M7.5 15.5h4"/>',
  "m:eend":'<rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="14" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><circle cx="18.6" cy="15.3" r="1.5"/><path d="M20.1 15.1l1.5.5-1.5.6"/><path d="M18.6 16.8v1.2"/><path d="M13.8 18h7.4c0 1.9-1.5 3-3.3 3h-.8c-1.8 0-3.3-1.1-3.3-3z"/>',
- "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:formsquiz":'<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8 8l1.2 1.2L11.5 7M8 13l1.2 1.2L11.5 12M13.5 8.5h3M13.5 13.5h3M8 17.5h8"/>',"m:bingoklas":'<rect x="2.5" y="2.5" width="19" height="14" rx="1.5"/><g fill="currentColor" stroke="none"><rect x="4.5" y="7" width="15" height="2.5"/><rect x="8.25" y="4.5" width="3.75" height="2.5"/><rect x="15.75" y="4.5" width="3.75" height="2.5"/><rect x="4.5" y="9.5" width="3.75" height="2.5"/><rect x="12" y="9.5" width="3.75" height="2.5"/><rect x="15.75" y="12" width="3.75" height="2.5"/></g><path stroke-width=".7" d="M8.25 4.5v10M12 4.5v10M15.75 4.5v10M4.5 7h15M4.5 9.5h15M4.5 12h15"/><path d="M12 16.5v3.5M8 20h8"/>',"m:bingo":'<g fill="currentColor" stroke="none"><rect x="3.5" y="3.5" width="4.25" height="4.25"/><rect x="12" y="3.5" width="4.25" height="4.25"/><rect x="7.75" y="7.75" width="4.25" height="4.25"/><rect x="16.25" y="7.75" width="4.25" height="4.25"/><rect x="3.5" y="12" width="4.25" height="4.25"/><rect x="12" y="16.25" width="4.25" height="4.25"/><rect x="16.25" y="16.25" width="4.25" height="4.25"/></g><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path stroke-width=".8" d="M7.75 3.5v17M12 3.5v17M16.25 3.5v17M3.5 7.75h17M3.5 12h17M3.5 16.25h17"/>',"m:quizteams":'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14.5 14.5c.6-.3 1.2-.5 2-.5 2.5 0 4.5 1.7 4.5 4.5"/>',"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
+ "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:bingoklas":'<rect x="2.5" y="2.5" width="19" height="14" rx="1.5"/><g fill="currentColor" stroke="none"><rect x="4.5" y="7" width="15" height="2.5"/><rect x="8.25" y="4.5" width="3.75" height="2.5"/><rect x="15.75" y="4.5" width="3.75" height="2.5"/><rect x="4.5" y="9.5" width="3.75" height="2.5"/><rect x="12" y="9.5" width="3.75" height="2.5"/><rect x="15.75" y="12" width="3.75" height="2.5"/></g><path stroke-width=".7" d="M8.25 4.5v10M12 4.5v10M15.75 4.5v10M4.5 7h15M4.5 9.5h15M4.5 12h15"/><path d="M12 16.5v3.5M8 20h8"/>',"m:bingo":'<g fill="currentColor" stroke="none"><rect x="3.5" y="3.5" width="4.25" height="4.25"/><rect x="12" y="3.5" width="4.25" height="4.25"/><rect x="7.75" y="7.75" width="4.25" height="4.25"/><rect x="16.25" y="7.75" width="4.25" height="4.25"/><rect x="3.5" y="12" width="4.25" height="4.25"/><rect x="12" y="16.25" width="4.25" height="4.25"/><rect x="16.25" y="16.25" width="4.25" height="4.25"/></g><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path stroke-width=".8" d="M7.75 3.5v17M12 3.5v17M16.25 3.5v17M3.5 7.75h17M3.5 12h17M3.5 16.25h17"/>',"m:quizteams":'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14.5 14.5c.6-.3 1.2-.5 2-.5 2.5 0 4.5 1.7 4.5 4.5"/>',"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
  "m:proef":I.cap,"m:ka2tv":I.hourglass,"m:vb2ka":I.search,
  "g:ka":I.layers,"g:exv":I.cap,"g:vaard":I.compass,"hc":I.landmark,
  "v:lees":I.book,"v:tijd":I.hourglass,"v:oorzaak":I.domino,"v:vc":I.change,"v:begrip":I.bulb,"v:oordeel":I.eye,"v:bron":I.search,
@@ -8723,13 +8705,14 @@ function memory({scope,key,back,again}){
   if(all.length<4){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Memory</h2><p class="note">Er zijn te weinig begrippen, personen en gebeurtenissen. Kies meer ${kiesWat()}.</p>`; app.querySelector("#back").onclick=back; return; }
   // mix van soorten: om de beurt een gebeurtenis, persoon en begrip
   const by=t=>stofFirst(shuffle(all.filter(p=>p.tag===t)),p=>p.a); const g=[by("Gebeurtenis"),by("Persoon"),by("Begrip")]; const pick=[];
-  for(let r=0;pick.length<Math.min(8,all.length)&&r<30;r++){ const L=g[r%3]; if(L.length) pick.push(L.shift()); }
+  const NP=Math.min(S.memN||8,all.length); for(let r=0;pick.length<NP&&r<60;r++){ const L=g[r%3]; if(L.length) pick.push(L.shift()); }
   const cards=shuffle(pick.flatMap((p,i)=>[{id:"a"+i,pair:i,txt:p.a,kind:"term",tag:p.tag},{id:"q"+i,pair:i,txt:p.q,kind:"desc",tag:"Omschrijving"}]));
   let open=[], found=new Set(), turns=0, lock=false; const run=Math.random().toString(36).slice(2);
-  const bestKey="mem-"+key, best=()=>{ try{ return +localStorage.getItem(bestKey)||0; }catch(e){ return 0; } };
+  const bestKey="mem-"+key+(NP===8?"":"-"+NP), best=()=>{ try{ return +localStorage.getItem(bestKey)||0; }catch(e){ return 0; } };
   function draw(){
     const done=found.size===pick.length;
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
+      <div class="memn" role="group" aria-label="Aantal kaartjes"><span class="lab">Aantal kaartjes</span>${[6,8,10].map(k=>`<button type="button" class="memnb" data-np="${k}" aria-pressed="${k===NP}">${k*2}</button>`).join("")}</div>${all.length<(S.memN||8)?`<p class="note" style="margin:.2rem 0 .6rem">Er is maar stof voor ${all.length*2} kaartjes. Kies meer ${kiesWat()} voor een groter spel.</p>`:""}
       <div class="meta"><span>Memory</span><span>${found.size} van ${pick.length} paren · ${turns} ${turns===1?"beurt":"beurten"}${best()?` · beste: ${best()}`:""}</span></div>
       <div class="progress"><i style="width:${found.size/pick.length*100}%"></i></div>
       <p class="lead" style="margin-bottom:.8rem">Draai steeds twee kaarten om. Zoek bij elk begrip, elke persoon en elke gebeurtenis de juiste omschrijving.</p>
@@ -8738,7 +8721,7 @@ function memory({scope,key,back,again}){
       <div class="memgrid" data-run="${run}">${cards.map(c=>{ const up=open.includes(c.id)||found.has(c.pair);
         return `<button class="memcard ${up?"up":""} ${found.has(c.pair)?"found":""} ${c.kind}" data-c="${c.id}" ${found.has(c.pair)?"disabled":""} aria-label="${up?esc(c.txt):"Omgedraaide kaart"}">
           ${up?`<span class="qtag">${c.tag}</span><span class="memtxt">${esc(c.txt)}${c.kind==="term"&&verplicht(c.txt)?" "+starHtml():""}</span>`:`<span class="memback" aria-hidden="true">?</span>`}</button>`; }).join("")}</div>`;
-    app.querySelector("#back").onclick=back;
+    app.querySelector("#back").onclick=back; app.querySelectorAll("[data-np]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.np; if(k===NP&&k===(S.memN||8)) return; S.memN=k; again(); });
     const a=app.querySelector("#again"); if(a) a.onclick=again; const m=app.querySelector("#menu"); if(m) m.onclick=back;
     app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>flip(b.dataset.c));
   }
@@ -8832,7 +8815,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210120927"; let last=0, shown=false;
+  const BUILD="20261210122119"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -9100,7 +9083,7 @@ const inY=(y,cap,strongOnly)=>{ const r=Math.round(y), lab=S.hc&&S.hc.ob&&YLAB[r
   if(lab){ t=/^Rond/.test(lab)?"rond"+lab.slice(4):/eeuw/.test(lab)?"in de "+lab:"in "+lab; } else t="in "+fmtY(y);
   if(cap) t=t[0].toUpperCase()+t.slice(1); return t; };
 /* modi voor Onderbouw */
-const OB_MODES=["lees","flash","koppelb","memory","eend","gk","kruis","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","bingo","bingoklas","formsquiz","klas"];
+const OB_MODES=["lees","flash","koppelb","memory","eend","gk","kruis","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","bingo","bingoklas","klas"];
 const _hcModes=hcModes;
 hcModes=function(H){ let m=_hcModes(H); if(!H.ob) return m;
   const i=m.findIndex(x=>x[0]==="tijdmachine");
@@ -10768,7 +10751,7 @@ function rgStart(prev){ rgCss(); const H=S.hc;
       <div class="rgset"><span class="lab">Nakijken</span><div class="rgchips"><button class="rgchip" data-mode="direct" aria-pressed="${G.mode==="direct"}">Per vraag</button><button class="rgchip" data-mode="later" aria-pressed="${G.mode==="later"}">Eerst alles maken</button></div></div>
       <p class="rgsum" role="status">${sum}</p>
       <div class="rggrid n${G.n}" style="grid-template-columns:repeat(${G.n},minmax(0,1fr))">${G.cells.map((c,i)=>{ const s=st[i].s; return `<button class="rgc ${s}" data-i="${i}" aria-label="Vraag ${i+1}: ${esc(RG_T[c.ty])}${s==="good"?", goed":s==="bad"?", nog niet goed":s==="filled"?", ingevuld":""}"><span class="nr">${i+1}</span><span class="tg">${esc(RG_K[c.ty])}</span><span class="tg ts">${esc(RG_S[c.ty])}</span><span class="pv">${esc(rgPrev(c))}</span><span class="mk" aria-hidden="true">${s==="good"?"✓":s==="bad"?"✗":s==="filled"?"•":""}</span></button>`; }).join("")}</div>
-      ${ng===N?`<div class="feedback good" role="status"><p><strong>Het hele grid is groen!</strong> ${G.mode==="direct"?`${st.filter(x=>x.first===true).length} van de ${N} vragen had je in één keer goed.`:""}</p></div>`:""}
+      ${ng===N?`<div class="feedback good" role="status" ${G.n>=3?'id="rggreen"':""}><p><strong>Het hele grid is groen!</strong> ${G.mode==="direct"?`${st.filter(x=>x.first===true).length} van de ${N} vragen had je in één keer goed.`:""}</p></div>`:""}
       <div class="row" style="margin-top:.6rem;flex-wrap:wrap;gap:.5rem">${G.mode==="later"&&ng<N?`<button class="btn" id="rgchk" ${nf?"":"disabled"}>Controleer</button>`:""}<button class="btn ${G.mode==="later"&&ng<N?"ghost":""}" id="rgnew">Nieuw grid</button>${wBtn("rgword","Download als Word")}</div><p class="note" id="rgmsg" style="margin-top:.4rem"></p>
       <p class="rgleg">Het Word-bestand bevat dit grid met een antwoordblad. ${G.n>=4?"Druk het af op A3, liggend.":"Druk het af op A4, liggend."}</p>`;
     const q=s=>app.querySelector(s);
@@ -13343,7 +13326,7 @@ if(SHOW_KAGALGJE){
     ["Kennis en feiten","quiz quizteams vc og koppelb fabel rgrid rgame wie gk kruis eend",'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>'],
     ["Tijd en plaats","ka2tv tijd tijdlijn chrono tl hitster tijdmachine kaart order",'<path d="M12 21s-6.5-5.2-6.5-10.2a6.5 6.5 0 0113 0C18.5 15.8 12 21 12 21z"/><path d="M12 7.5v3.5l2.3 1.4"/>'],
     ["Verbanden","keten sudoku vbpuz five koppel vb2ka",'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'],
-    ["Spellen en puzzels","memory kruis galgje rgame vbpuz dertig verboden pictionary hitster wie klas bingo bingoklas formsquiz",'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/>'],
+    ["Spellen en puzzels","memory kruis galgje rgame vbpuz dertig verboden pictionary hitster wie klas bingo bingoklas",'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/>'],
     ["Toetsen en examen","mc exam proef otoets",'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="M8.5 13l2.3 2.3 4.7-4.5"/>']];
   const nm=x=>(x.querySelector("strong")||{}).textContent||"";
   const HUE={"Leren en bestuderen":215,"Kennis en feiten":32,"Tijd en plaats":150,"Verbanden":272,"Spellen en puzzels":345,"Toetsen en examen":190,"Toetsbouwer":250,"Toetsvragen":190,"Losse oefeningen":220};
@@ -13382,19 +13365,19 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
 (function(){
   if(!SHOW_LOCK) return;
   const N={}; const set=(n,ids)=>ids.split(" ").forEach(i=>N[i]=n);
-  set(0,"ov flash lees exam proef otoets klas quizteams bingoklas formsquiz dertig verboden");
+  set(0,"ov flash lees exam proef otoets klas quizteams bingoklas dertig verboden rgame");
   set(1,"pictionary");
-  set(2,"memory eend kruis sudoku vbpuz five wie galgje bingo");
-  set(3,"quiz gk koppelb fabel chrono tl tijd tijdlijn hitster tijdmachine keten ka2tv vb2ka koppel stadstaat imperium provincie reis gewesten stroming kolonie dekolonie totaal totdu rechten denker soort piramide oranje bloei");
+  set(2,"memory eend kruis sudoku vbpuz five wie galgje bingo rgrid");
+  set(3,"quiz vc gk koppelb fabel chrono tl tijd tijdlijn hitster tijdmachine keten ka2tv vb2ka koppel stadstaat imperium provincie reis gewesten stroming kolonie dekolonie totaal totdu rechten denker soort piramide oranje bloei");
   /* Aantal andere oefeningen dat je moet afmaken om de oefening weer te openen (standaard 2); per oefening aan te passen: LOCK_U.id=aantal */
   /* Deze oefeningen tellen niet mee voor het ontgrendelen van andere oefeningen */
-  const NOUNLOCK=new Set("dertig verboden pictionary quizteams bingoklas formsquiz".split(" "));
+  const NOUNLOCK=new Set("dertig verboden pictionary quizteams bingoklas rgame".split(" "));
   /* Oefeningen waarbij een ronde uit meerdere onderdelen bestaat (bijvoorbeeld 2 woorden Galgje of 3 ketens): aantal onderdelen per ronde */
   const PERROUND={galgje:2,keten:3};
   /* Sorteeroefeningen: een ronde telt pas mee als de volgorde goed is ("Helemaal goed!"), niet bij Opnieuw schudden */
   const ORDERX=new Set(["keten","chrono","tijd"]);
   const U={}; window.LOCK_N=N; window.LOCK_U=U;
-  const KEY="hb_oefenslot", NEED=2, wantU=id=>U[id]>0?U[id]:NEED, END="#again,#nieuw,#dtagain,#vbagain,#pcagain,#kqnew,#new", ENDX={galgje:"#next",sudoku:"#sshow"}, ENDALL=END+",#next,#sshow,#kwnew,#pnew", SPECIAL={kruis:["#kwfb",/Helemaal goed/],piramide:["#pfb",/Goed! Alle acht/]}, BLOCKB={sudoku:"#snew",kruis:"#kwnew",piramide:"#pnew"}; let mem={c:{},l:{}}, cur=null, armed=false, shown=false; const counted=new WeakSet();
+  const KEY="hb_oefenslot", NEED=2, wantU=id=>U[id]>0?U[id]:NEED, END="#again,#nieuw,#dtagain,#vbagain,#pcagain,#kqnew,#new", ENDX={galgje:"#next",sudoku:"#sshow"}, ENDALL=END+",#next,#sshow,#kwnew,#pnew,#rgnew", SPECIAL={kruis:["#kwfb",/Helemaal goed/],piramide:["#pfb",/Goed! Alle acht/],rgrid:["#rggreen",/Het hele grid is groen/]}, BLOCKB={sudoku:"#snew",kruis:"#kwnew",piramide:"#pnew",rgrid:"#rgnew"}; let mem={c:{},l:{}}, cur=null, armed=false, shown=false; const counted=new WeakSet();
   const load=()=>{ try{ const v=JSON.parse(localStorage.getItem(KEY)); if(v&&v.c&&v.l) return v; }catch(e){} return mem; };
   const save=v=>{ mem=v; try{ localStorage.setItem(KEY,JSON.stringify(v)); }catch(e){} };
   const isTile=id=>id&&!/^g\d+$/.test(id)&&N[id]!==undefined;
@@ -13404,7 +13387,7 @@ const SHOW_LOCK=true; /*live: aan sinds 2026-11-26*/
   const need=id=>{ const ids=new Set(tiles().map(x=>x.dataset.m).filter(m=>!NOUNLOCK.has(m))); if(!ids.size) return wantU(id); ids.delete(id); return Math.min(wantU(id),ids.size); };
   const nm=id=>{ const t=tiles().find(x=>x.dataset.m===id); return t?((t.querySelector("strong")||{}).textContent||id):id; };
   /* Het slotje werkt alleen op maandag t/m vrijdag van 8:30 tot 16:00 (tijd in Nederland); buiten die tijden is alles vrij en telt niets mee */
-  const active=()=>{ try{ const p={}; new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Amsterdam",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
+  const active=()=>{ try{ const se=KL.sess(); if(se&&se.role==="docent") return false; }catch(e){} /* ingelogde docent: geen slotjes */ try{ const p={}; new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Amsterdam",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);
       const m=(+p.hour)*60+(+p.minute); return ["Mon","Tue","Wed","Thu","Fri"].includes(p.weekday)&&m>=510&&m<960; }catch(e){ const d=new Date(), m=d.getHours()*60+d.getMinutes(); return d.getDay()>=1&&d.getDay()<=5&&m>=510&&m<960; } };
   window.LOCK_ACTIVE=active;
   function complete(id){ if(!active()) return; const v=load(); v.c[id]=(v.c[id]||0)+1;
@@ -13616,7 +13599,7 @@ KL.modesFor=(niv,tv,hc)=>{
   return [...set.keys()].filter(m=>KL.modes[m]||lab[m]).map(m=>[m,KL.modes[m]||lab[m]]); };
 KL.desc={"five": "Zoek 5 sets van 5 kaartjes die bij elkaar horen.", "vbpuz": "Verdeel 12 begrippen in drie groepen van vier die bij elkaar horen.", "dertig": "Omschrijf in 30 seconden 5 woorden aan je teamgenoot en speel tegen andere teams.", "bingoklas": "Voor op het digibord: elke 10 seconden een nieuwe omschrijving, met bingokaarten in Word voor de hele klas.", "bingo": "Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Elke 10 seconden verschijnt een omschrijving.", "chrono": "Zet zes gebeurtenissen in de goede volgorde.", "exam": "Echte vragen uit de centrale examens over de gekozen stof.", "fabel": "Klopt de uitspraak? Kies goed of fout en lees de uitleg.", "flash": "Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist.", "galgje": "Raad het begrip, de persoon of de gebeurtenis letter voor letter.", "gk": "Sleep begrippen, personen, jaartallen en tijdvakken naar de juiste plek in een tekst.", "vb2ka": "Je ziet een historisch voorbeeld of een bron uit het examen en kiest het kenmerkend aspect dat erbij past.", "gewesten": "Kaartoefening over de Zeventien Nederlanden: kies of klik het genoemde gewest aan.", "klas": "Voor op het digibord: vragen met vier gekleurde antwoorden. Leerlingen steken een kaartje of hun vingers op.", "kruis": "Elke keer een nieuwe puzzel met personen, plaatsen en begrippen uit de gekozen stof.", "memory": "Zoek bij begrippen, personen en gebeurtenissen de juiste omschrijving.", "keten": "Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap ervoor.", "pictionary": "Teken het woord en laat de anderen raden. Speel met meer spelers of teams.", "proef": "Een echt examengevoel: vragen over je stof, met een timer. Je kijkt pas na het inleveren na.", "quiz": "Allerlei soorten vragen door elkaar.", "quizteams": "Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale.", "sudoku": "Zet begrippen in een schema en leg bij elke pijl uit welk verband er is.", "tl": "Sleep gebeurtenissen naar het juiste jaartal.", "tijdmachine": "Typ het jaartal van een gebeurtenis en klik de juiste plek op de kaart aan. Hoe dichterbij, hoe meer punten.", "vc": "Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen stof.", "verboden": "Omschrijf het woord zonder de verboden woorden te zeggen. Speel met meer spelers of teams.", "eend": "Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner.", "hitster": "Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!", "wie": "Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten.", "lees": "De syllabustekst per deelvraag, met de kenmerkende aspecten.", "koppelb": "Sleep de juiste omschrijving naar elk begrip.", "tijd": "Sleep gebeurtenissen in de goede volgorde.", "tijdlijn": "Sleep elke gebeurtenis naar het juiste jaartal.", "koppel": "Bij welk kenmerkend aspect past deze gebeurtenis of examenbron?", "ka2tv": "Je ziet een gebeurtenis en kiest in welk tijdvak die valt.", "denker": "Raad welke denker bij de beschrijving of uitspraak hoort.", "rechten": "Welk recht of welke vrijheid hoort bij de situatie?", "provincie": "Welke Nederlandse provincie is bedoeld? Kies of klik aan op de kaart.", "stroming": "Welke stroming past bij de beschrijving of het voorbeeld?", "imperium": "Oefening over het Romeinse Rijk.", "stadstaat": "Oefening over Griekse stadstaten.", "otoets": "Een oefentoets over de gekozen stof."};
 KL.recKey={flash:"flash",koppelb:"koppelb",galgje:"galgje",tijdlijn:"tijdlijn",tl:"katl",tijdmachine:"tm",eend:"eend",memory:"memory",wie:"wbi",hitster:"hitster",gk:"gk",kruis:"kruiswoord",koppel:"koppel"};
-KL.modes2={lees:"Bestudeer de stof",soort:"Soorten geschiedenis",piramide:"Sociale piramide",formsquiz:"Quiz voor Forms"};
+KL.modes2={lees:"Bestudeer de stof",soort:"Soorten geschiedenis",piramide:"Sociale piramide"};
 KL.mnm=m=>KL.modes[m]||KL.modes2[m]||m;
 KL.ronde=mo=>{ try{ KL.add(mo,"_ronde",0,0,"Ronde afgerond"); }catch(e){} };
 KL.ronKey={tijd:1,chrono:1,keten:1,order:1};
