@@ -8819,7 +8819,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261210133657"; let last=0, shown=false;
+  const BUILD="20261210134344"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10573,10 +10573,14 @@ function rgGat(t){ const P=parseGk(t.tekst); if(P.gaps.length<2) return null;
   let txt=""; P.parts.forEach(p=>{ txt+=typeof p==="string"?p:"\u0001"+p.g+"\u0002"; });
   const sents=txt.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý\u0001‘'"(…])/), cnt=s=>(s.match(/\u0001/g)||[]).length;
   const LOOSE=x=>/^(Daarna|Hierna|Daarop|Hierop|Vervolgens|Ook|Hij|Zij|Ze|Hun|Hem|Hen|Haar|Het|Dat|Dit|Deze|Die|Daar|Hier|Daardoor|Hierdoor|Daarmee|Hiermee|Daarom|Dus|Zo|Maar|En|Toen|Later|Intussen|Inmiddels)\b/.test(x.replace(/\u0001\d+\u0002/g,"X"));
-  const W=[]; for(let a=0;a<sents.length;a++){ if(LOOSE(sents[a])) continue; let s=""; for(let b=a;b<sents.length&&b<a+4;b++){ s+=(s?" ":"")+sents[b]; const n=cnt(s); if(s.length>330||n>3) break; if(n>=2){ const pl=" "+dNorm(s.replace(/\u0001\d+\u0002/g," | "))+" ", ga=[...s.matchAll(/\u0001(\d+)\u0002/g)].map(m=>dNorm(P.gaps[+m[1]].a)); if(!ga.some(g=>pl.includes(" "+g+" "))) W.push({s,n,a,b}); } } }
-  if(!W.length) return null; const W3=W.filter(w=>w.n===3), L=W3.length?W3:W, w=L[Math.floor(Math.random()*L.length)];
+  const W=[]; for(let a=0;a<sents.length;a++){ if(LOOSE(sents[a])) continue; let s=""; for(let b=a;b<sents.length&&b<a+4;b++){ s+=(s?" ":"")+sents[b]; const n=cnt(s); if(s.length>520||n>3) break; if(b>a&&n>=2){ const pl=" "+dNorm(s.replace(/\u0001\d+\u0002/g," | "))+" ", ga=[...s.matchAll(/\u0001(\d+)\u0002/g)].map(m=>dNorm(P.gaps[+m[1]].a)); if(!ga.some(g=>pl.includes(" "+g+" "))) W.push({s,n,a,b}); } } }
+  if(!W.length) return null; /* liefst een korte tekst van drie zinnen (context), anders twee; één zin is te kort om het onderwerp te herkennen */
+  const flen=z=>z.replace(/\u0001(\d+)\u0002/g,(m,i)=>P.gaps[+i].a).length, tier=[x=>x.b-x.a>=2&&cnt(sents[x.a])===0&&flen(x.s)>=190, x=>x.b-x.a>=2&&flen(x.s)>=170, x=>x.b-x.a>=2, x=>true];
+  let L=W; for(const f of tier){ const z=W.filter(f); if(z.length){ L=z; break; } } const w=L[Math.floor(Math.random()*L.length)]; /* eerste zin zonder open plek geeft het onderwerp */
   const ids=[...w.s.matchAll(/\u0001(\d+)\u0002/g)].map(m=>+m[1]), ans=ids.map(i=>P.gaps[i].a);
-  const fill=z=>z.replace(/\u0001(\d+)\u0002/g,(m,i)=>P.gaps[+i].a); let nb=""; const winW=rgWords(fill(w.s)), ansW=rgWords(ans.join(" ")); for(const j of [w.b+1,w.a-1,w.b+2]){ const z=sents[j]; if(z&&!LOOSE(z)){ const f=fill(z), fw=rgWords(f); if(f.length>=45&&f.length<=280&&(fw.some(x=>ansW.includes(x))||fw.filter(x=>winW.includes(x)).length>=2)){ nb=f; break; } } }
+  const fill=z=>z.replace(/\u0001(\d+)\u0002/g,(m,i)=>P.gaps[+i].a);
+  /* context: één of twee voorgaande zinnen, ingevuld, zonder het antwoord te verklappen, zodat duidelijk is waar de tekst over gaat */
+  let pre="", preN=new Set(); { const ansN=ans.map(dNorm); let acc=""; for(let j=w.a-1;j>=0&&j>=w.a-2;j--){ const z=fill(sents[j]), zn=" "+dNorm(z)+" "; if(ansN.some(x=>x&&zn.includes(" "+x+" "))) break; if((z+" "+acc+w.s).length>560) break; acc=z+" "+acc; preN.add(j); if(!LOOSE(sents[j])&&acc.length>=60) break; } if(acc&&!LOOSE(sents[Math.min(...preN)])) pre=acc.trim(); else preN=new Set(); } let nb=""; const winW=rgWords(fill(w.s)), ansW=rgWords(ans.join(" ")); for(const j of [w.b+1,w.a-1,w.b+2]){ const z=sents[j]; if(z&&!preN.has(j)&&!LOOSE(z)){ const f=fill(z), fw=rgWords(f); if(f.length>=45&&f.length<=280&&(fw.some(x=>ansW.includes(x))||fw.filter(x=>winW.includes(x)).length>=2)){ nb=f; break; } } }
   if(new Set(ans.map(dNorm)).size<ans.length) return null;
   const allA=[...new Set(P.gaps.map(g=>g.a))], an=new Set(ans.map(dNorm)), sentN=" "+dNorm(w.s.replace(/\u0001\d+\u0002/g," | "))+" ";
   /* elke open plek heeft zijn eigen keuzelijst: het goede woord, drie afleiders bij precies die plek en één of twee goede woorden van andere open plekken */
@@ -10587,7 +10591,7 @@ function rgGat(t){ const P=parseGk(t.tekst); if(P.gaps.length<2) return null;
     if(ds.length<2) return null;
     const oth=ans.filter((_,m)=>m!==k&&fit(ans[m]));
     gopts.push(shuffle([...new Set([ans[k],...ds.slice(0,3),...oth])])); }
-  const parts=[]; let last=0; const re=/\u0001(\d+)\u0002/g; let m, k=0; while((m=re.exec(w.s))){ parts.push(w.s.slice(last,m.index)); parts.push({g:k++}); last=re.lastIndex; } parts.push(w.s.slice(last));
+  const parts=[]; let last=0; const re=/\u0001(\d+)\u0002/g; let m, k=0; while((m=re.exec(w.s))){ parts.push(w.s.slice(last,m.index)); parts.push({g:k++}); last=re.lastIndex; } parts.push(w.s.slice(last)); if(pre) parts[0]=pre+" "+parts[0];
   const full=parts.map(p=>typeof p==="string"?esc(p):`<strong>${esc(ans[p.g])}</strong>`).join("");
   return {t:"gat",keys:ans.map(a=>"gk:"+a),ask:"Kies bij elke open plek het goede woord.",parts,gaps:ans,gopts,uitleg:full,hint:"",nb}; }
 /* extra toelichting bij het antwoord: één of twee zinnen uit de eigen stof van deze context (gatenkaasteksten, ketens, tijdlijn- en begripstoelichtingen) */
