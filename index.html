@@ -3468,6 +3468,70 @@ function bordPlay(scope,back,o){
   board();
 }
 
+/* ---------- Typ het antwoord: een omschrijving van een begrip, persoon of gebeurtenis, de leerling typt het antwoord (docent graag controleren: spellingtolerantie en jaartaltolerantie) ---------- */
+const typNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim().replace(/^(de|het|een|der|den|d)\s+/,"");
+function typLev(a,b){ if(a===b) return 0; if(Math.abs(a.length-b.length)>2) return 3; const m=a.length,n=b.length; let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+/* 0 = fout, 1 = goed, 2 = bijna goed (spelfout) */
+function typTextOk(ans,list){ const a=typNorm(ans); if(!a) return 0; let best=3;
+  for(const x of list){ const n=typNorm(x); if(!n) continue; if(n===a||n.replace(/ /g,"")===a.replace(/ /g,"")) return 1; const d=typLev(a,n), lim=n.length>=9?2:n.length>=5?1:0; if(d<=lim) best=Math.min(best,d); }
+  return best<=2?2:0; }
+function typYear(s){ const m=String(s||"").match(/-?\d{1,4}/); if(!m) return null; let y=parseInt(m[0],10); if(/v\.?\s*c|voor\s*chr|bc/i.test(s)&&y>0) y=-y; return y; }
+function typYearOk(ans,j){ const y=typYear(ans); if(y===null) return 0; const tol=j<0?Math.round(Math.abs(j)*.05):0; return Math.abs(y-j)<=tol?1:0; }
+function typBlank(text,words){ let t=String(text||"").replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,"");
+  words.filter(w=>w&&w.length>=4).sort((a,b)=>b.length-a.length).forEach(w=>{ t=t.replace(new RegExp("(^|[^A-Za-zÀ-ÿ])"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-zÀ-ÿ])","gi"),"$1……"); });
+  return t; }
+function typItems(scope,n){
+  const cx=bdCtx(scope), out=[];
+  const PN=new Set(WBI.flatMap(p=>[typNorm(wnm(p)),typNorm(p.n)])), B=cx.begr.filter(b=>b.a&&b.q&&b.a.length<=40&&!PN.has(typNorm(b.a))), P=cx.pers.filter(p=>p.u), E=cx.ev.filter(e=>e.t&&typeof e.j==="number"&&!new RegExp("\\b"+Math.abs(e.j)+"\\b").test(e.t));
+  const mkB=b=>{ const alt=[b.a,b.a.replace(/\s*\(.*?\)\s*/g," ").trim(),...(b.a.match(/\((.*?)\)/g)||[]).map(x=>x.slice(1,-1)),...b.a.split(/\s*\/\s*/)];
+    const toks=b.a.replace(/\(.*?\)/g,"").split(/[\s\/]+/).filter(x=>x.length>=6);
+    let q=typBlank(b.q,[b.a.replace(/\s*\(.*?\)\s*/g," ").trim(),...b.a.split(/\s*\/\s*/)]);
+    if(toks.some(t=>typNorm(q).includes(typNorm(t).slice(0,Math.max(5,typNorm(t).length-2))))) return null;
+    const bt=BT(b.a); return {kind:bt,ask:bt==="Gebeurtenis"?"Welke gebeurtenis wordt hier omschreven?":bt==="Persoon"?"Welke persoon wordt hier omschreven?":"Welk begrip hoort bij deze omschrijving?",txt:q,ok:v=>typTextOk(v,alt),show:b.a,hint:b.a.charAt(0).toUpperCase()+" … ("+b.a.replace(/\s*\(.*?\)\s*/g," ").trim().length+" tekens)",c:b.c,uitleg:`<strong>${esc(b.a)}</strong>: ${esc(b.q)}`}; };
+  const mkP=p=>{ const full=wnm(p), words=[full,p.n,...full.split(/\s+/)]; const q=typBlank(p.u,words);
+    return {kind:"Persoon",ask:"Welke persoon wordt hier omschreven?",txt:q,ok:v=>typTextOk(v,[full,p.n]),show:full,hint:full.charAt(0)+" … ("+full.length+" tekens)",c:cx.persC(p),uitleg:`<strong>${esc(full)}</strong>. ${esc(String(p.u).replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""))}`}; };
+  const mkE=e=>({kind:"Gebeurtenis",ask:"In welk jaar gebeurde dit? Typ het jaartal.",txt:e.t,ok:v=>typYearOk(v,e.j),show:fmtY(e.j),num:1,hint:e.j<0?"Het was vóór het begin van onze jaartelling.":`Het was in de ${Math.floor(e.j/100)+1}e eeuw.`,c:e.c,uitleg:`<strong>${esc(e.t)}</strong>: ${esc(fmtY(e.j))}.`});
+  const pools=[[B,mkB,4],[P,mkP,4],[E,mkE,2]], seen=new Set();
+  pools.forEach(([L,f,k])=>{ let c=0; for(const x of shuffle(L.slice())){ if(c>=k) break; const q=f(x); if(q&&!seen.has(q.show+q.kind)){ seen.add(q.show+q.kind); out.push(q); c++; } } });
+  if(out.length<n) pools.forEach(([L,f])=>{ for(const x of shuffle(L.slice())){ if(out.length>=n) break; const q=f(x); if(q&&!seen.has(q.show+q.kind)){ seen.add(q.show+q.kind); out.push(q); } } });
+  return shuffle(out).slice(0,n); }
+function typPlay(scope,back){
+  const qs=typItems(scope,10);
+  if(qs.length<3){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="lead">Bij deze keuze zijn er te weinig omschrijvingen. Kies meer tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; return; }
+  let i=0, pts=0; const missed=[];
+  function ask(){ const q=qs[i]; let tries=0, hint=false, done=false;
+    app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
+    <div class="meta"><span>Typ het antwoord</span><span>Vraag ${i+1} van ${qs.length} · ${pts} punten</span></div>
+    <div class="progress"><i style="width:${i/qs.length*100}%"></i></div>
+    <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""} data-fbid="${esc("Typ het antwoord: "+q.kind+" ("+q.show+")|vraag "+(i+1)+" van "+qs.length)}">
+      <p class="ask qtg">${QTAG(q.kind)}</p><p class="ask">${q.ask}</p><p class="q">${esc(q.txt)}</p>
+      <form id="tf" class="row" style="margin-top:1rem;gap:.5rem;align-items:center" autocomplete="off"><input id="tin" type="text" ${q.num?'inputmode="numeric"':""} aria-label="Jouw antwoord" placeholder="${q.num?"Typ het jaartal":"Typ je antwoord"}" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:10rem;font:inherit;font-size:1.05rem;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"><button class="btn" id="tok" type="submit">Controleer</button></form>
+      <div class="row" style="margin-top:.6rem;gap:.5rem"><button class="btn ghost" id="thint" type="button">Hint</button><button class="btn ghost" id="tshow" type="button">Ik weet het niet</button></div>
+      <div id="fb" role="status" aria-live="polite"></div></div>`;
+    app.querySelector("#back").onclick=back;
+    const inp=app.querySelector("#tin"), fb=app.querySelector("#fb"); inp.focus();
+    const next=()=>{ i++; if(i<qs.length) ask(); else result(); };
+    const finish=(good,gain,note)=>{ done=true; pts+=gain; if(!good) missed.push(q);
+      try{ KL.add("typ",null,gain,2,"Typ het antwoord: "+q.kind+": "+q.show,good?null:inp.value); }catch(e){}
+      app.querySelectorAll("#tf button,#thint,#tshow").forEach(b=>b.disabled=true); inp.disabled=true;
+      fb.innerHTML=`<div class="feedback ${good?"good":"badf"}"><p><strong>${good?(note||"Goed!"):"Helaas."}</strong> ${good?"":`Het antwoord is <strong>${esc(q.show)}</strong>. `}${q.uitleg}</p></div><div class="row" style="margin-top:1rem"><button class="btn" id="tnx">${i+1<qs.length?"Volgende":"Bekijk de uitslag"}</button></div>`;
+      const nx=app.querySelector("#tnx"); nx.focus(); nx.onclick=next; };
+    app.querySelector("#tf").onsubmit=e=>{ e.preventDefault(); if(done) return; const v=inp.value.trim(); if(!v){ inp.focus(); return; }
+      const r=q.ok(v); const gain=(tries===0&&!hint)?2:1;
+      if(r){ finish(true,gain,r===2?`Goed, let op de spelling: ${q.show}.`:"Goed!"); return; }
+      tries++; if(tries>=2){ finish(false,0); return; }
+      fb.innerHTML=`<div class="feedback badf"><p><strong>Nog niet goed.</strong> Probeer het nog een keer, vraag een hint of kies ‘Ik weet het niet’.</p></div>`; inp.select(); };
+    app.querySelector("#thint").onclick=()=>{ hint=true; fb.innerHTML=`<div class="feedback"><p><strong>Hint:</strong> ${esc(q.hint)}</p></div>`; inp.focus(); };
+    app.querySelector("#tshow").onclick=()=>{ if(!done) finish(false,0); };
+    window.scrollTo(0,0); }
+  function result(){ const max=qs.length*2;
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Uitslag</h2>
+    <div class="feedback ${pts>=max*.7?"good":"badf"}"><p><strong>${pts} van de ${max} punten.</strong> Zonder hint en in één keer goed levert 2 punten op, met een hint of een tweede poging 1 punt.</p></div>
+    ${missed.length?`<h3>Dit moet je nog oefenen</h3><ul>${missed.map(q=>`<li><strong>${esc(q.show)}</strong> (${esc(q.kind.toLowerCase())}): ${esc(q.txt)}</li>`).join("")}</ul>`:`<p>Alles goed beantwoord. Knap!</p>`}
+    <div class="row" style="margin-top:1rem"><button class="btn" id="tagain">Nieuwe ronde</button></div>`;
+    app.querySelector("#back").onclick=back; app.querySelector("#tagain").onclick=()=>typPlay(scope,back); window.scrollTo(0,0); }
+  ask(); }
 /* ---------- Bingo: bingokaart van 5 bij 5 met begrippen, personen en gebeurtenissen ---------- */
 const SHOW_BINGO=true /*live: aan sinds 2026-12-01*/;
 let BG_SEC=10, BGS=5; const BG_PH=["Een lijn","Twee lijnen","Volle kaart"];
@@ -4039,6 +4103,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="eend" ${count?"":"disabled"}><span class="txt"><strong>Vreemde Eend</strong><span class="sub">Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner</span></span></button>
       <button class="item" data-m="kruis" ${count?"":"disabled"}><span class="txt"><strong>Kruiswoordpuzzel</strong><span class="sub">Elke keer een nieuwe puzzel met personen, plaatsen en begrippen uit de gekozen tijdvakken</span></span></button>
       <button class="item" data-m="wie" ${WBI.some(p=>p.tv.some(t=>S.sel.has(t))&&kaOk(p))?"":"disabled"}><span class="txt"><strong>Wie ben ik?</strong><span class="sub">Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten</span></span></button>
+      <button class="item" data-m="typ" ${count?"":"disabled"}><span class="txt"><strong>Typ het antwoord</strong><span class="sub">Je krijgt een omschrijving van een begrip, persoon of gebeurtenis en typt zelf het antwoord</span></span></button>
       <button class="item" data-m="hitster" ${KA_TL.some(e=>S.sel.has(e.tv)&&kaOk(e))?"":"disabled"}><span class="txt"><strong>Vroeger-Later</strong><span class="sub">Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!</span></span></button>
       <button class="item" data-m="tijdmachine" ${tmItems(MAP_KA).some(x=>S.sel.has(x.tv)&&kaOk(x))?"":"disabled"}><span class="txt"><strong>Tijdmachine</strong><span class="sub">${TMSUB}</span></span></button>
       <button class="item" data-m="keten" ${KA_KETENS.some(k=>S.sel.has(k.tv)&&kaOk(k))?"":"disabled"}><span class="txt"><strong>Oorzaak en gevolg</strong><span class="sub">Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap ervoor</span></span></button>
@@ -4059,7 +4124,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="flash" ${count?"":"disabled"}><span class="txt"><strong>Flashcards</strong><span class="sub">Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist</span></span></button>
     </div>
   </section>`;
-  sorteerMenu(["quiz","quizteams","bord","bingo","bingoklas","ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","eend","fabel","gk","kruis","wie","chrono","tl","hitster","tijdmachine","mc","vc","klas","exam","proef"]);
+  sorteerMenu(["quiz","quizteams","bord","bingo","bingoklas","ov","flash","ka2tv","vb2ka","keten","sudoku","vbpuz","memory","eend","fabel","gk","kruis","wie","typ","chrono","tl","hitster","tijdmachine","mc","vc","klas","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.tv; S.sel.has(n)?S.sel.delete(n):S.sel.add(n); kaMenu();});
   app.querySelectorAll("[data-tvper]").forEach(b=>b.onclick=()=>{const tvs=TVPER[+b.dataset.tvper][1]; if(tvs.every(n=>S.sel.has(n))) tvs.forEach(n=>S.sel.delete(n)); else tvs.forEach(n=>S.sel.add(n)); kaMenu();});
@@ -4070,7 +4135,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
     app.querySelectorAll("[data-kanone]").forEach(b=>b.onclick=()=>{ KA.filter(k=>k.tv===+b.dataset.kanone).forEach(k=>S.kaOff.add(k.n)); S.kaOpen=true; rr(); });
     const kd=app.querySelector("#kasel"); if(kd) kd.addEventListener("toggle",()=>{ S.kaOpen=kd.open; }); }
   app.querySelector("#none").onclick=()=>{S.sel=new Set(); kaMenu();};
-  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({bord:()=>bordSetup("ka",kaMenu),ov:kaOverzicht,order:tvOrder,klas:()=>klasQuiz({scope:"ka",back:kaMenu}),ka2tv:()=>kaQuiz("ka2tv"),vb2ka:()=>kaQuiz("vb2ka"),cards:cards,flash:()=>flashcards({scope:"ka",key:"flash-ka",back:kaMenu}),gk:kaGatenkaas,keten:()=>ocMenu("ka"),tijdmachine:kaTijdmachine,tl:kaTijdlijn,chrono:kaTijd,sudoku:()=>{kaAsHc();sudokuStart();},vbpuz:()=>{kaAsHc();vbpuzStart();},exam:kaExam,proef:()=>proefMenu("ka"),quiz:kaMix,quizteams:()=>quizTeams(kaQuizGens,kaMenu),bingo:()=>bgMenu("ka",kaMenu),bingoklas:()=>bgKlas("ka",kaMenu),hitster:kaHitster,wie:kaWie,kruis:kaKruis,mc:kaMC,vc:()=>vcStart(kaMenu),memory:kaMemory,eend:kaEend,fabel:kaFabel})[b.dataset.m]());
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({bord:()=>bordSetup("ka",kaMenu),typ:()=>typPlay("ka",kaMenu),ov:kaOverzicht,order:tvOrder,klas:()=>klasQuiz({scope:"ka",back:kaMenu}),ka2tv:()=>kaQuiz("ka2tv"),vb2ka:()=>kaQuiz("vb2ka"),cards:cards,flash:()=>flashcards({scope:"ka",key:"flash-ka",back:kaMenu}),gk:kaGatenkaas,keten:()=>ocMenu("ka"),tijdmachine:kaTijdmachine,tl:kaTijdlijn,chrono:kaTijd,sudoku:()=>{kaAsHc();sudokuStart();},vbpuz:()=>{kaAsHc();vbpuzStart();},exam:kaExam,proef:()=>proefMenu("ka"),quiz:kaMix,quizteams:()=>quizTeams(kaQuizGens,kaMenu),bingo:()=>bgMenu("ka",kaMenu),bingoklas:()=>bgKlas("ka",kaMenu),hitster:kaHitster,wie:kaWie,kruis:kaKruis,mc:kaMC,vc:()=>vcStart(kaMenu),memory:kaMemory,eend:kaEend,fabel:kaFabel})[b.dataset.m]());
   menuScroll("ka");
 }
 
@@ -4217,6 +4282,7 @@ function hcModes(H){ return [...(lzPass(H).length&&false?[["uitleg","Lees en bea
          ["eend","Vreemde Eend","Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner"],
          ["kruis","Kruiswoordpuzzel","Elke keer een nieuwe puzzel met begrippen, personen, plaatsen en zinnen uit "+(H.parts?"deze stof":"deze context")],
          ["wie","Wie ben ik?","Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten"],
+         ["typ","Typ het antwoord","Je krijgt een omschrijving van een begrip, persoon of gebeurtenis en typt zelf het antwoord"],
          ["hitster","Vroeger-Later","Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!"],
          
          ["tijdmachine","Tijdmachine",TMSUB],
@@ -4270,13 +4336,13 @@ function hcMenu(){ CTX="hc"; LEESOV=false; LEESVID=false;
     </div>
     ${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}
   </section>`;
-  sorteerMenu(["quiz","quizteams","bord","bingo","bingoklas","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","denker","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
+  sorteerMenu(["quiz","quizteams","bord","bingo","bingoklas","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","typ","denker","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"]);
   app.querySelector("#back").onclick=home;
   app.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.dv; S.dvSel.has(n)?S.dvSel.delete(n):S.dvSel.add(n); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"});});
   app.querySelectorAll("[data-dvkachip]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvkachip; S.kaOff.has(n)?S.kaOff.delete(n):S.kaOff.add(n); S.hc=mkMix([kaPart(S.hcTvs),...S.hcIds]); S.dvOpen=true; const y=window.scrollY; hcMenu(); window.scrollTo({top:y,behavior:"instant"}); });
   app.querySelectorAll("[data-dvchev]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvchev; if(!S.dvkaOpen) S.dvkaOpen=new Set(); const pn=b.closest(".dvcard").querySelector(".dvpanel"), o=pn.hidden; pn.hidden=!o; b.setAttribute("aria-expanded",o); o?S.dvkaOpen.add(n):S.dvkaOpen.delete(n); });
   const dvd=app.querySelector("#dvsel"); if(dvd) dvd.addEventListener("toggle",()=>{ S.dvOpen=dvd.open; });
-  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({bord:()=>bordSetup("hc",hcMenu),uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),five:()=>fiveStart(),rgrid:()=>rgStart(),rgame:()=>rgGame(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),bingo:()=>bgMenu("hc",hcMenu),bingoklas:()=>bgKlas("hc",hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,eend:hcEend,kaart:hcMap})[b.dataset.m]());
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({bord:()=>bordSetup("hc",hcMenu),typ:()=>typPlay("hc",hcMenu),uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),five:()=>fiveStart(),rgrid:()=>rgStart(),rgame:()=>rgGame(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),bingo:()=>bgMenu("hc",hcMenu),bingoklas:()=>bgKlas("hc",hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,eend:hcEend,kaart:hcMap})[b.dataset.m]());
   menuScroll("hc:"+S.hc.id);
 }
 
@@ -8239,7 +8305,7 @@ const ICONS={
  "m:map":I.globe,
  "m:flash":'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3.5h11.5a2 2 0 0 1 2 2V17"/><path d="M7.5 12h4M7.5 15.5h4"/>',
  "m:eend":'<rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="14" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><circle cx="18.6" cy="15.3" r="1.5"/><path d="M20.1 15.1l1.5.5-1.5.6"/><path d="M18.6 16.8v1.2"/><path d="M13.8 18h7.4c0 1.9-1.5 3-3.3 3h-.8c-1.8 0-3.3-1.1-3.3-3z"/>',
- "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:bingoklas":'<rect x="2.5" y="2.5" width="19" height="14" rx="1.5"/><g fill="currentColor" stroke="none"><rect x="4.5" y="7" width="15" height="2.5"/><rect x="8.25" y="4.5" width="3.75" height="2.5"/><rect x="15.75" y="4.5" width="3.75" height="2.5"/><rect x="4.5" y="9.5" width="3.75" height="2.5"/><rect x="12" y="9.5" width="3.75" height="2.5"/><rect x="15.75" y="12" width="3.75" height="2.5"/></g><path stroke-width=".7" d="M8.25 4.5v10M12 4.5v10M15.75 4.5v10M4.5 7h15M4.5 9.5h15M4.5 12h15"/><path d="M12 16.5v3.5M8 20h8"/>',"m:bingo":'<g fill="currentColor" stroke="none"><rect x="3.5" y="3.5" width="4.25" height="4.25"/><rect x="12" y="3.5" width="4.25" height="4.25"/><rect x="7.75" y="7.75" width="4.25" height="4.25"/><rect x="16.25" y="7.75" width="4.25" height="4.25"/><rect x="3.5" y="12" width="4.25" height="4.25"/><rect x="12" y="16.25" width="4.25" height="4.25"/><rect x="16.25" y="16.25" width="4.25" height="4.25"/></g><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path stroke-width=".8" d="M7.75 3.5v17M12 3.5v17M16.25 3.5v17M3.5 7.75h17M3.5 12h17M3.5 16.25h17"/>',"m:quizteams":'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14.5 14.5c.6-.3 1.2-.5 2-.5 2.5 0 4.5 1.7 4.5 4.5"/>',"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
+ "m:typ":'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M9 14h6"/>', "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:bingoklas":'<rect x="2.5" y="2.5" width="19" height="14" rx="1.5"/><g fill="currentColor" stroke="none"><rect x="4.5" y="7" width="15" height="2.5"/><rect x="8.25" y="4.5" width="3.75" height="2.5"/><rect x="15.75" y="4.5" width="3.75" height="2.5"/><rect x="4.5" y="9.5" width="3.75" height="2.5"/><rect x="12" y="9.5" width="3.75" height="2.5"/><rect x="15.75" y="12" width="3.75" height="2.5"/></g><path stroke-width=".7" d="M8.25 4.5v10M12 4.5v10M15.75 4.5v10M4.5 7h15M4.5 9.5h15M4.5 12h15"/><path d="M12 16.5v3.5M8 20h8"/>',"m:bingo":'<g fill="currentColor" stroke="none"><rect x="3.5" y="3.5" width="4.25" height="4.25"/><rect x="12" y="3.5" width="4.25" height="4.25"/><rect x="7.75" y="7.75" width="4.25" height="4.25"/><rect x="16.25" y="7.75" width="4.25" height="4.25"/><rect x="3.5" y="12" width="4.25" height="4.25"/><rect x="12" y="16.25" width="4.25" height="4.25"/><rect x="16.25" y="16.25" width="4.25" height="4.25"/></g><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path stroke-width=".8" d="M7.75 3.5v17M12 3.5v17M16.25 3.5v17M3.5 7.75h17M3.5 12h17M3.5 16.25h17"/>',"m:quizteams":'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14.5 14.5c.6-.3 1.2-.5 2-.5 2.5 0 4.5 1.7 4.5 4.5"/>',"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
  "m:proef":I.cap,"m:ka2tv":I.hourglass,"m:vb2ka":I.search,
  "g:ka":I.layers,"g:exv":I.cap,"g:vaard":I.compass,"hc":I.landmark,
  "v:lees":I.book,"v:tijd":I.hourglass,"v:oorzaak":I.domino,"v:vc":I.change,"v:begrip":I.bulb,"v:oordeel":I.eye,"v:bron":I.search,
@@ -9114,7 +9180,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261214083146"; let last=0, shown=false;
+  const BUILD="20261214122839"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13627,7 +13693,7 @@ if(SHOW_KAGALGJE){
 /* Oefeningen in het menu: eerst groeptegels, na een klik de oefeningen van die groep (een oefening mag in twee groepen staan) */
 (function(){
   const G=[["Leren en bestuderen","uitleg lees ov flash",'<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>'],
-    ["Kennis en feiten","quiz quizteams bord vc og koppelb fabel rgrid rgame wie gk kruis eend",'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>'],
+    ["Kennis en feiten","quiz quizteams bord typ vc og koppelb fabel rgrid rgame wie gk kruis eend",'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>'],
     ["Tijd en plaats","ka2tv tijd tijdlijn chrono tl hitster tijdmachine kaart order",'<path d="M12 21s-6.5-5.2-6.5-10.2a6.5 6.5 0 0113 0C18.5 15.8 12 21 12 21z"/><path d="M12 7.5v3.5l2.3 1.4"/>'],
     ["Verbanden","keten sudoku vbpuz five koppel vb2ka",'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'],
     ["Spellen en puzzels","memory kruis galgje rgame vbpuz dertig verboden pictionary hitster wie klas bingo bingoklas",'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/>'],
