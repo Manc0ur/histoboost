@@ -3075,7 +3075,7 @@ function mcEx({title,qs,back,again,tvGrid,key,ids,resultExtra,optGrid,teams,sd,l
       <div class="meta"><span>${esc(title)}</span><span>Vraag ${i+1}${sd?"":" van "+qs.length}</span></div>
       ${sd?"":`<div class="progress"><i style="width:${i/qs.length*100}%"></i></div>`}
       ${teams?`<p class="tmturn" style="--tc:${TMCOL[turn()%TMCOL.length]}"><span class="tmtime" id="tmtime">${TMSEC} s</span>Aan de beurt: <strong>${esc(teams[turn()])}</strong>${LV?` <span class="tmlv" aria-label="${lv(LV[turn()])}">${"♥".repeat(LV[turn()])} ${lv(LV[turn()])}</span>`:""}${sd?`<br><span class="tmleft">Nog in het spel: ${teams.map((t,k)=>alive[k]?esc(t)+(LV?" ("+LV[k]+")":""):"").filter(Boolean).join(", ")}</span>`:""}</p><div class="tmbarw" aria-hidden="true"><i id="tmbar"></i></div>`:""}
-      <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""}>${q.ctx?`<p class="qctx">${q.ctx}</p>`:""}${(!q.qhtml&&qFirst(q.ask,q.q))?(()=>{ const tg=(String(q.ask).match(/^\s*<span class="qtag">[\s\S]*?<\/span>\s*/)||[""])[0], rest=String(q.ask).slice(tg.length); return (tg?`<p class="ask qtg">${tg}</p>`:"")+`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p><p class="ask qa2">${rest}</p>`; })():`<p class="ask">${q.ask}</p>${q.qhtml?`<div class="kbron">${q.qhtml}</div>`:`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p>`}`}
+      <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""} data-fbid="${esc(fbQId(q,title,i,qs.length))}">${q.ctx?`<p class="qctx">${q.ctx}</p>`:""}${(!q.qhtml&&qFirst(q.ask,q.q))?(()=>{ const tg=(String(q.ask).match(/^\s*<span class="qtag">[\s\S]*?<\/span>\s*/)||[""])[0], rest=String(q.ask).slice(tg.length); return (tg?`<p class="ask qtg">${tg}</p>`:"")+`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p><p class="ask qa2">${rest}</p>`; })():`<p class="ask">${q.ask}</p>${q.qhtml?`<div class="kbron">${q.qhtml}</div>`:`<p class="q${q.or?" qor":""}"${q.k!==undefined?` data-k="${esc(q.k)}"`:""}>${esc(q.q)}</p>`}`}
       <div class="opts ${tvGrid?"tv":""} ${optGrid?(optGrid===3?"g3":"g2"):""}">${q.opts.map(o=>`<button class="opt ${o.c?"tvopt":""}" ${o.c?`style="--c:${col(o.c)}"`:""} data-a="${o.id}">${o.html||esc(o.label)}</button>`).join("")}</div></div>
       <div id="fb"></div>`;
     app.querySelector("#back").onclick=()=>{ clearT(); back(); };
@@ -7559,7 +7559,10 @@ const exSatEX=(a,q)=>{ const none=!EXF.ka.size&&!EXF.hc.size&&!EXF.tv.size&&!EXF
   if(a.hc==null) return false; const dvOk=!a.dv||!(EXF.dv.get(a.hc)||{size:0}).size||EXF.dv.get(a.hc).has(a.dv);
   return none||(EXF.hc.has(a.hc)&&dvOk); };
 const exShort=q=>{ if(q.own) return "Zelf geschreven, niet uit een echt examen"; const [y,t]=q.ex.replace(/^[ht]/,"").split("-"); return exLvl(q).replace("tl","gl/tl")+"-"+y+"-"+(["","I","II","III"][parseInt(t)]||t)+(/b$/.test(t)?" (bezem)":/p$/.test(t)?" (pilot)":""); };
+const fbQId=(q,title,i,n)=>{ let l=""; try{ l=KL.idLabel(q.id)||""; }catch(e){} return (l||title||"")+"|"+(l?(title?title+" · ":""):(q.id?"id "+String(q.id).slice(0,40)+" · ":""))+"vraag "+(i+1)+(n?" van "+n:""); };
 const exNr=q=>q.nr+(q.deel?" ("+q.deel+")":"");
+const fbExId=(q,i,n)=>{ if(q.own) return "Zelf geschreven vraag|"+(q.sec||"")+" · vraag "+(i+1)+" van "+n+" in de oefening"; const l=exLabel(q.ex);
+  return "Examenvraag "+l+", vraag "+exNr(q)+"|"+(q.sec||"")+(q.tv&&q.tv.length?" · stof: tijdvak "+q.tv.join(", "):"")+" · vraag "+(i+1)+" van "+n+" in de oefening"; };
 const exLabel = id => { const c=id[0]; const [y,t]=id.replace(/^[ht]/,"").split("-"); return `${c==="h"?"havo":c==="t"?"gl/tl":"vwo"} ${y}, tijdvak ${String(t).replace(/(\d)b$/,"$1 (bezem)").replace(/(\d)p$/,"$1 (pilot)")}`; };
 function exType(q){
   if(q.mc) return "Meerkeuze";
@@ -7694,6 +7697,23 @@ function exCtxHtml(q,noKlad){
   return q.ctx.map(t=>{ const m=/^(\d+)\s+([\s\S]*)$/.exec(t); if(!m) return exParas([t]); n++; return `<p class="exev"><span class="exevt">${esc(t)}</span>${kladBox(key,m[1])}</p>`; }).join("")+`<p class="note" style="margin:.2rem 0 0">Het vakje naast elke gebeurtenis is voor je kladwerk (een jaartal of volgnummer). Je antwoord typ je hieronder.</p>`;
 }
 function exParas(arr){ arr=exSplitBron(arr); return arr.map(t=>t.startsWith("•")||t.startsWith("– ")?`<p class="exli">${esc(t)}</p>`:`<p>${esc(t)}</p>`).join(""); }
+/* Verwijst een examenvraag naar een eerdere vraag ("zie vraag 12", "uit vraag 8"), dan tonen we die vraag erbij: in een oefening ontbreekt hij vaak. */
+function exRefs(q){
+  if(q.own||!q.ex) return [];
+  const t=[...(q.ctx||[]),...(q.q||[])].join(" "), nrs=new Set();
+  const re=/(onderzoeks)?vra(?:ag|gen)\s+(\d+)((?:\s*(?:,|en|of|t\/m)\s*\d+)*)/gi; let m;
+  while((m=re.exec(t))){ if(m[1]) continue; [m[2],...(m[3]||"").match(/\d+/g)||[]].forEach(x=>{ if(+x<q.nr) nrs.add(String(x)); }); }
+  const all=exData().qs; return [...nrs].map(n=>all.filter(x=>x.ex===q.ex&&String(x.nr)===n)).filter(a=>a.length);
+}
+function exRefHtml(q,list){
+  let refs; try{ refs=exRefs(q); }catch(e){ return ""; }
+  return refs.map(a=>{ const nr=a[0].nr, inList=!!(list&&list.some(x=>x.ex===q.ex&&x.nr===nr&&x!==q));
+    const body=a.map(x=>{ const x2=Object.assign({},x,{pbdup:[]});
+      const br=(x.bron||[]).map(n=>{ try{ return exBron(x2,n,"off"); }catch(e){ return ""; } }).join("");
+      const mc=x.mc?`<ul class="exrefmc">${x.mc.map(o=>`<li><strong>${esc(o.l)}</strong> ${esc(o.t)}</li>`).join("")}</ul>`:"";
+      return br+(x.ctx&&x.ctx.length?`<div class="exctx">${exCtxHtml(x,true)}</div>`:"")+(x.q&&x.q.length?`<div class="exq"><span class="exnr">${x.p}p ${esc(exNr(x))}</span><div>${exParas(x.q)}</div></div>`:"")+mc; }).join("");
+    return `<details class="bron exref" ${inList?"":"open"}><summary>Deze vraag verwijst naar vraag ${esc(String(nr))}${inList?" (zit ook in deze oefening)":""}</summary>${body}</details>`; }).join("");
+}
 function exBron(q,n,mm){
   const o=(q.pbo&&q.pbo[n])||n, b=exData().bron[q.ex][o];
   if(!b) return "";
@@ -7807,7 +7827,8 @@ function exRun(list,i){
     <div class="row" style="gap:.4rem;margin-bottom:.8rem"><span class="tag">${esc(q.sec)}</span><span class="tag">${exType(q)}</span>${q.tv.length?`<span class="tag">tijdvak ${q.tv.join(", ")}</span>`:""}${(q.ex[0]==="t"?[]:q.hc).map(h=>`<span class="tag">${esc(HCNAMES[h])}</span>`).join("")}<span class="tag">${q.p} ${q.p===1?"punt":"punten"}</span></div>
     ${exWarnHtml(q)}
     ${refs.map(n=>exBron(q,n,EXOPT.easy?"on":"off")).join("")}
-    <div class="qcard" style="--c:var(--ink)">${q.ctx.length?`<div class="exctx">${exCtxHtml(q)}</div>`:""}
+    ${exRefHtml(q,list)}
+    <div class="qcard" style="--c:var(--ink)" data-fbid="${esc(fbExId(q,i,list.length))}">${q.ctx.length?`<div class="exctx">${exCtxHtml(q)}</div>`:""}
       <div class="exq"><span class="exnr">${q.p}p ${q.pbnr||exNr(q)}${q.pbnr&&q.deel?" ("+q.deel+")":""}</span><div>${exParas(q.q)}</div></div></div>
     ${EXOPT.hints?`<div id="hintbox" style="margin-top:.9rem"></div>`:""}
     ${q.mc?exMcHtml(q,st,shown):`<label for="ans" style="display:block;margin-top:1rem;font-weight:700">Jouw antwoord${KL.sess()&&KL.sess().role==="leerling"?` <span style="font-weight:400;font-size:.85rem;color:var(--muted)">· je docent kan je antwoord en score zien</span>`:""}</label>
@@ -8891,7 +8912,7 @@ function mcDef(w,all,c){
 function exMcQuizQ(q){
   const ok=q.mc.find(o=>o.l===q.cv.mc), q2=Object.assign({},q,{pbdup:[]}), vr=(q.q||[]).map(t=>`<p>${esc(t)}</p>`).join("");
   const refs=(q.bron||[]).map(n=>{ try{ return exBron(q2,n,"off"); }catch(e){ return ""; } }).join("");
-  return {id:"exmc:"+q.ex+"|"+q.nr,ask:QTAG("Examenvraag")+esc(exLabel(q.ex))+", vraag "+exNr(q),qhtml:refs+(q.ctx&&q.ctx.length?`<div class="exctx">${exCtxHtml(q)}</div>`:"")+vr,
+  return {id:"exmc:"+q.ex+"|"+q.nr,ask:QTAG("Examenvraag")+esc(exLabel(q.ex))+", vraag "+exNr(q),qhtml:exRefHtml(q,null)+refs+(q.ctx&&q.ctx.length?`<div class="exctx">${exCtxHtml(q)}</div>`:"")+vr,
     right:q.cv.mc,opts:q.mc.map(o=>({id:o.l,label:o.t})),hint:(q.hints&&q.hints[0]&&q.hints[0][0])||"",uitleg:`Het goede antwoord is <strong>${esc(q.cv.mc)}</strong>${ok?": "+esc(ok.t):""}.`,
     rv:1,review:`${esc(exLabel(q.ex))}, vraag ${exNr(q)}: <strong>${esc(q.cv.mc)}${ok?". "+esc(ok.t):""}</strong>`}; }
 function mcGensKA(){
@@ -9093,7 +9114,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261211105507"; let last=0, shown=false;
+  const BUILD="20261214083146"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -14834,6 +14855,7 @@ const SHOW_FEEDBACK=true; /*live: aan sinds 2026-12-10*/
 .fbflag svg{width:1.05rem;height:1.05rem;fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .qcard>.fbflag,.fbhost>.fbflag.fbabs{position:absolute;top:.55rem;right:.5rem}
 .meta .fbflag{margin-left:.35rem}
+.exref{margin:.6rem 0}.exref .exq{margin:.4rem 0}.exrefmc{margin:.3rem 0 0;padding-left:1.1rem}
 .fbov{position:fixed;inset:0;z-index:200;background:rgba(10,15,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:6vh .8rem;overflow:auto}
 .fbbox{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.2rem 1.1rem;width:100%;max-width:30rem}
 .fbbox h3{margin:0 0 .3rem;font-size:1.15rem}
@@ -14863,14 +14885,17 @@ const SHOW_FEEDBACK=true; /*live: aan sinds 2026-12-10*/
     const tag=[sp[1]&&sp[1]!==o?sp[1]:"",label].filter(Boolean).join(" · ");
     let body=(host.classList.contains("meta")||host.dataset.fbscreen)?textOf(app,900).replace(meta?textOf(meta,200):textOf(host,200),"").trim():textOf(host,900);
     body=body.replace(/^\s*[×✕]\s*/,"");
-    return {o:o.slice(0,80),tag:tag,i:[tag,body].filter(Boolean).join(" | ").slice(0,1000)};
+    const idel=host.closest("[data-fbid]")||host.querySelector("[data-fbid]"); let idn="", idx="";
+    if(idel){ const p=String(idel.dataset.fbid||"").split("|"); idn=clean(p[0]); idx=clean(p.slice(1).join(" ")); }
+    const oo=idn||o;
+    return {o:oo.slice(0,80),tag:tag,i:[idn?idn+(idx?" · "+idx:""):"",tag,body].filter(Boolean).join(" | ").slice(0,1000),show:idn?idn+(idx?" · "+idx:""):o+(tag?" · "+tag:"")};
   }
   async function open(host){
     if(document.querySelector(".fbov")) return;
     const ctx=context(host), last=document.activeElement;
     const ov=document.createElement("div"); ov.className="fbov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","Fout of opmerking melden");
     ov.innerHTML='<div class="fbbox"><h3>Fout of opmerking melden</h3><p>Klopt er iets niet bij deze vraag, of heb je een opmerking? Schrijf het hieronder. Vul geen namen of andere persoonsgegevens in.</p><div class="fbctx"></div><textarea maxlength="500" aria-label="Je melding" placeholder="Wat klopt er niet?"></textarea><div class="fbrow"><button type="button" class="fbsend">Versturen</button><button type="button" class="fbcancel">Annuleren</button><span class="fbn">0 / 500</span></div><div class="fbmsg" role="status" aria-live="polite"></div></div>';
-    ov.querySelector(".fbctx").textContent=ctx.o+(ctx.tag?" · "+ctx.tag:"");
+    ov.querySelector(".fbctx").textContent=ctx.show;
     document.body.appendChild(ov);
     const ta=ov.querySelector("textarea"), send=ov.querySelector(".fbsend"), msg=ov.querySelector(".fbmsg"), n=ov.querySelector(".fbn");
     const close=()=>{ ov.remove(); try{ last&&last.focus&&last.focus(); }catch(e){} };
