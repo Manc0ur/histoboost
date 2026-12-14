@@ -3483,19 +3483,21 @@ function typBlank(text,words){ let t=String(text||"").replace(/\s*Wel handig om 
   return t; }
 function typItems(scope,n){
   const cx=bdCtx(scope), out=[];
-  const PN=new Set(WBI.flatMap(p=>[typNorm(wnm(p)),typNorm(p.n)])), B=cx.begr.filter(b=>b.a&&b.q&&b.a.length<=40&&!PN.has(typNorm(b.a))), P=cx.pers.filter(p=>p.u), E=cx.ev.filter(e=>e.t&&typeof e.j==="number"&&!new RegExp("\\b"+Math.abs(e.j)+"\\b").test(e.t));
+  const PN=new Set(WBI.flatMap(p=>[typNorm(wnm(p)),typNorm(p.n)])), B=cx.begr.filter(b=>b.a&&b.q&&b.a.length<=40&&!PN.has(typNorm(b.a))), P=cx.pers.filter(p=>p.u), E=cx.ev.filter(e=>e.t&&typeof e.j==="number"&&!(S.hc&&S.hc.ob&&typeof YLAB!=="undefined"&&/^Rond|eeuw|–/.test(YLAB[Math.round(e.j)]||""))&&!new RegExp("\\b"+Math.abs(e.j)+"\\b").test(e.t));
   const mkB=b=>{ const alt=[b.a,b.a.replace(/\s*\(.*?\)\s*/g," ").trim(),...(b.a.match(/\((.*?)\)/g)||[]).map(x=>x.slice(1,-1)),...b.a.split(/\s*\/\s*/)];
     const toks=b.a.replace(/\(.*?\)/g,"").split(/[\s\/]+/).filter(x=>x.length>=6);
     let q=typBlank(b.q,[b.a.replace(/\s*\(.*?\)\s*/g," ").trim(),...b.a.split(/\s*\/\s*/)]);
     if(toks.some(t=>typNorm(q).includes(typNorm(t).slice(0,Math.max(5,typNorm(t).length-2))))) return null;
     const bt=BT(b.a); return {kind:bt,ask:bt==="Gebeurtenis"?"Welke gebeurtenis wordt hier omschreven?":bt==="Persoon"?"Welke persoon wordt hier omschreven?":"Welk begrip hoort bij deze omschrijving?",txt:q,ok:v=>typTextOk(v,alt),show:b.a,hint:b.a.charAt(0).toUpperCase()+" … ("+b.a.replace(/\s*\(.*?\)\s*/g," ").trim().length+" tekens)",c:b.c,uitleg:`<strong>${esc(b.a)}</strong>: ${esc(b.q)}`}; };
   const mkP=p=>{ const full=wnm(p), words=[full,p.n,...full.split(/\s+/)]; const q=typBlank(p.u,words);
-    return {kind:"Persoon",ask:"Welke persoon wordt hier omschreven?",txt:q,ok:v=>typTextOk(v,[full,p.n]),show:full,hint:full.charAt(0)+" … ("+full.length+" tekens)",c:cx.persC(p),uitleg:`<strong>${esc(full)}</strong>. ${esc(String(p.u).replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""))}`}; };
+    return {kind:"Persoon",ask:"Welke persoon wordt hier omschreven?",txt:q,ok:v=>typTextOk(v,[full,p.n,...typSurn(full)]),show:full,hint:full.charAt(0)+" … ("+full.length+" tekens)",c:cx.persC(p),uitleg:`<strong>${esc(full)}</strong>. ${esc(String(p.u).replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""))}`}; };
   const mkE=e=>({kind:"Gebeurtenis",ask:"In welk jaar gebeurde dit? Typ het jaartal.",txt:e.t,ok:v=>typYearOk(v,e.j),show:fmtY(e.j),num:1,hint:e.j<0?"Het was vóór het begin van onze jaartelling.":`Het was in de ${Math.floor(e.j/100)+1}e eeuw.`,c:e.c,uitleg:`<strong>${esc(e.t)}</strong>: ${esc(fmtY(e.j))}.`});
   const pools=[[B,mkB,4],[P,mkP,4],[E,mkE,2]], seen=new Set();
   pools.forEach(([L,f,k])=>{ let c=0; for(const x of shuffle(L.slice())){ if(c>=k) break; const q=f(x); if(q&&!seen.has(q.show+q.kind)){ seen.add(q.show+q.kind); out.push(q); c++; } } });
   if(out.length<n) pools.forEach(([L,f])=>{ for(const x of shuffle(L.slice())){ if(out.length>=n) break; const q=f(x); if(q&&!seen.has(q.show+q.kind)){ seen.add(q.show+q.kind); out.push(q); } } });
   return shuffle(out).slice(0,n); }
+/* alleen de achternaam is ook goed: het laatste woord, of alles na de voornaam (bijv. "van Beethoven") */
+function typSurn(full){ const t=String(full).trim().split(/\s+/); if(t.length<2) return []; const out=[t.slice(1).join(" ")]; if(t[t.length-1].length>=4) out.push(t[t.length-1]); return out; }
 function typPlay(scope,back){
   const qs=typItems(scope,10);
   if(qs.length<3){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="lead">Bij deze keuze zijn er te weinig omschrijvingen. Kies meer tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; return; }
@@ -9180,7 +9182,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261214122839"; let last=0, shown=false;
+  const BUILD="20261214123213"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -9448,7 +9450,7 @@ const inY=(y,cap,strongOnly)=>{ const r=Math.round(y), lab=S.hc&&S.hc.ob&&YLAB[r
   if(lab){ t=/^Rond/.test(lab)?"rond"+lab.slice(4):/eeuw/.test(lab)?"in de "+lab:"in "+lab; } else t="in "+fmtY(y);
   if(cap) t=t[0].toUpperCase()+t.slice(1); return t; };
 /* modi voor Onderbouw */
-const OB_MODES=["lees","flash","koppelb","memory","eend","gk","kruis","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","bingo","bingoklas","klas"];
+const OB_MODES=["lees","flash","koppelb","memory","eend","gk","kruis","typ","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","bingo","bingoklas","klas"];
 const _hcModes=hcModes;
 hcModes=function(H){ let m=_hcModes(H); if(!H.ob) return m;
   const i=m.findIndex(x=>x[0]==="tijdmachine");
