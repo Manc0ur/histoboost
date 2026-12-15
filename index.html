@@ -3474,8 +3474,11 @@ function typLev(a,b){ if(a===b) return 0; if(Math.abs(a.length-b.length)>2) retu
   for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
 /* 0 = fout, 1 = goed, 2 = bijna goed (spelfout) */
 function typTextOk(ans,list){ const a=typNorm(ans); if(!a) return 0; let best=3;
-  for(const x of list){ const n=typNorm(x); if(!n) continue; if(n===a||n.replace(/ /g,"")===a.replace(/ /g,"")) return 1; const d=typLev(a,n), lim=n.length>=9?2:n.length>=5?1:0; if(d<=lim) best=Math.min(best,d); }
+  for(const x of list){ const n=typNorm(x); if(!n) continue; if(n===a||n.replace(/ /g,"")===a.replace(/ /g,"")) return 1; const d=typLev(a,n), lim=n.length>=12?2:n.length>=5?1:0; if(d<=lim) best=Math.min(best,d); }
   return best<=2?2:0; }
+/* verwante woordvormen bij begrippen: bondgenoot / bondgenoten / bondgenootschap, burger / burgers */
+function typStem(n){ return String(n).split(" ").map(w=>{ w=w.replace(/(.)\1/g,(m,c)=>"aeiou".includes(c)?c:m); for(const x of ["schappen","schap","heden","heid","en","s","n","e"]){ if(w.length-x.length>=4&&w.endsWith(x)){ w=w.slice(0,-x.length); break; } } return w; }).join(" "); }
+function typStemOk(ans,list){ const a=typStem(typNorm(ans)); return !!a&&a.length>=5&&list.some(x=>typStem(typNorm(x))===a); }
 function typYear(s){ const m=String(s||"").match(/-?\d{1,4}/); if(!m) return null; let y=parseInt(m[0],10); if(/v\.?\s*c|voor\s*chr|bc/i.test(s)&&y>0) y=-y; return y; }
 function typYearOk(ans,j){ const y=typYear(ans); if(y===null) return 0; const tol=j<0?Math.round(Math.abs(j)*.05):0; return Math.abs(y-j)<=tol?1:0; }
 function typBlank(text,words){ let t=String(text||"").replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,"");
@@ -3488,7 +3491,7 @@ function typItems(scope,n){
     const toks=b.a.replace(/\(.*?\)/g,"").split(/[\s\/]+/).filter(x=>x.length>=6);
     let q=typBlank(b.q,[b.a.replace(/\s*\(.*?\)\s*/g," ").trim(),...b.a.split(/\s*\/\s*/)]);
     if(toks.some(t=>typNorm(q).includes(typNorm(t).slice(0,Math.max(5,typNorm(t).length-2))))) return null;
-    const bt=BT(b.a); return {kind:bt,ask:bt==="Gebeurtenis"?"Welke gebeurtenis wordt hier omschreven?":bt==="Persoon"?"Welke persoon wordt hier omschreven?":"Welk begrip hoort bij deze omschrijving?",txt:q,ok:v=>typTextOk(v,alt),show:b.a,hint:b.a.charAt(0).toUpperCase()+" … ("+b.a.replace(/\s*\(.*?\)\s*/g," ").trim().length+" tekens)",c:b.c,uitleg:`<strong>${esc(b.a)}</strong>: ${esc(b.q)}`}; };
+    const bt=BT(b.a); return {kind:bt,ask:bt==="Gebeurtenis"?"Welke gebeurtenis wordt hier omschreven?":bt==="Persoon"?"Welke persoon wordt hier omschreven?":"Welk begrip hoort bij deze omschrijving?",txt:q,ok:v=>typStemOk(v,alt)?1:typTextOk(v,alt),show:b.a,hint:b.a.charAt(0).toUpperCase()+" … ("+b.a.replace(/\s*\(.*?\)\s*/g," ").trim().length+" tekens)",c:b.c,uitleg:`<strong>${esc(b.a)}</strong>: ${esc(b.q)}`}; };
   const mkP=p=>{ const full=wnm(p), words=[full,p.n,...full.split(/\s+/)]; const q=typBlank(p.u,words);
     return {kind:"Persoon",ask:"Welke persoon wordt hier omschreven?",txt:q,ok:v=>typTextOk(v,[full,p.n,...typSurn(full)]),show:full,hint:full.charAt(0)+" … ("+full.length+" tekens)",c:cx.persC(p),uitleg:`<strong>${esc(full)}</strong>. ${esc(String(p.u).replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""))}`}; };
   const mkE=e=>({kind:"Gebeurtenis",ask:"In welk jaar gebeurde dit? Typ het jaartal.",txt:e.t,ok:v=>typYearOk(v,e.j),show:fmtY(e.j),num:1,hint:e.j<0?"Het was vóór het begin van onze jaartelling.":`Het was in de ${Math.floor(e.j/100)+1}e eeuw.`,c:e.c,uitleg:`<strong>${esc(e.t)}</strong>: ${esc(fmtY(e.j))}.`});
@@ -3498,8 +3501,57 @@ function typItems(scope,n){
   return shuffle(out).slice(0,n); }
 /* alleen de achternaam is ook goed: het laatste woord, of alles na de voornaam (bijv. "van Beethoven") */
 function typSurn(full){ const t=String(full).trim().split(/\s+/); if(t.length<2) return []; const out=[t.slice(1).join(" ")]; if(t[t.length-1].length>=4) out.push(t[t.length-1]); return out; }
-function typPlay(scope,back){
-  const qs=typItems(scope,10);
+/* Kenmerkende aspecten zelf invullen en uitleggen (docent graag controleren: zelfcontrole bij "uitleggen") */
+const TYP_STOP=new Set("waren worden werden wordt deze dezelfde andere onder tussen tegen daarbij daardoor waarbij omdat zodat tijdens binnen buiten tijdvak jaren eeuw eeuwen vanuit hierdoor steeds nieuwe grote veel veelal".split(" "));
+/* kernpunten uit een syllabustekst: zinnen met de meeste begrippen, en de eerste zin van elke alinea */
+function hcPoints(d,H){ const terms=(H.begrippen||[]).filter(b=>b.dv===d.nr).map(b=>typNorm(b.b)).filter(x=>x.length>=4); const cand=[];
+  (d.tekst||[]).forEach((par,pi)=>{ const ss=String(par).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý‘'"(])/); ss.forEach((x,si)=>{ const len=x.length; if(len<45||len>280) return; const nx=typNorm(x);
+    const sc=terms.filter(t=>nx.includes(t)).length+(si===0?1.2:0); cand.push({x,sc,k:cand.length}); }); });
+  return cand.sort((a,b)=>b.sc-a.sc||a.k-b.k).slice(0,5).sort((a,b)=>a.k-b.k).map(c=>c.x); }
+function hcUitItems(){ const H=S.hc, out=[];
+  H.dv.filter(d=>S.dvSel.has(d.nr)).forEach(d=>{
+    if(H.ob){ (d.doelen||[]).filter(g=>(g.pts||[]).length>=2&&/^Je kunt (uitleggen|beschrijven|noemen|vertellen|verklaren|vergelijken|aangeven)/.test(g.t)).forEach(g=>
+      out.push({kind:"Uitleggen",explain:1,cp:"ob",ask:"Kun je dit? Schrijf je antwoord in je eigen woorden op.",txt:g.t,sub:`${d.vraag} (${d.periode})`,vb:g.pts,show:g.t,c:d.c,uitleg:""})); }
+    else { const pts=hcPoints(d,H); if(pts.length>=3) out.push({kind:"Uitleggen",explain:1,cp:"hc",ask:"Beantwoord deze deelvraag in je eigen woorden.",txt:d.vraag,sub:`${H.titel}, ${d.periode}`,vb:pts,full:d.tekst,show:d.vraag,c:d.c,uitleg:""}); } });
+  return out; }
+/* geschat jaartal per voorbeeld (alleen voor de volgorde bij het nakijken; docent graag controleren) */
+const KA_VBY={"1":[-30000,-30000,-17000,-30000],"2":[-9000,-8000,-9000,-7000],"3":[-3500,-3300,-3000,-3300,-1750],"4":[-508,-420,-508,-440],"5":[-450,-447,126,-100],"6":[-58,50,-146,100],"7":[476,100,47,300,450],"8":[391,50,64,313],"9":[500,700,785,800],"10":[610,732,650,650],"11":[800,800,500,900],"12":[740,1000,500,1000],"13":[1000,1150,1000,1200],"14":[1200,1250,1200,1300],"15":[1075,1122,1077,1075],"16":[1095,1099,1208,1100],"17":[1066,1300,1450,1300],"18":[1492,1498,1510,1520],"19":[1500,1543,1543,1600],"20":[1516,1400,1340,1450],"21":[1517,1536,1450,1545],"22":[1581,1572,1550,1600],"23":[1680,1625,1685,1665],"24":[1600,1642,1620,1650],"25":[1602,1650,1610,1620],"26":[1655,1676,1610,1670],"27":[1748,1776,1763,1748],"28":[1740,1767,1750,1760],"29":[1700,1807,1720,1790],"30":[1789,1795,1776,1791],"31":[1750,1800,1769,1800],"32":[1874,1833,1850,1860],"33":[1885,1890,1870,1880],"34":[1871,1875,1879,1900],"35":[1848,1917,1850,1880],"36":[1879,1894,1870,1830],"37":[1933,1930,1935,1920],"38":[1928,1925,1934,1930],"39":[1930,1933,1929,1935],"40":[1915,1939,1916,1930],"41":[1935,1942,1933,1943],"42":[1940,1942,1940,1941],"43":[1945,1916,1943,1918],"44":[1945,1920,1930,1929],"45":[1962,1949,1950,1950],"46":[1949,1957,1945,1960],"47":[1951,1985,1950,1947],"48":[1960,1965,1960,1970],"49":[1970,1975,1972,1962]};
+function kaVbOrder(k){ const Yk=KA_VBY[k.n], v=k.vb||[]; if(!Yk||Yk.length!==v.length) return v; return v.map((x,i)=>[x,Yk[i],i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]); }
+function kaItems(n,scope,nU,loose){ scope=scope||"ka";
+  const cx=bdCtx(scope), out=[], nEx0=scope==="hc"?Math.min(3,hcUitItems().length):(cx.K.filter(k=>(k.vb||[]).length>=2).length>=3?3:0), nEx=nU===undefined?nEx0:Math.min(nU,nEx0);
+  const mkI=()=>{ const g=bdRnd(cx.gk); if(!g) return null; const t=g.t, P=parseGk(t.tekst); if(P.gaps.length<2) return null;
+    let txt=""; P.parts.forEach(x=>{ txt+=typeof x==="string"?x:`\u0001${x.g}\u0002`; });
+    const sents=txt.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý\u0001‘'"(…])/); const si=shuffle(sents.map((_,i)=>i)).find(i=>/\u0001/.test(sents[i])); if(si===undefined) return null;
+    const ids=[...sents[si].matchAll(/\u0001(\d+)\u0002/g)].map(m=>+m[1]).filter(i=>P.gaps[i].a.length<=30&&!/^\d{1,2}$/.test(P.gaps[i].a)); if(!ids.length) return null;
+    const gi=bdRnd(ids), gap=P.gaps[gi], win=sents.slice(Math.max(0,si-1),si+1).join(" ");
+    const shown=win.replace(/\u0001(\d+)\u0002/g,(m,d)=>+d===gi?"……":P.gaps[+d].a), answ=[gap.a,...gap.a.split(/\s*\/\s*/)];
+    const num=/^-?\d{1,4}$/.test(gap.a.trim());
+    if(!num&&typNorm(shown).includes(typNorm(gap.a))) return null;
+    return {kind:"Invullen",ask:"Welk woord of jaartal hoort op de plek van de puntjes?",txt:shown,ok:v=>num?typYearOk(v,parseInt(gap.a,10)):(typStemOk(v,answ)?1:typTextOk(v,answ)),show:gap.a,num:num?1:0,hint:gap.h,c:g.c,uitleg:`Zo hoort de tekst: ${esc(win.replace(/\u0001(\d+)\u0002/g,(m,d)=>P.gaps[+d].a))}`}; };
+  const UL=scope==='hc'?shuffle(hcUitItems()):null; let ui=0;
+  const mkU=()=>{ if(UL) return UL[ui++]||null; const k=bdRnd(cx.K.filter(k=>(k.vb||[]).length>=2)); if(!k) return null; return {kind:"Uitleggen",explain:1,cp:"ka",ask:"Leg uit wat dit kenmerkend aspect inhoudt. Noem zelf voorbeelden.",txt:`${k.n}. ${k.t}`,sub:`Tijdvak ${k.tv}: ${tvOf(k.tv).naam}`,vb:kaVbOrder(k),show:k.t,c:k.tv,uitleg:""}; };
+  const mkU_old=()=>{ const k=null; if(!k) return null;
+    return {kind:"Uitleggen",explain:1,ask:"Leg uit wat dit kenmerkend aspect inhoudt. Noem zelf voorbeelden.",txt:`${k.n}. ${k.t}`,sub:`Tijdvak ${k.tv}: ${tvOf(k.tv).naam}`,vb:k.vb,show:k.t,c:k.tv,uitleg:""}; };
+  const seen=new Set(); const add=(f,cnt)=>{ for(let t=0;t<60&&cnt>0;t++){ const q=f(); if(q&&!seen.has(q.kind+q.show+q.txt)){ seen.add(q.kind+q.show+q.txt); out.push(q); cnt--; } } };
+  add(mkU,nEx); add(mkI,n-out.length); return (loose||out.length>=3)?shuffle(out):[]; }
+function kaExplain(box,q,done){
+  box.innerHTML=`<textarea id="uit" rows="5" aria-label="Jouw uitleg" placeholder="Schrijf in je eigen woorden wat dit kenmerkend aspect inhoudt. Noem voorbeelden." style="width:100%;font:inherit;font-size:1.02rem;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box"></textarea>
+   <div class="row" style="margin-top:.6rem;gap:.5rem"><button class="btn" id="ukl" disabled>Klaar, kijk mijn uitleg na</button><button class="btn ghost" id="uskip" type="button">Ik weet het niet</button></div><div id="ures"></div>`;
+  const ta=box.querySelector("#uit"), b=box.querySelector("#ukl"); ta.focus(); ta.oninput=()=>{ b.disabled=ta.value.trim().length<20; };
+  box.querySelector("#uskip").onclick=()=>done(0,"",true);
+  b.onclick=()=>{ const mine=typNorm(ta.value), words=new Set(mine.split(" ").filter(w=>w.length>=5)); ta.disabled=true; b.disabled=true; box.querySelector("#uskip").disabled=true;
+    const titleW=new Set(typNorm(q.show).split(" "));
+    const found=q.vb.map(v=>[...new Set(typNorm(v).split(" ").filter(w=>w.length>=6&&!TYP_STOP.has(w)&&!titleW.has(w)&&[...words].some(m=>m.slice(0,Math.max(5,w.length-3))===w.slice(0,Math.max(5,w.length-3)))))].slice(0,3));
+    box.querySelector("#ures").innerHTML=`<div class="feedback"><p><strong>Kijk je uitleg na.</strong> ${q.cp==="ka"?"Dit zijn voorbeelden bij dit kenmerkend aspect.":q.cp==="ob"?"Dit zijn de punten uit het leerdoel.":"Dit zijn kernpunten uit de tekst van het syllabus."} Vink aan wat jij ook (ongeveer) hebt genoemd.</p>
+      <ul style="list-style:none;padding:0;margin:.6rem 0">${q.vb.map((v,i)=>`<li style="margin:.5rem 0"><label style="display:flex;gap:.6rem;align-items:flex-start"><input type="checkbox" data-i="${i}" style="margin-top:.35rem;width:1.2rem;height:1.2rem"><span>${esc(v)}${found[i].length?`<br><small style="color:var(--muted)">Jouw tekst noemt ook: ${found[i].map(esc).join(", ")}</small>`:""}</span></label></li>`).join("")}</ul>
+      <div class="row"><button class="btn" id="uok">Klaar</button></div>${q.full?`<details style="margin-top:.8rem"><summary>Lees de hele tekst uit het syllabus</summary>${q.full.map(x=>`<p>${esc(x)}</p>`).join("")}</details>`:""}</div>`;
+    box.querySelector("#uok").onclick=()=>{ const n=box.querySelectorAll("input:checked").length, tot=q.vb.length; const gain=n>=Math.ceil(tot/2)?2:n>=1?1:0;
+      box.querySelector("#uok").disabled=true; box.querySelectorAll("input").forEach(x=>x.disabled=true); done(gain,`${n} van de ${tot} punten genoemd.`); }; }; }
+function typPlay(scope,back,kind){
+  const qs=(function(){ let a=typItems(scope,4), b=[]; try{ b=kaItems(6,scope,3,true); }catch(e){}
+    const seen=new Set(), all=[]; [...a,...b].forEach(q=>{ const k=q.kind+q.show+q.txt; if(!seen.has(k)){ seen.add(k); all.push(q); } });
+    if(all.length<10){ typItems(scope,14).forEach(q=>{ const k=q.kind+q.show+q.txt; if(all.length<10&&!seen.has(k)){ seen.add(k); all.push(q); } }); }
+    return shuffle(all).slice(0,10); })();
   if(qs.length<3){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="lead">Bij deze keuze zijn er te weinig omschrijvingen. Kies meer tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; return; }
   let i=0, pts=0; const missed=[];
   function ask(){ const q=qs[i]; let tries=0, hint=false, done=false;
@@ -3508,10 +3560,16 @@ function typPlay(scope,back){
     <div class="progress"><i style="width:${i/qs.length*100}%"></i></div>
     <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""} data-fbid="${esc("Typ het antwoord: "+q.kind+" ("+q.show+")|vraag "+(i+1)+" van "+qs.length)}">
       <p class="ask qtg">${QTAG(q.kind)}</p><p class="ask">${q.ask}</p><p class="q">${esc(q.txt)}</p>
+      ${q.explain?`<p class="sub" style="margin:.2rem 0 0;color:var(--muted)">${esc(q.sub)}</p><div id="exbox" style="margin-top:.8rem"></div>`:""}
       <form id="tf" class="row" style="margin-top:1rem;gap:.5rem;align-items:center" autocomplete="off"><input id="tin" type="text" ${q.num?'inputmode="numeric"':""} aria-label="Jouw antwoord" placeholder="${q.num?"Typ het jaartal":"Typ je antwoord"}" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:10rem;font:inherit;font-size:1.05rem;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"><button class="btn" id="tok" type="submit">Controleer</button></form>
       <div class="row" style="margin-top:.6rem;gap:.5rem"><button class="btn ghost" id="thint" type="button">Hint</button><button class="btn ghost" id="tshow" type="button">Ik weet het niet</button></div>
       <div id="fb" role="status" aria-live="polite"></div></div>`;
     app.querySelector("#back").onclick=back;
+    if(q.explain){ app.querySelector("#tf").remove(); app.querySelector("#thint").parentNode.remove();
+      kaExplain(app.querySelector("#exbox"),q,(gain,note,skip)=>{ pts+=gain; if(gain<2) missed.push(q); try{ KL.add("typ",null,gain,2,"Kenmerkend aspect uitleggen: "+q.show,null); }catch(e){}
+        app.querySelector("#fb").innerHTML=`<div class="feedback ${gain>=2?"good":"badf"}"><p><strong>${skip?"Dit moet je nog oefenen.":gain>=2?"Goed!":gain?"Een deel genoemd.":"Nog niet genoemd."}</strong> ${esc(note||"")}${skip?` Voorbeelden: ${q.vb.map(esc).join(" ")}`:""}</p></div><div class="row" style="margin-top:1rem"><button class="btn" id="tnx">${i+1<qs.length?"Volgende":"Bekijk de uitslag"}</button></div>`;
+        const nx=app.querySelector("#tnx"); nx.focus(); nx.onclick=()=>{ i++; if(i<qs.length) ask(); else result(); }; });
+      window.scrollTo(0,0); return; }
     const inp=app.querySelector("#tin"), fb=app.querySelector("#fb"); inp.focus();
     const next=()=>{ i++; if(i<qs.length) ask(); else result(); };
     const finish=(good,gain,note)=>{ done=true; pts+=gain; if(!good) missed.push(q);
@@ -3530,9 +3588,9 @@ function typPlay(scope,back){
   function result(){ const max=qs.length*2;
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Uitslag</h2>
     <div class="feedback ${pts>=max*.7?"good":"badf"}"><p><strong>${pts} van de ${max} punten.</strong> Zonder hint en in één keer goed levert 2 punten op, met een hint of een tweede poging 1 punt.</p></div>
-    ${missed.length?`<h3>Dit moet je nog oefenen</h3><ul>${missed.map(q=>`<li><strong>${esc(q.show)}</strong> (${esc(q.kind.toLowerCase())}): ${esc(q.txt)}</li>`).join("")}</ul>`:`<p>Alles goed beantwoord. Knap!</p>`}
+    ${missed.length?`<h3>Dit moet je nog oefenen</h3><ul>${missed.map(q=>q.explain?`<li><strong>${esc(q.txt)}</strong> (uitleggen): ${esc(q.vb.join(" "))}</li>`:`<li><strong>${esc(q.show)}</strong> (${esc(q.kind.toLowerCase())}): ${esc(q.txt)}</li>`).join("")}</ul>`:`<p>Alles goed beantwoord. Knap!</p>`}
     <div class="row" style="margin-top:1rem"><button class="btn" id="tagain">Nieuwe ronde</button></div>`;
-    app.querySelector("#back").onclick=back; app.querySelector("#tagain").onclick=()=>typPlay(scope,back); window.scrollTo(0,0); }
+    app.querySelector("#back").onclick=back; app.querySelector("#tagain").onclick=()=>typPlay(scope,back,kind); window.scrollTo(0,0); }
   ask(); }
 /* ---------- Bingo: bingokaart van 5 bij 5 met begrippen, personen en gebeurtenissen ---------- */
 const SHOW_BINGO=true /*live: aan sinds 2026-12-01*/;
@@ -4105,7 +4163,7 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="eend" ${count?"":"disabled"}><span class="txt"><strong>Vreemde Eend</strong><span class="sub">Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner</span></span></button>
       <button class="item" data-m="kruis" ${count?"":"disabled"}><span class="txt"><strong>Kruiswoordpuzzel</strong><span class="sub">Elke keer een nieuwe puzzel met personen, plaatsen en begrippen uit de gekozen tijdvakken</span></span></button>
       <button class="item" data-m="wie" ${WBI.some(p=>p.tv.some(t=>S.sel.has(t))&&kaOk(p))?"":"disabled"}><span class="txt"><strong>Wie ben ik?</strong><span class="sub">Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten</span></span></button>
-      <button class="item" data-m="typ" ${count?"":"disabled"}><span class="txt"><strong>Typ het antwoord</strong><span class="sub">Je krijgt een omschrijving van een begrip, persoon of gebeurtenis en typt zelf het antwoord</span></span></button>
+      <button class="item" data-m="typ" ${count?"":"disabled"}><span class="txt"><strong>Typ het antwoord</strong><span class="sub">Typ het antwoord bij een omschrijving, vul een woord of jaartal in een tekst in en leg kenmerkende aspecten in eigen woorden uit</span></span></button>
       <button class="item" data-m="hitster" ${KA_TL.some(e=>S.sel.has(e.tv)&&kaOk(e))?"":"disabled"}><span class="txt"><strong>Vroeger-Later</strong><span class="sub">Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!</span></span></button>
       <button class="item" data-m="tijdmachine" ${tmItems(MAP_KA).some(x=>S.sel.has(x.tv)&&kaOk(x))?"":"disabled"}><span class="txt"><strong>Tijdmachine</strong><span class="sub">${TMSUB}</span></span></button>
       <button class="item" data-m="keten" ${KA_KETENS.some(k=>S.sel.has(k.tv)&&kaOk(k))?"":"disabled"}><span class="txt"><strong>Oorzaak en gevolg</strong><span class="sub">Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap ervoor</span></span></button>
@@ -4284,7 +4342,7 @@ function hcModes(H){ return [...(lzPass(H).length&&false?[["uitleg","Lees en bea
          ["eend","Vreemde Eend","Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner"],
          ["kruis","Kruiswoordpuzzel","Elke keer een nieuwe puzzel met begrippen, personen, plaatsen en zinnen uit "+(H.parts?"deze stof":"deze context")],
          ["wie","Wie ben ik?","Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten"],
-         ["typ","Typ het antwoord","Je krijgt een omschrijving van een begrip, persoon of gebeurtenis en typt zelf het antwoord"],
+         ["typ","Typ het antwoord","Typ het antwoord bij een omschrijving, vul een woord of jaartal in een tekst in en leg een deelvraag in eigen woorden uit"],
          ["hitster","Vroeger-Later","Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!"],
          
          ["tijdmachine","Tijdmachine",TMSUB],
@@ -8307,7 +8365,7 @@ const ICONS={
  "m:map":I.globe,
  "m:flash":'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3.5h11.5a2 2 0 0 1 2 2V17"/><path d="M7.5 12h4M7.5 15.5h4"/>',
  "m:eend":'<rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="14" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><circle cx="18.6" cy="15.3" r="1.5"/><path d="M20.1 15.1l1.5.5-1.5.6"/><path d="M18.6 16.8v1.2"/><path d="M13.8 18h7.4c0 1.9-1.5 3-3.3 3h-.8c-1.8 0-3.3-1.1-3.3-3z"/>',
- "m:typ":'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M9 14h6"/>', "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:bingoklas":'<rect x="2.5" y="2.5" width="19" height="14" rx="1.5"/><g fill="currentColor" stroke="none"><rect x="4.5" y="7" width="15" height="2.5"/><rect x="8.25" y="4.5" width="3.75" height="2.5"/><rect x="15.75" y="4.5" width="3.75" height="2.5"/><rect x="4.5" y="9.5" width="3.75" height="2.5"/><rect x="12" y="9.5" width="3.75" height="2.5"/><rect x="15.75" y="12" width="3.75" height="2.5"/></g><path stroke-width=".7" d="M8.25 4.5v10M12 4.5v10M15.75 4.5v10M4.5 7h15M4.5 9.5h15M4.5 12h15"/><path d="M12 16.5v3.5M8 20h8"/>',"m:bingo":'<g fill="currentColor" stroke="none"><rect x="3.5" y="3.5" width="4.25" height="4.25"/><rect x="12" y="3.5" width="4.25" height="4.25"/><rect x="7.75" y="7.75" width="4.25" height="4.25"/><rect x="16.25" y="7.75" width="4.25" height="4.25"/><rect x="3.5" y="12" width="4.25" height="4.25"/><rect x="12" y="16.25" width="4.25" height="4.25"/><rect x="16.25" y="16.25" width="4.25" height="4.25"/></g><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path stroke-width=".8" d="M7.75 3.5v17M12 3.5v17M16.25 3.5v17M3.5 7.75h17M3.5 12h17M3.5 16.25h17"/>',"m:quizteams":'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14.5 14.5c.6-.3 1.2-.5 2-.5 2.5 0 4.5 1.7 4.5 4.5"/>',"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
+ "m:kauit":'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', "m:hcuit":'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', "m:typ":'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6 13.5h.01M18 13.5h.01M9 14h6"/>', "m:tijdmachine":'<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v3.6l2.4 1.5"/>',"m:keten":I.domino,"m:denker":'<path d="M12 1.5v1.8M4.3 4.6l1.3 1.3M19.7 4.6l-1.3 1.3M1.7 11.2h1.8M20.5 11.2h1.8"/><path d="M9.6 17.4h4.8M10.3 20h3.4"/><path d="M12 5.4a4.9 4.9 0 0 0-2.9 8.8c.6.5.9 1 .9 1.8h4c0-.8.3-1.3.9-1.8A4.9 4.9 0 0 0 12 5.4z"/>',"m:koppel":I.puzzle,"m:gk":I.cheese,"m:quiz":I.quiz,"m:bingoklas":'<rect x="2.5" y="2.5" width="19" height="14" rx="1.5"/><g fill="currentColor" stroke="none"><rect x="4.5" y="7" width="15" height="2.5"/><rect x="8.25" y="4.5" width="3.75" height="2.5"/><rect x="15.75" y="4.5" width="3.75" height="2.5"/><rect x="4.5" y="9.5" width="3.75" height="2.5"/><rect x="12" y="9.5" width="3.75" height="2.5"/><rect x="15.75" y="12" width="3.75" height="2.5"/></g><path stroke-width=".7" d="M8.25 4.5v10M12 4.5v10M15.75 4.5v10M4.5 7h15M4.5 9.5h15M4.5 12h15"/><path d="M12 16.5v3.5M8 20h8"/>',"m:bingo":'<g fill="currentColor" stroke="none"><rect x="3.5" y="3.5" width="4.25" height="4.25"/><rect x="12" y="3.5" width="4.25" height="4.25"/><rect x="7.75" y="7.75" width="4.25" height="4.25"/><rect x="16.25" y="7.75" width="4.25" height="4.25"/><rect x="3.5" y="12" width="4.25" height="4.25"/><rect x="12" y="16.25" width="4.25" height="4.25"/><rect x="16.25" y="16.25" width="4.25" height="4.25"/></g><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path stroke-width=".8" d="M7.75 3.5v17M12 3.5v17M16.25 3.5v17M3.5 7.75h17M3.5 12h17M3.5 16.25h17"/>',"m:quizteams":'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14.5 14.5c.6-.3 1.2-.5 2-.5 2.5 0 4.5 1.7 4.5 4.5"/>',"m:klas":'<rect x="2.5" y="3.5" width="19" height="13" rx="1.5"/><path d="M12 16.5v4M8 20.5h8"/><rect x="5.5" y="6.5" width="5.5" height="3" rx=".6"/><rect x="13" y="6.5" width="5.5" height="3" rx=".6"/><rect x="5.5" y="11" width="5.5" height="3" rx=".6"/><rect x="13" y="11" width="5.5" height="3" rx=".6"/>',"m:hitster":I.hitster,"m:wie":I.who,"m:kruis":I.grid,"m:mc":I.abcd,"m:memory":I.memory,"m:exam":I.cap,"m:cards":I.cards,
  "m:proef":I.cap,"m:ka2tv":I.hourglass,"m:vb2ka":I.search,
  "g:ka":I.layers,"g:exv":I.cap,"g:vaard":I.compass,"hc":I.landmark,
  "v:lees":I.book,"v:tijd":I.hourglass,"v:oorzaak":I.domino,"v:vc":I.change,"v:begrip":I.bulb,"v:oordeel":I.eye,"v:bron":I.search,
@@ -9182,7 +9240,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261214123213"; let last=0, shown=false;
+  const BUILD="20261215080525"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
