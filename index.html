@@ -3708,9 +3708,12 @@ function bgKlas(scope,back,ser){
   <div class="row" style="margin-top:.8rem"><button class="btn ghost" id="bgword" ${okWord?"":"disabled"}>Download de kaarten in Word</button><button class="btn ghost" id="bgnew" ${okWord?"":"disabled"}>Nieuwe reeks maken</button></div>
   <p class="note" id="bgmsg" role="status"></p></section>
   <section class="section" style="margin-top:2rem"><h3>Reeks bewaren met een code</h3>
-  <p>Met een code open je dezelfde reeks later opnieuw, ook op een ander apparaat: dezelfde volgorde en dezelfde nummers op het controleblad. Geprinte kaarten blijven geldig. Een code werkt 4 maanden.</p>
+  <p>Met een code kun je de kaarten van tevoren printen en de bingo later op het digibord spelen. De reeks verandert dan niet meer: de volgorde op het scherm, de voorleeslijst en het controleblad blijven bij je geprinte kaarten horen. Dat werkt ook op een ander apparaat. Een code werkt 4 maanden.</p>
+  <ol class="bgrules" style="margin:.4rem 0 1rem 1.2rem"><li><strong>Vóór de les:</strong> kies de onderdelen en klik op Maak een code voor deze reeks. Download daarna de kaarten in Word en print ze. Download je het Word-bestand zonder eerst een code te maken, dan wordt er vanzelf een code gemaakt. De code staat groot bovenaan het Word-bestand, dus bewaar dat bestand goed.</li>
+  <li><strong>Tijdens de les:</strong> open Bingo Klas, typ de code bij Heb je al een code? en klik op Open reeks. Klik daarna op Naar het scherm voor de klas.</li>
+  <li><strong>Let op:</strong> een nieuwe reeks maken of de pagina opnieuw laden geeft een andere reeks. De geprinte kaarten horen dan niet meer bij het scherm. Met de code open je de oude reeks altijd weer.</li></ol>
   <div id="bgcodebox">${ser&&ser.code?bgCodeHtml(ser):`<button class="btn ghost" id="bgcode" ${okWord?"":"disabled"}>Maak een code voor deze reeks</button>`}</div>
-  <p style="margin:1.2rem 0 .3rem"><strong>Heb je al een code?</strong></p>
+  <p style="margin:1.2rem 0 .3rem"><strong>Heb je al een code?</strong> Typ hier de code van je reeks om dezelfde reeks weer te openen.</p>
   <div class="row"><input type="text" id="bgcin" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-DEF" aria-label="Code van de reeks" style="font:inherit;font-size:1.3rem;letter-spacing:.1em;text-transform:uppercase;padding:.5rem .7rem;width:10rem;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)"><button class="btn ghost" id="bgcopen">Open reeks</button></div>
   <p class="note" id="bgcmsg" role="status"></p></section>`;
   const sl=app.querySelector("#bgnum"), lab=()=>{ BGN=+sl.value; app.querySelector("#bgnl").textContent=BGN+" leerlingen, "+BGN+" verschillende kaarten"; }; lab(); sl.oninput=lab;
@@ -3828,10 +3831,11 @@ async function bgWord(scope,n,ser){
   if(cards.length<n) throw new Error("kaarten");
   const G=BGS, ix=[...Array(G).keys()], cw=Math.floor(9300/G), ws=Array(G).fill(cw), cs=Array(G).fill(700);
   const hdr=(t,w)=>wCell(wP(wRun(t,{b:1}),{after:0}),w,{box:1,fill:"E8F0FA",pad:1}), cel=(t,w,o)=>wCell(wP(wRun(t,o||{}),{after:0}),w,{box:1,pad:1,top:1});
-  let b=wH("Bingo: "+titel,1)+wP("Zo speelt de klas: lees "+(BG_SEC?"elke "+BG_SEC+" seconden":"steeds")+" de volgende omschrijving voor, in de volgorde van de lijst hieronder. Bij een gebeurtenis lees je de vraag voor, bijvoorbeeld ‘Wat gebeurde er in 1648?’. De leerlingen kruisen op de eigen kaart aan wat bij de omschrijving past. Eerst speelt de klas voor een lijn (een rij, een kolom of een diagonaal), daarna voor twee lijnen en als laatste voor de volle kaart.",{after:100})
+  let b=wH("Bingo: "+titel,1)
+    +(ser.code?wP(wRun("Code van deze reeks: "+bgFmt(ser.code),{b:1,sz:40}),{after:60})+wP("Met deze code open je dezelfde reeks later opnieuw. Ga naar histoboost.nl, kies Bingo Klas, vul de code in bij ‘Heb je al een code?’ en klik op Open reeks. Dan kloppen de volgorde op het scherm, deze voorleeslijst en het controleblad weer met de kaarten die je hebt geprint. Bewaar deze pagina dus goed.",{after:160}):"")
+    +wP("Zo speelt de klas: lees "+(BG_SEC?"elke "+BG_SEC+" seconden":"steeds")+" de volgende omschrijving voor, in de volgorde van de lijst hieronder. Bij een gebeurtenis lees je de vraag voor, bijvoorbeeld ‘Wat gebeurde er in 1648?’. De leerlingen kruisen op de eigen kaart aan wat bij de omschrijving past. Eerst speelt de klas voor een lijn (een rij, een kolom of een diagonaal), daarna voor twee lijnen en als laatste voor de volle kaart.",{after:100})
     +wP("Roept een leerling BINGO, stop dan met voorlezen. Kijk welke vakjes de leerling heeft aangekruist en lees op het controleblad achterin de nummers van dezelfde vakjes af. De bingo is goed als al die nummers kleiner zijn dan of gelijk aan het nummer van de laatst voorgelezen omschrijving.",{after:100})
     +wP("In totaal zijn er "+n+" verschillende kaarten en "+N+" omschrijvingen.",{c:"666666"})
-    +(ser.code?wP("Code van deze reeks: "+bgFmt(ser.code)+". Ga naar histoboost.nl, kies Bingo Klas en vul de code in om dezelfde reeks later opnieuw te openen. Zo klopt de volgorde op het scherm weer met deze voorleeslijst en het controleblad.",{c:"666666"}):"")
     +wH("Voorleeslijst",2)
     +wTable([[hdr("Nr.",800),hdr("Omschrijving (voorlezen)",5700),hdr("Antwoord",2800)],...order.map((x,i)=>[cel(String(i+1),800),cel(x.call,5700),cel(x.cell,2800,{b:1})])],[800,5700,2800]);
   b+=wBreak()+wH("Bingokaarten",1);
@@ -9299,7 +9303,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261215114743"; let last=0, shown=false;
+  const BUILD="20261215115221"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
