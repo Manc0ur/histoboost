@@ -3518,7 +3518,7 @@ function hcUitItems(){ const H=S.hc, out=[];
 const KA_VBY={"1":[-30000,-30000,-17000,-30000],"2":[-9000,-8000,-9000,-7000],"3":[-3500,-3300,-3000,-3300,-1750],"4":[-508,-420,-508,-440],"5":[-450,-447,126,-100],"6":[-58,50,-146,100],"7":[476,100,47,300,450],"8":[391,50,64,313],"9":[500,700,785,800],"10":[610,732,650,650],"11":[800,800,500,900],"12":[740,1000,500,1000],"13":[1000,1150,1000,1200],"14":[1200,1250,1200,1300],"15":[1075,1122,1077,1075],"16":[1095,1099,1208,1100],"17":[1066,1300,1450,1300],"18":[1492,1498,1510,1520],"19":[1500,1543,1543,1600],"20":[1516,1400,1340,1450],"21":[1517,1536,1450,1545],"22":[1581,1572,1550,1600],"23":[1680,1625,1685,1665],"24":[1600,1642,1620,1650],"25":[1602,1650,1610,1620],"26":[1655,1676,1610,1670],"27":[1748,1776,1763,1748],"28":[1740,1767,1750,1760],"29":[1700,1807,1720,1790],"30":[1789,1795,1776,1791],"31":[1750,1800,1769,1800],"32":[1874,1833,1850,1860],"33":[1885,1890,1870,1880],"34":[1871,1875,1879,1900],"35":[1848,1917,1850,1880],"36":[1879,1894,1870,1830],"37":[1933,1930,1935,1920],"38":[1928,1925,1934,1930],"39":[1930,1933,1929,1935],"40":[1915,1939,1916,1930],"41":[1935,1942,1933,1943],"42":[1940,1942,1940,1941],"43":[1945,1916,1943,1918],"44":[1945,1920,1930,1929],"45":[1962,1949,1950,1950],"46":[1949,1957,1945,1960],"47":[1951,1985,1950,1947],"48":[1960,1965,1960,1970],"49":[1970,1975,1972,1962]};
 const KA_VBDROP={"6":[3],"26":[3],"27":[3],"28":[2],"33":[3],"38":[3],"40":[0],"44":[2],"49":[2]};
 /* voorbeelden door HistoBoost zelf geschreven bij onderdelen zonder voorbeeld; docent graag controleren */
-const KA_VBADD={"19":[[0,"Kunstenaars als Michelangelo beeldden de mens realistisch en krachtig af, met aandacht voor het individu."]],"25":[[2,"Suiker uit Amerika, specerijen uit Azië en stoffen uit India werden in Europese steden verhandeld, waardoor werelddelen economisch van elkaar afhankelijk werden."]],"27":[[0,"In de Encyclopédie van Diderot en D'Alembert werd alle kennis verzameld, zodat iedereen die kon gebruiken om de samenleving te verbeteren."],[4,"Verlichte denkers vonden dat niet geboorte maar talent iemands plaats in de samenleving moest bepalen."],[4,"Verlichte denkers vonden dat mensen van nature gelijk aan elkaar zijn en wilden daarom de standensamenleving afschaffen."]],"36":[[4,"Feministen eisten gelijke rechten voor vrouwen, zoals toegang tot onderwijs en het kiesrecht."]],"45":[[1,"De Verenigde Staten en de Sovjet-Unie bouwden steeds meer kernwapens en raketten om niet bij elkaar achter te blijven."]]};
+const KA_VBADD={"19":[[0,"Kunstenaars als Michelangelo beeldden de mens realistisch en krachtig af, met aandacht voor het individu."]],"25":[[2,"Suiker uit Amerika, specerijen uit Azië en stoffen uit India werden in Europese steden verhandeld, waardoor werelddelen economisch van elkaar afhankelijk werden."]],"27":[[0,"In de Encyclopédie van Diderot en D'Alembert werd alle kennis verzameld, zodat iedereen die kon gebruiken om de samenleving te verbeteren."],[4,"Verlichte denkers vonden dat niet geboorte maar talent iemands plaats in de samenleving moest bepalen."],[4,"Verlichte denkers vonden dat mensen van nature gelijk aan elkaar zijn en wilden daarom de standensamenleving afschaffen."]],"36":[[4,"Feministen eisten gelijke rechten voor vrouwen, zoals toegang tot onderwijs en het kiesrecht."]],"28":[[1,"Verlichte vorsten wilden verlichte ideeën wel invoeren, maar niet op het gebied van politiek: zij wilden alle macht zelf houden. Hun motto was: alles voor, maar niets door het volk."]],"45":[[1,"De Verenigde Staten en de Sovjet-Unie bouwden steeds meer kernwapens en raketten om niet bij elkaar achter te blijven."]]};
 const kaDrop=(n,i)=>(KA_VBDROP[n]||[]).indexOf(i)>=0;
 function kaVbOrder(k){ const Yk=KA_VBY[k.n], v=k.vb||[]; if(!Yk||Yk.length!==v.length) return v.filter((x,i)=>!kaDrop(k.n,i)); return v.map((x,i)=>[x,Yk[i],i]).filter(x=>!kaDrop(k.n,x[2])).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]); }
 const KA_PARTS={"4":[["De ontwikkeling van wetenschappelijk denken in de Griekse stadstaat",[1,3]],["De ontwikkeling van het denken over burgerschap en politiek in de Griekse stadstaat",[0,2]]],"6":[["De groei van het Romeinse imperium",[0,2]],["De verspreiding van de Grieks-Romeinse cultuur in Europa",[1,3]]],"8":[["De ontwikkeling van het jodendom als eerste monotheïstische godsdienst",[2]],["De ontwikkeling van het christendom als monotheïstische godsdienst",[1,3,0]]],"10":[["Het ontstaan van de islam",[0]],["De verspreiding van de islam",[1,2,3]]],"11":[["De vervanging van de agrarisch-urbane cultuur door een zelfvoorzienende agrarische cultuur in West-Europa",[2,3]],["Het hofstelsel",[0]],["De horigheid",[1]]],"13":[["De opkomst van handel en ambacht",[1,3]],["Het herleven van een agrarisch-urbane samenleving",[0,2]]],"14":[["De opkomst van de stedelijke burgerij",[1,3]],["De toenemende zelfstandigheid van steden",[0,2]]],"17":[["Het begin van staatsvorming",[2,3]],["Het begin van centralisatie",[0,1]]],"19":[["Het veranderende mensbeeld van de renaissance",[]],["Het veranderende wereldbeeld van de renaissance",[2]],["Het begin van een nieuwe wetenschappelijke belangstelling",[0,1,3]]],"21":[["De protestantse reformatie",[0,1,2]],["De splitsing van de christelijke kerk in West-Europa",[3]]],"22":[["Het conflict in de Nederlanden",[2,1]],["De stichting van een Nederlandse staat",[0,3]]],"24":[["De bijzondere plaats in staatkundig opzicht",[0]],["De bloei in economisch opzicht",[2]],["De bloei in cultureel opzicht",[1,3]]],"25":[["Wereldwijde handelscontacten",[0,1]],["Handelskapitalisme",[2,3]],["Het begin van een wereldeconomie",[]]],"27":[["Rationeel optimisme en verlicht denken",[]],["Toegepast op godsdienst",[2]],["Toegepast op politiek",[0,3]],["Toegepast op economie",[1]],["Toegepast op sociale verhoudingen",[]]],"28":[["Het voortbestaan van het ancien régime",[3]],["Pogingen het vorstelijk bestuur verlicht vorm te geven (verlicht absolutisme)",[0,2,1]]],"29":[["Uitbouw van de Europese overheersing in plantagekoloniën",[0]],["De trans-Atlantische slavenhandel",[2]],["De opkomst van het abolitionisme",[3,1]]],"30":[["De democratische revoluties in westerse landen",[2]],["Discussies over grondwetten",[1]],["Discussies over grondrechten",[0]],["Discussies over staatsburgerschap",[3]]],"31":[["De industriële revolutie",[0,2]],["De basis voor een industriële samenleving",[1,3]]],"33":[["De moderne vorm van imperialisme",[0,1,3]],["Het verband met de industrialisatie",[2]]],"35":[["Voortschrijdende democratisering",[0,2,3]],["Deelname van steeds meer mannen en vrouwen aan het politieke proces",[1]]],"36":[["Liberalisme",[3]],["Nationalisme",[2]],["Socialisme",[1]],["Confessionalisme",[0]],["Feminisme",[]]],"37":[["De rol van moderne propaganda- en communicatiemiddelen",[0,1]],["Vormen van massaorganisatie",[2,3]]],"38":[["Het communisme in de praktijk",[0,3]],["Het fascisme en nationaalsocialisme in de praktijk",[1,2]]],"40":[["De Eerste Wereldoorlog",[0,2]],["De Tweede Wereldoorlog",[1,3]]],"41":[["Racisme en discriminatie",[2,0]],["Genocide, in het bijzonder op de joden",[1,3]]],"43":[["Verwoestingen door massavernietigingswapens",[0,1]],["De betrokkenheid van de burgerbevolking bij oorlogvoering",[2,3]]],"45":[["De verdeling van de wereld in twee ideologische blokken",[1,2]],["De wapenwedloop",[]],["De dreiging van een atoomoorlog",[0,3]]],"46":[["De dekolonisatie",[2,0,1]],["Het einde van de westerse hegemonie in de wereld",[3]]],"48":[["De toenemende westerse welvaart",[0]],["Ingrijpende sociaal-culturele veranderingsprocessen vanaf de jaren zestig",[1,2,3]]]};
@@ -3666,8 +3666,30 @@ function bgSeries(scope){
   const L=bgPool(scope), tot=bgTot(L), GG=BGS*BGS; if(tot<GG+5) return null; const N=Math.min(Math.round(GG*1.6),tot);
   const pool=bgTake(L,N,true,true), byK={b:[],p:[],e:[]}; pool.forEach(x=>byK[x.k].push(x));
   const order=shuffle(pool.slice()), num=new Map(order.map((x,i)=>[x.id,i+1]));
-  return {pool,byK,order,num,N,tot,titel:scope==="hc"?((S.hc&&S.hc.titel)||"Bingo"):"Kenmerkende aspecten"};
+  return {pool,byK,order,num,N,tot,s:BGS,titel:scope==="hc"?((S.hc&&S.hc.titel)||"Bingo"):"Kenmerkende aspecten"};
 }
+/* Reeks bewaren onder een code van 6 tekens, zodat de docent dezelfde reeks later opnieuw kan openen */
+const bgFmt=c=>String(c||"").slice(0,3)+"-"+String(c||"").slice(3);
+const bgClean=t=>String(t==null?"":t).replace(/<[^>]*>/g,"").slice(0,600);
+function bgPack(ser){ return {v:1,t:ser.titel,s:ser.s||BGS,c:BG_SEC,n:BGN,tot:ser.tot,
+  p:ser.pool.map(x=>({k:x.k,id:x.id,cell:x.cell,call:x.call,rev:x.rev,yr:x.yr})), o:ser.order.map(x=>ser.pool.indexOf(x))}; }
+function bgUnpack(d){
+  if(!d||d.v!==1||!Array.isArray(d.p)||!Array.isArray(d.o)||d.p.length<5||d.p.length>120) return null;
+  const pool=d.p.map(x=>x&&["b","p","e"].includes(x.k)&&x.id&&x.cell&&x.call?{k:x.k,id:bgClean(x.id),cell:bgClean(x.cell),call:bgClean(x.call),rev:bgClean(x.rev),yr:x.yr}:null);
+  if(pool.some(x=>!x)) return null;
+  const order=d.o.map(i=>pool[i]); if(order.some(x=>!x)||order.length!==pool.length) return null;
+  const byK={b:[],p:[],e:[]}; pool.forEach(x=>byK[x.k].push(x));
+  const s=d.s===4?4:5;
+  return {pool,byK,order,num:new Map(order.map((x,i)=>[x.id,i+1])),N:pool.length,tot:+d.tot||pool.length,s,titel:bgClean(d.t)||"Bingo",
+    c:Math.max(0,Math.min(25,+d.c||0)),n:Math.max(2,Math.min(32,+d.n||12))}; }
+async function bgSaveCode(ser){ if(ser.code) return ser.code;
+  const r=await KL.rpc("hb_bingo_save",{p_data:bgPack(ser)}); if(!r||!r.ok) throw new Error((r&&r.error)||"fout"); ser.code=r.code; return r.code; }
+async function bgLoadCode(code){ const c=String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(c.length!==6) throw new Error("onjuist");
+  const r=await KL.rpc("hb_bingo_get",{p_code:c}); if(!r||!r.ok) throw new Error((r&&r.error)||"fout");
+  const ser=bgUnpack(r.data); if(!ser) throw new Error("onbekend"); ser.code=c; return ser; }
+const bgCodeHtml=ser=>`<p style="margin:.4rem 0">Code van deze reeks: <strong class="bgcode" style="font-size:1.6rem;letter-spacing:.12em">${esc(bgFmt(ser.code))}</strong></p><p class="note" style="margin:.2rem 0">Bewaar deze code. Hij staat ook in het Word-bestand.</p>`;
+const bgErr=e=>({te_vaak:"Dit lukt nu niet, omdat er te vaak is gevraagd. Probeer het over een uur nog eens.",onjuist:"Een code bestaat uit 6 letters en cijfers.",onbekend:"Deze code is niet gevonden. Controleer de code. Een code werkt 4 maanden."}[e&&e.message]||"Dit is niet gelukt. Controleer je internetverbinding en probeer het nog eens.");
 function bgKlas(scope,back,ser){
   ser=ser||bgSeries(scope);
   const okWord=!!ser;
@@ -3684,12 +3706,28 @@ function bgKlas(scope,back,ser){
   <p style="margin:.6rem 0 .2rem"><strong id="bgnl"></strong></p>
   <input type="range" id="bgnum" min="2" max="32" step="1" value="${BGN}" aria-label="Aantal leerlingen" style="width:100%;max-width:26rem">
   <div class="row" style="margin-top:.8rem"><button class="btn ghost" id="bgword" ${okWord?"":"disabled"}>Download de kaarten in Word</button><button class="btn ghost" id="bgnew" ${okWord?"":"disabled"}>Nieuwe reeks maken</button></div>
-  <p class="note" id="bgmsg" role="status"></p></section>`;
+  <p class="note" id="bgmsg" role="status"></p></section>
+  <section class="section" style="margin-top:2rem"><h3>Reeks bewaren met een code</h3>
+  <p>Met een code open je dezelfde reeks later opnieuw, ook op een ander apparaat: dezelfde volgorde en dezelfde nummers op het controleblad. Geprinte kaarten blijven geldig. Een code werkt 4 maanden.</p>
+  <div id="bgcodebox">${ser&&ser.code?bgCodeHtml(ser):`<button class="btn ghost" id="bgcode" ${okWord?"":"disabled"}>Maak een code voor deze reeks</button>`}</div>
+  <p style="margin:1.2rem 0 .3rem"><strong>Heb je al een code?</strong></p>
+  <div class="row"><input type="text" id="bgcin" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-DEF" aria-label="Code van de reeks" style="font:inherit;font-size:1.3rem;letter-spacing:.1em;text-transform:uppercase;padding:.5rem .7rem;width:10rem;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)"><button class="btn ghost" id="bgcopen">Open reeks</button></div>
+  <p class="note" id="bgcmsg" role="status"></p></section>`;
   const sl=app.querySelector("#bgnum"), lab=()=>{ BGN=+sl.value; app.querySelector("#bgnl").textContent=BGN+" leerlingen, "+BGN+" verschillende kaarten"; }; lab(); sl.oninput=lab;
-  app.querySelector("#back").onclick=back; bgSecBind(()=>bgKlas(scope,back,null));
+  app.querySelector("#back").onclick=back;
+  bgSecBind(()=>{ if(ser&&ser.code){ BGS=ser.s||BGS; bgKlas(scope,back,ser); const m=app.querySelector("#bgcmsg"); if(m) m.textContent="Deze reeks hoort bij een kaart van "+BGS+" bij "+BGS+". Maak een nieuwe reeks om de grootte te veranderen."; } else bgKlas(scope,back,null); });
   app.querySelector("#bgstart").onclick=()=>bgKlasPlay(scope,back,ser);
+  { const cb=app.querySelector("#bgcode"), cm=app.querySelector("#bgcmsg");
+    if(cb) cb.onclick=async()=>{ cb.disabled=true; cm.textContent="Bezig met bewaren…";
+      try{ await bgSaveCode(ser); app.querySelector("#bgcodebox").innerHTML=bgCodeHtml(ser); cm.textContent=""; }catch(e){ cm.textContent=bgErr(e); cb.disabled=false; } };
+    const oi=app.querySelector("#bgcin"), ob=app.querySelector("#bgcopen");
+    const open=async()=>{ ob.disabled=true; cm.textContent="Bezig met ophalen…";
+      try{ const ld=await bgLoadCode(oi.value); BGS=ld.s; BG_SEC=ld.c; BGN=ld.n; bgKlas(scope,back,ld);
+        const m=app.querySelector("#bgcmsg"); if(m) m.textContent="Reeks geopend: "+ld.N+" omschrijvingen, kaart van "+ld.s+" bij "+ld.s+"."; }
+      catch(e){ cm.textContent=bgErr(e); ob.disabled=false; } };
+    ob.onclick=open; oi.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); open(); } }; }
   app.querySelector("#bgnew").onclick=()=>bgKlas(scope,back,null);
-  wBind(app.querySelector("#bgword"),app.querySelector("#bgmsg"),()=>bgWord(scope,BGN,ser));
+  wBind(app.querySelector("#bgword"),app.querySelector("#bgmsg"),async()=>{ await bgWord(scope,BGN,ser); const bx=app.querySelector("#bgcodebox"); if(bx&&ser&&ser.code) bx.innerHTML=bgCodeHtml(ser); });
   window.scrollTo(0,0);
 }
 function bgKlasPlay(scope,back,ser){
@@ -3783,6 +3821,7 @@ function bgPlay(scope,back){
 }
 /* Word: voorleeslijst, kaarten en controleblad voor 2 tot 32 leerlingen */
 async function bgWord(scope,n,ser){
+  try{ await bgSaveCode(ser); }catch(e){}
   const {byK,order,num,N,titel}=ser;
   const cards=[], seen=new Set();
   for(let g=0;cards.length<n&&g<n*80;g++){ const c=bgTake(byK,BGS*BGS,false,false); if(!c) break; const arr=shuffle(c.slice()), key=arr.map(x=>x.id).join("|"); if(seen.has(key)) continue; seen.add(key); cards.push(arr); }
@@ -3792,6 +3831,7 @@ async function bgWord(scope,n,ser){
   let b=wH("Bingo: "+titel,1)+wP("Zo speelt de klas: lees "+(BG_SEC?"elke "+BG_SEC+" seconden":"steeds")+" de volgende omschrijving voor, in de volgorde van de lijst hieronder. Bij een gebeurtenis lees je de vraag voor, bijvoorbeeld ‘Wat gebeurde er in 1648?’. De leerlingen kruisen op de eigen kaart aan wat bij de omschrijving past. Eerst speelt de klas voor een lijn (een rij, een kolom of een diagonaal), daarna voor twee lijnen en als laatste voor de volle kaart.",{after:100})
     +wP("Roept een leerling BINGO, stop dan met voorlezen. Kijk welke vakjes de leerling heeft aangekruist en lees op het controleblad achterin de nummers van dezelfde vakjes af. De bingo is goed als al die nummers kleiner zijn dan of gelijk aan het nummer van de laatst voorgelezen omschrijving.",{after:100})
     +wP("In totaal zijn er "+n+" verschillende kaarten en "+N+" omschrijvingen.",{c:"666666"})
+    +(ser.code?wP("Code van deze reeks: "+bgFmt(ser.code)+". Ga naar histoboost.nl, kies Bingo Klas en vul de code in om dezelfde reeks later opnieuw te openen. Zo klopt de volgorde op het scherm weer met deze voorleeslijst en het controleblad.",{c:"666666"}):"")
     +wH("Voorleeslijst",2)
     +wTable([[hdr("Nr.",800),hdr("Omschrijving (voorlezen)",5700),hdr("Antwoord",2800)],...order.map((x,i)=>[cel(String(i+1),800),cel(x.call,5700),cel(x.cell,2800,{b:1})])],[800,5700,2800]);
   b+=wBreak()+wH("Bingokaarten",1);
@@ -9259,7 +9299,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261215090936"; let last=0, shown=false;
+  const BUILD="20261215114743"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
