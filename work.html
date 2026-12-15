@@ -3567,13 +3567,19 @@ const HC_UIT_RAW={
   "Vanaf de jaren 1960 verbeterden de relaties tussen de Verenigde Staten en de Sovjet-Unie: de periode van de detente.",
   "Bondskanselier Willy Brandt probeerde met de Ostpolitik de relatie met de DDR en andere Oost-Europese landen te verbeteren. In 1972 erkenden de BRD en de DDR elkaar als gelijkwaardige staten, maar de BRD bleef streven naar Duitse eenheid.",
   "DDR-leider Erich Honecker stond open voor de Ostpolitik, maar zag de Duitse deling als definitief.",
-  "V:Kritiek van jongeren in de BRD op de consumptiecultuur en op de beperkte denazificatie ontaardde in links terrorisme, bijvoorbeeld van de Baader-Meinhof Gruppe. De DDR steunde links-terroristische groepen in de BRD.",
   "In de tweede helft van de jaren 1980 wilde Gorbatsjov de Sovjet-Unie hervormen met glasnost (openheid) en perestrojka (economische hervorming).",
   "Omdat Gorbatsjov voor het slagen van glasnost en perestrojka de medewerking van het Westen nodig had, liet Gorbatsjov de Brezjnevdoctrine los: de Sovjet-Unie greep niet meer militair in als een Oost-Europees land een eigen koers koos.",
   "De DDR-leiding wees de hervormingskoers van Gorbatsjov af, omdat de DDR-leiding de gevolgen van hervormingen vreesde.",
   "Veel inwoners van de DDR waren ontevreden, onder meer omdat inwoners van de DDR via de westerse televisie het leven in West-Duitsland zagen. In 1989 ontstond in de DDR een protestbeweging voor meer vrijheid en politieke hervormingen.",
   "In 1989 openden enkele Oost-Europese landen, zoals Hongarije, de grenzen. Via Hongarije trokken veel DDR-burgers naar het Westen.",
   "Op 9 november 1989 viel de Berlijnse Muur. In 1990 werd Duitsland herenigd, met Berlijn als hoofdstad."]},
+ {vraag:"Hoe ging de Bondsrepubliek om met het naziverleden (1945-1980)?",periode:"1945–1980",vwo:1,src:{2:[0,3,4],3:[0]},par:[],pts:[
+  "Na 1945 begonnen de geallieerden in alle bezettingszones met denazificatie: aanhangers van de nazi's werden uit belangrijke functies verwijderd en berecht.",
+  "Doordat de BRD in de jaren 1950 de nadruk legde op herstel en wederopbouw, verschoof de kritische confrontatie met het naziverleden in de BRD snel naar de achtergrond.",
+  "De DDR presenteerde zich juist als erfgenaam van het communistische verzet tegen de nazi's en als antifascistische staat, als tegenhanger van de BRD.",
+  "In de jaren 1960 en 1970 hadden jongeren in de BRD kritiek op de consumptiecultuur en op de beperkt gebleven denazificatie: volgens de jongeren hadden veel ouderen en machthebbers het naziverleden nooit verwerkt.",
+  "De kritiek van een deel van de jongeren ontaardde in links terrorisme, bijvoorbeeld van de Baader-Meinhof Gruppe.",
+  "Links-terroristische groepen zoals de Baader-Meinhof Gruppe kregen steun vanuit de DDR."]},
  {vraag:"Wat verklaart de succesvolle integratie van het herenigde Duitsland in Europa (vanaf 1990)?",periode:"vanaf 1990",par:[0,2],pts:[
   "Al vóór de hereniging zette de BRD zich actief in voor Europese integratie, onder meer onder Willy Brandt, om de goede verhouding met het Westen te waarborgen.",
   "Frankrijk vreesde een groot en machtig Duitsland. In ruil voor Franse steun voor de hereniging accepteerde bondskanselier Helmut Kohl de invoering van de euro, waardoor Duitsland de sterke Duitse mark opgaf.",
@@ -3813,7 +3819,7 @@ const HC_UIT_RAW={
   "De economische crisis van 2008 liet de tegenstellingen opnieuw zien, al bleef Nederland een van de welvarendste, gelukkigste en meest gelijkwaardige landen van de wereld."]}]
 };
 /* havo-versie van Duitsland: dezelfde vragen zonder de punten die alleen in de vwo-syllabus staan */
-const HC_UIT=(()=>{ const out={}, lv=(arr,vwo)=>arr.map(u=>({...u,pts:u.pts.filter(p=>vwo||!p.startsWith("V:")).map(p=>p.replace(/^V:/,""))}));
+const HC_UIT=(()=>{ const out={}, lv=(arr,vwo)=>arr.filter(u=>vwo||!u.vwo).map(u=>({...u,pts:u.pts.filter(p=>vwo||!p.startsWith("V:")).map(p=>p.replace(/^V:/,""))}));
   Object.entries(HC_UIT_RAW).forEach(([k,v])=>{ out[k]=lv(v,true); if(k.startsWith("duitsland|")) out["duitsland-h|"+k.split("|")[1]]=lv(v,false); });
   return out; })();
 function hcUitItems(){ const H=S.hc, out=[];
@@ -3821,7 +3827,7 @@ function hcUitItems(){ const H=S.hc, out=[];
     if(H.ob){ (d.doelen||[]).filter(g=>(g.pts||[]).length>=2&&/^Je kunt (uitleggen|beschrijven|noemen|vertellen|verklaren|vergelijken|aangeven)/.test(g.t)).forEach(g=>
       out.push({kind:"Uitleggen",explain:1,cp:"ob",ask:"Kun je dit? Schrijf je antwoord in je eigen woorden op.",txt:g.t,sub:`${d.vraag} (${d.periode})`,vb:g.pts,show:g.t,c:d.c,uitleg:""})); }
     else { const U=HC_UIT[(d.src||H.id)+"|"+(d.srcNr||d.nr)];
-      if(U){ U.forEach((u,ui)=>out.push({kind:"Uitleggen",explain:1,cp:"hc",grp:(d.src||H.id)+"|"+(d.srcNr||d.nr),ask:"Beantwoord deze vraag in je eigen woorden.",txt:u.vraag,sub:`${d.srcT||H.titel}, ${u.periode}`,vb:u.pts,full:u.par.map(i=>d.tekst[i]).filter(Boolean),show:u.vraag,c:d.c,uitleg:""})); return; }
+      if(U){ U.forEach((u,ui)=>out.push({kind:"Uitleggen",explain:1,cp:"hc",grp:(d.src||H.id)+"|"+(d.srcNr||d.nr),ask:"Beantwoord deze vraag in je eigen woorden.",txt:u.vraag,sub:`${d.srcT||H.titel}, ${u.periode}`,vb:u.pts,full:u.src?Object.entries(u.src).flatMap(([n,ix])=>{ const D=(HCDATA[(d.src||H.id)]||H).dv.find(x=>x.nr===+n); return D?ix.map(i=>D.tekst[i]):[]; }).filter(Boolean):u.par.map(i=>d.tekst[i]).filter(Boolean),show:u.vraag,c:d.c,uitleg:""})); return; }
       const pts=hcPoints(d,H); if(pts.length>=3) out.push({kind:"Uitleggen",explain:1,cp:"hc",ask:"Beantwoord deze deelvraag in je eigen woorden.",txt:d.vraag,sub:`${H.titel}, ${d.periode}`,vb:pts,full:d.tekst,show:d.vraag,c:d.c,uitleg:""}); } });
   return out; }
 /* geschat jaartal per voorbeeld (alleen voor de volgorde bij het nakijken; docent graag controleren) */
