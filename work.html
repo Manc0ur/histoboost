@@ -3508,8 +3508,9 @@ function hcPoints(d,H){ const terms=(H.begrippen||[]).filter(b=>b.dv===d.nr).map
   (d.tekst||[]).forEach((par,pi)=>{ const ss=String(par).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý‘'"(])/); ss.forEach((x,si)=>{ const len=x.length; if(len<45||len>280) return; const nx=typNorm(x);
     const sc=terms.filter(t=>nx.includes(t)).length+(si===0?1.2:0); cand.push({x,sc,k:cand.length}); }); });
   return cand.sort((a,b)=>b.sc-a.sc||a.k-b.k).slice(0,5).sort((a,b)=>a.k-b.k).map(c=>c.x); }
-/* Uitleggen bij historische contexten: zelf geschreven nakijkpunten per deel van een deelvraag (gebaseerd op de syllabus, aangevuld). Per ronde komt van één deelvraag maar één deel. par = alinea's uit de syllabustekst die erbij horen. */
-const HC_UIT_DU1=[
+/* Uitleggen bij historische contexten (havo en vwo): zelf geschreven nakijkpunten per vraag, gebaseerd op de syllabus en aangevuld. Meerdelige deelvragen zijn gesplitst in losse vragen; per ronde komt van één deelvraag maar één vraag. par = alinea's uit de syllabustekst die erbij horen. Een punt dat begint met "V:" geldt alleen voor vwo. */
+const HC_UIT_RAW={
+"duitsland|1":[
  {vraag:"Wat leidde tot de opkomst van het nationaalsocialisme in Duitsland (1918-1933)?",periode:"1918–1933",par:[0,1],pts:[
   "De parlementaire democratie van de Republiek van Weimar was vanaf het begin wankel, omdat de conservatieve elite en extremistische groepen van links en rechts de democratie tegenwerkten.",
   "Veel Duitsers hadden weinig vertrouwen in de leiders van de Republiek van Weimar. Door de dolkstootlegende gaven veel Duitsers de democratische politici de schuld van de nederlaag in de Eerste Wereldoorlog.",
@@ -3534,9 +3535,287 @@ const HC_UIT_DU1=[
   "Duitsland veroverde snel grote delen van Europa, waaronder Nederland in mei 1940.",
   "In de bezette gebieden zette de Duitse bezetter de rechtsstaat buiten werking en voerde de Duitse bezetter arbeidsdienst (gedwongen arbeid) in.",
   "Overal in bezet Europa werden vooral joden systematisch uitgesloten van het openbare leven en uiteindelijk naar vernietigingskampen getransporteerd en vermoord: de Holocaust, met ongeveer zes miljoen joodse slachtoffers.",
-  "In 1945 versloegen de geallieerden nazi-Duitsland. Grote delen van Europa lagen in puin."]}
-];
-const HC_UIT={"duitsland|1":HC_UIT_DU1,"duitsland-h|1":HC_UIT_DU1};
+  "In 1945 versloegen de geallieerden nazi-Duitsland. Grote delen van Europa lagen in puin."]}],
+"duitsland|2":[
+ {vraag:"Hoe leidde het ontstaan van de Koude Oorlog tot de deling van Duitsland (1945-1949)?",periode:"1945–1949",par:[0,1,2],pts:[
+  "In mei 1945 gaf Duitsland zich onvoorwaardelijk over. Duitsland was sociaal, economisch, politiek en moreel ontwricht, en miljoenen Heimatvertriebene, teruggekeerde soldaten en slachtoffers van het naziregime waren op drift.",
+  "De geallieerden verdeelden Duitsland volgens afspraak in vier bezettingszones; ook Berlijn werd in vier sectoren verdeeld.",
+  "V:In alle vier bezettingszones begonnen de geallieerden met denazificatie: aanhangers van de nazi's werden uit belangrijke functies verwijderd en berecht.",
+  "De Sovjet-Unie en de westerse geallieerden hadden verschillende opvattingen over de opbouw van Europa na de oorlog en over het bewaren van de vrede. Uit de spanningen tussen de Sovjet-Unie en de westerse geallieerden ontstond de Koude Oorlog.",
+  "Stalin wilde in de sovjetzone een communistisch regime installeren.",
+  "De Verenigde Staten wilden met de Trumandoctrine, het Marshallplan en het stimuleren van Europese eenwording een dam opwerpen tegen de uitbreiding van het communisme.",
+  "Tijdens de Blokkade van Berlijn (1948-1949) sloot de Sovjet-Unie West-Berlijn af. Met een luchtbrug hielden de Amerikanen West-Berlijn in westerse handen.",
+  "In 1949 werd in de westelijke bezettingszones de Bondsrepubliek Duitsland (BRD) opgericht. West-Berlijn was nauw verbonden met de BRD, maar bleef formeel onder gezag van de westerse geallieerden.",
+  "Als reactie op de oprichting van de BRD werd in hetzelfde jaar in de sovjetzone de Duitse Democratische Republiek (DDR) opgericht, een volksdemocratie naar het model van de Sovjet-Unie."]},
+ {vraag:"Hoe ontwikkelde de Bondsrepubliek Duitsland (BRD) zich tijdens de Koude Oorlog (1949-1961)?",periode:"1949–1961",par:[3],pts:[
+  "Bondskanselier Konrad Adenauer koos voor een snelle integratie van de BRD in het Westen.",
+  "Door het Wirtschaftswunder groeide de economie van de BRD in de jaren 1950 snel; de Marshallhulp hielp bij het herstel.",
+  "De BRD ontwikkelde zich in de jaren 1950 tot een stabiele democratie.",
+  "De BRD werd lid van westerse organisaties zoals de EGKS (1951) en de NAVO (1955).",
+  "Adenauer erkende de DDR niet en hield vast aan het ideaal van Duitse eenheid.",
+  "V:Doordat de BRD de nadruk legde op herstel en wederopbouw, verschoof de kritische confrontatie met het naziverleden in de BRD snel naar de achtergrond."]},
+ {vraag:"Hoe ontwikkelde de Duitse Democratische Republiek (DDR) zich tijdens de Koude Oorlog (1949-1961)?",periode:"1949–1961",par:[4],pts:[
+  "V:De DDR presenteerde zich als erfgenaam van het communistische verzet tegen de nazi's. De leiders van de DDR wilden een socialistische staat waarin het fascisme geen kans meer zou krijgen.",
+  "Onder Walter Ulbricht werd de DDR in de jaren 1950 een totalitaire dictatuur naar voorbeeld van de Sovjet-Unie.",
+  "Vooral na de mislukte volksopstand van 1953 hield de geheime dienst (de Staatssicherheitsdienst of Stasi) de bevolking van de DDR streng onder controle.",
+  "Door het lidmaatschap van het Warschaupact en de Comecon werd de DDR een vast onderdeel van het Oostblok.",
+  "Herstelbetalingen aan de Sovjet-Unie en een slecht functionerende planeconomie zorgden voor economische malaise in de DDR.",
+  "Op zoek naar politieke en economische vrijheid vluchtten veel DDR-burgers naar het Westen, vooral via Berlijn. In 1961 maakte de bouw van de Berlijnse Muur een einde aan de vluchtstroom.",
+  "De Verenigde Staten erkenden de invloedssfeer van de Sovjet-Unie en grepen bij de bouw van de Berlijnse Muur niet in."]}],
+"duitsland|3":[
+ {vraag:"Wat verklaart de hereniging van de beide Duitslanden (1961-1990)?",periode:"1961–1990",par:[0,1],pts:[
+  "Vanaf de jaren 1960 verbeterden de relaties tussen de Verenigde Staten en de Sovjet-Unie: de periode van de detente.",
+  "Bondskanselier Willy Brandt probeerde met de Ostpolitik de relatie met de DDR en andere Oost-Europese landen te verbeteren. In 1972 erkenden de BRD en de DDR elkaar als gelijkwaardige staten, maar de BRD bleef streven naar Duitse eenheid.",
+  "DDR-leider Erich Honecker stond open voor de Ostpolitik, maar zag de Duitse deling als definitief.",
+  "V:Kritiek van jongeren in de BRD op de consumptiecultuur en op de beperkte denazificatie ontaardde in links terrorisme, bijvoorbeeld van de Baader-Meinhof Gruppe. De DDR steunde links-terroristische groepen in de BRD.",
+  "In de tweede helft van de jaren 1980 wilde Gorbatsjov de Sovjet-Unie hervormen met glasnost (openheid) en perestrojka (economische hervorming).",
+  "Omdat Gorbatsjov voor het slagen van glasnost en perestrojka de medewerking van het Westen nodig had, liet Gorbatsjov de Brezjnevdoctrine los: de Sovjet-Unie greep niet meer militair in als een Oost-Europees land een eigen koers koos.",
+  "De DDR-leiding wees de hervormingskoers van Gorbatsjov af, omdat de DDR-leiding de gevolgen van hervormingen vreesde.",
+  "Veel inwoners van de DDR waren ontevreden, onder meer omdat inwoners van de DDR via de westerse televisie het leven in West-Duitsland zagen. In 1989 ontstond in de DDR een protestbeweging voor meer vrijheid en politieke hervormingen.",
+  "In 1989 openden enkele Oost-Europese landen, zoals Hongarije, de grenzen. Via Hongarije trokken veel DDR-burgers naar het Westen.",
+  "Op 9 november 1989 viel de Berlijnse Muur. In 1990 werd Duitsland herenigd, met Berlijn als hoofdstad."]},
+ {vraag:"Wat verklaart de succesvolle integratie van het herenigde Duitsland in Europa (vanaf 1990)?",periode:"vanaf 1990",par:[0,2],pts:[
+  "Al vóór de hereniging zette de BRD zich actief in voor Europese integratie, onder meer onder Willy Brandt, om de goede verhouding met het Westen te waarborgen.",
+  "Frankrijk vreesde een groot en machtig Duitsland. In ruil voor Franse steun voor de hereniging accepteerde bondskanselier Helmut Kohl de invoering van de euro, waardoor Duitsland de sterke Duitse mark opgaf.",
+  "Kohl steunde ook de uitbreiding van de Europese Unie met landen uit het voormalige Oostblok.",
+  "Het herenigde Duitsland integreerde snel in Europa en nam binnen Europa steeds meer een leidende rol op zich.",
+  "Binnenlands worstelde het herenigde Duitsland met de integratie van de voormalige DDR: Oost-Duitsland kampte met de economische gevolgen van het totalitaire regime.",
+  "V:Oost-Duitsland kampte ook met de mentale gevolgen van het totalitaire regime van de DDR.",
+  "Naast de hereniging vormde ook immigratie een uitdaging voor de Duitse democratie.",
+  "Met het uiteenvallen van de Sovjet-Unie kwam in 1991 de Koude Oorlog ten einde."]}],
+"steden|1":[
+ {vraag:"Wat maakte de opkomst van een stedelijke burgerij in de Nederlandse gewesten mogelijk?",periode:"1050–1302",par:[0,1,2,3],pts:[
+  "Vanaf de 11e eeuw veranderde de landbouw in Europa: boeren produceerden meer voedsel, waardoor de bevolking groeide en niet iedereen meer op het land hoefde te werken.",
+  "De handel bloeide op en er ontstond weer een geldeconomie (monetaire economie) van grotere omvang.",
+  "Om de economische belangen te beschermen kregen, bevochten en kochten stedelingen zelfbestuur in de vorm van stadsrechten.",
+  "Steden waren een markt voor het omliggende platteland. Rond elke stad ontstond een fijnmazig netwerk tussen de stad en het verzorgingsgebied.",
+  "Een stad had een constante toestroom nodig van nieuwe inwoners met geld of vakkennis (aspirant-poorters).",
+  "Atrecht was het startpunt: door de hoge landbouwproductiviteit en de schapenhouderij in de regio werd Atrecht een centrum van de lakennijverheid. Handelaren uit Atrecht dreven via de jaarmarkten in Frankrijk handel tot in de Italiaanse stadstaten.",
+  "Rijke kooplieden organiseerden zich in koopliedengilden en kregen door leningen aan edellieden het stadsbestuur in handen. Rijke kooplieden met bestuursmacht heetten patriciërs.",
+  "Rond 1300 namen Vlaamse steden zoals Brugge de leidende rol van Atrecht over, dankzij handel over de Noordzee met steden van de Hanze en met Spanje en Italië.",
+  "Tussen de patriciërs en het gemeen, aangevoerd door ambachtslieden, ontstonden spanningen over bestuur en werkomstandigheden. In de Guldensporenslag (1302) lieten Vlaamse ambachtslieden en boeren zien dat het gewone volk opgewassen was tegen patriciërs en feodale heren."]}],
+"steden|2":[
+ {vraag:"Welke invloed hadden sociaal-economische ontwikkelingen op de positie van de stedelijke burgerij in de Nederlandse gewesten (1302-1602)?",periode:"1302–1602",par:[0,1,2],pts:[
+  "Rond 1300 waren Vlaanderen en Brabant het economische zwaartepunt van de Nederlandse gewesten, met Brugge als handelscentrum.",
+  "De steden vormden een netwerk waarin elke stad een eigen positie had. Door innovatie en schaalvergroting versterkte elke stad zowel de eigen positie als het netwerk als geheel.",
+  "In Brugge combineerden handelaren de wisselbrief en de bank tot de eerste koopmansbeurs.",
+  "Antwerpen had een goede verbinding met het Europese achterland en was bereikbaar voor de nieuwe, grotere zeeschepen. In de 16e eeuw nam Antwerpen de centrale positie van Brugge over, mede door de handel met de Spaanse en Portugese koloniën.",
+  "Amsterdam werd in de 14e eeuw een gespecialiseerde haven voor de graanhandel met het Oostzeegebied.",
+  "De stedelijke burgerij nam taken van de adel en de geestelijkheid over, zoals sociale zorg en onderwijs, en ontwikkelde ideeën over het algemeen belang van de stedelingen (bonum commune).",
+  "De geestelijkheid probeerde met bedelorden en begijnhoven aan te sluiten bij de meer persoonlijke geloofsbeleving van stedelingen: de moderne devotie."]},
+ {vraag:"Welke invloed hadden politieke ontwikkelingen op de positie van de stedelijke burgerij in de Nederlandse gewesten (1302-1602)?",periode:"1302–1602",par:[2,3],pts:[
+  "In de 15e eeuw probeerden de Bourgondische hertogen grip te krijgen op bestuur en rechtspraak in de Nederlanden (centralisatie). De centralisatie botste met het particularisme van de Brabantse en Vlaamse steden, die de eigen voorrechten wilden behouden.",
+  "In de 16e eeuw zetten de Habsburgse vorsten Karel V en Filips II de centralisatiepolitiek door.",
+  "Karel V en Filips II breidden de centralisatie uit naar de godsdienst: Karel V en Filips II wilden het protestantisme (lutheranisme en calvinisme), dat vooral in de steden aanhang had, terugdringen.",
+  "Na de Beeldenstorm (1566) en het harde optreden van Alva brak onder leiding van Willem van Oranje een opstand uit tegen het Spaanse gezag.",
+  "De Opstand was in de praktijk een oorlog tegen steden. Na de val van Antwerpen in 1585 verloor Antwerpen de stapelmarktfunctie en trokken veel kapitaalkrachtige inwoners van Antwerpen naar Holland.",
+  "De noordelijke gewesten stichtten een republiek, waarin de stedelijke burgerij veel macht kreeg. Vanaf de oprichting van de VOC in 1602 groeide de Republiek uit tot een handelsgrootmacht met een wereldwijd handelsnetwerk."]}],
+"steden|3":[
+ {vraag:"In hoeverre bepaalde de burgerij de bloei van de Republiek in de Gouden Eeuw?",periode:"1602–1672",par:[0,1],pts:[
+  "In de Republiek ontstond een oorlogseconomie: regenten financierden de oorlog tegen de Habsburgers met de opbrengsten van de handel en zagen de oorlog tegelijk als middel om de Spaanse handelspositie te verzwakken.",
+  "Regenten zagen economische samenwerking, innovatie, het particularisme van steden en gewesten en de gewetensvrijheid van burgers als voorwaarden voor welvaart.",
+  "De stadhouders streefden naar meer eenheid en aanzien, maar moesten de vrijheden van steden en gewesten respecteren.",
+  "De Republiek profiteerde ook van problemen in andere landen: de Dertigjarige Oorlog remde de economie van het Heilige Roomse Rijk, en in Engeland en Frankrijk zorgden spanningen tussen vorsten en adel voor problemen. Door de problemen in andere landen kon de Republiek een tijdlang de Europese tussenhandel en de wereldhandel beheersen.",
+  "De Republiek trok zeer veel arbeidsmigranten aan en de steden in vooral de zeegewesten groeiden explosief. Ook kooplieden van buitenlandse afkomst konden in de Republiek relatief snel opklimmen.",
+  "Amsterdam werd door de stapelmarktfunctie en een eigen koopmansbeurs het handelscentrum van Europa en kreeg grote uitbreidingen: de grachtengordel.",
+  "Rijke kooplieden investeerden in steeds betere molens, droogmakerijen en de teelt van nieuwe gewassen.",
+  "Rijke kooplieden verhoogden de eigen status met adellijke titels, stadspaleizen en buitens, en vormden een enorme markt voor kunstenaars zoals Rembrandt."]},
+ {vraag:"Waardoor kwam er een einde aan de Gouden Eeuw van de Republiek (1648-1700)?",periode:"1648–1700",par:[2,3],pts:[
+  "Na 1648 werd de situatie in de landen rond de Republiek stabieler.",
+  "Engeland en het absolutistische Frankrijk voerden een mercantilistisch beleid, waar de handel van de Republiek onder leed.",
+  "Veel regenten trokken zich terug uit de handel, leenden geld uit aan buitenlandse ondernemers en machthebbers en probeerden de eigen politieke en economische macht veilig te stellen (oligarchisering).",
+  "Het gemeen had minder geprofiteerd van de welvaart van de Gouden Eeuw, werd ontevreden en werd steeds meer Oranjegezind. Regenten zoals Johan de Witt waren juist staatsgezind en tegen de Oranjes.",
+  "Het Rampjaar 1672, waarin Engeland, Frankrijk, Munster en Keulen de Republiek aanvielen, luidde het einde van de Gouden Eeuw in. Na 1672 namen de investeringen in het buitenland en de oligarchisering verder toe.",
+  "Door toenemende concurrentie in de wereldhandel verloor de Republiek de leidende positie aan Engeland. Londen nam de rol van Amsterdam als centrum van handel en bankwezen over."]}],
+"brits|1":[
+ {vraag:"Hoe ontstonden de Engelse koloniën in de Amerika's en hoe ontwikkelden de koloniën zich economisch (1585-1776)?",periode:"1585–1776",par:[0,1],pts:[
+  "Eind 16e eeuw verkenden de Engelsen Noord-Amerika als uitvalsbasis in de strijd tegen het katholieke Spanje en als mogelijke kolonie.",
+  "In 1620 stichtten de protestantse Pilgrim Fathers een Engelse nederzetting in Noord-Amerika, met als doel een geheel nieuwe samenleving te beginnen. In de 17e eeuw groeide het aantal kolonisten gestaag.",
+  "Eerst dreven de kolonisten handel met de inheemse bevolking. Door bloedige oorlogen en ziekten uit Europa werd de inheemse bevolking daarna gedecimeerd.",
+  "De noordelijke koloniën aan de oostkust waren vestigingskoloniën, gericht op landbouw, handel en nijverheid.",
+  "De zuidelijke koloniën werden plantage-economieën, waar tabak en katoen voor de export werden verbouwd. De Caribische plantagekoloniën, zoals Barbados en Jamaica, waren nog winstgevender.",
+  "Alle Engelse koloniën maakten gebruik van de arbeid van slaafgemaakten. In de zuidelijke plantagekoloniën vormden slaafgemaakten een groter deel van de bevolking.",
+  "De driehoekshandel, waarvoor de Engelsen de Royal African Company oprichtten, was zeer winstgevend."]},
+ {vraag:"Waardoor werden de dertien koloniën in Noord-Amerika onafhankelijk van Groot-Brittannië?",periode:"1765–1776",par:[2],pts:[
+  "Kolonisten kwamen in aanraking met verlichte ideeën, zoals de trias politica, volkssoevereiniteit en natuurlijke rechten.",
+  "De kolonisten moesten belastingen betalen aan Groot-Brittannië, maar hadden geen vertegenwoordiging in het Britse parlement (‘no taxation without representation’).",
+  "Belastingen zonder politieke inspraak frustreerden de kolonisten. In 1776 kwamen de kolonisten in opstand en verklaarden de dertien koloniën zich onafhankelijk.",
+  "De kolonisten vormden een onafhankelijke federale staat: de Verenigde Staten van Amerika."]},
+ {vraag:"Waardoor kwam er in het Britse Rijk een einde aan de slavenhandel en de slavernij (1780-1833)?",periode:"1780–1833",par:[3],pts:[
+  "Vanaf het einde van de 18e eeuw kwam in verlichte en religieuze kringen het abolitionisme op: de beweging voor de afschaffing van slavenhandel en slavernij.",
+  "Verlichte abolitionisten vonden slavernij in strijd met de natuurlijke rechten en de gelijkheid van mensen. Religieuze abolitionisten vonden slavernij in strijd met het christelijk geloof.",
+  "In 1807 verbood Groot-Brittannië de slavenhandel in het Britse Rijk. Het verbod betekende de economische neergang van Barbados en Jamaica.",
+  "In 1833 verbood Groot-Brittannië de slavernij in grote delen van het Britse Rijk."]}],
+"brits|2":[
+ {vraag:"Waardoor werd India in de 19e eeuw de belangrijkste kolonie binnen het Britse Rijk?",periode:"1765–1885",par:[0,1,2,3,4],pts:[
+  "Na de onafhankelijkheid van de Verenigde Staten verschoof het zwaartepunt van het Britse Rijk naar India.",
+  "De East India Company had sinds de 17e eeuw factorijen in India. Toen de macht van de Mogol-vorsten verzwakte, breidde de East India Company de eigen macht uit. Het verdrag van Allahabad (1765) was het begin van het Britse rijk in India.",
+  "De East India Company heerste al snel over een groot deel van het Indiase subcontinent en verdiende veel aan het innen van belasting.",
+  "Met de Royal Navy en het Brits-Indische leger (Indiase soldaten onder Britse officieren) beschermde Groot-Brittannië de handel en het gezag in India. Een kleine groep Britten bestuurde miljoenen Indiërs met behulp van het bestaande inheemse bestuur.",
+  "Na de opstand van Indiase soldaten in 1857 kwam India onder direct gezag van de Britse regering. Koningin Victoria werd keizerin van India.",
+  "India was economisch belangrijk: plantages leverden handelsgewassen, en India werd een grote afzetmarkt voor Britse industrieproducten. De import van Britse industrieproducten concurreerde de Indiase huisnijverheid weg.",
+  "Spoorwegen, stoomschepen en de opening van het Suezkanaal (1869) zorgden voor snellere verbindingen met Groot-Brittannië en voor meer Britse controle over India.",
+  "Heerschappij over India gaf Groot-Brittannië politiek en militair aanzien. Vanuit een gevoel van superioriteit zagen Britten het als een Britse taak om de wereld naar Brits model te beschaven, en voerden Britten in India de Engelse taal en het Britse rechts- en onderwijssysteem in."]}],
+"brits|3":[
+ {vraag:"Welke rol speelden de koloniën in de economische ontwikkeling van Groot-Brittannië (1750-1900)?",periode:"1750–1900",par:[0,1,2,4,5],pts:[
+  "Het bezit van koloniën vergrootte in de 18e en 19e eeuw de economische voorsprong van Groot-Brittannië op andere landen.",
+  "Ondernemers investeerden winsten uit de koloniën in industrie en transport in Groot-Brittannië, zoals vaarwegen en later spoorwegen. Koloniale winsten hielpen de industriële revolutie op gang.",
+  "Naast kapitaal uit de koloniën maakten uitvindingen zoals de Spinning Jenny en de stoommachine de industriële revolutie mogelijk, net als de bevolkingsgroei door betere landbouw en ziektebestrijding.",
+  "Grondstoffen voor de Britse industrie, vooral katoen, kwamen uit de koloniën in het Caribisch gebied, uit de Verenigde Staten en uit India.",
+  "Vooral India werd in de 19e eeuw een steeds belangrijkere afzetmarkt voor de Britse katoenindustrie. De Britse markt werd gevoelig voor gebeurtenissen elders in de wereld.",
+  "Ondernemers streefden naar een liberale markteconomie met vrijhandel en een kleine rol voor de overheid. Desnoods dwongen Britten vrijhandel af met de marine, ook in gebieden die geen kolonie waren.",
+  "Fabrikanten investeerden ook in winstgevende projecten in de koloniën, en Londen werd het financiële hart van de wereld. De wereldtentoonstelling van 1851 liet zien dat Groot-Brittannië de werkplaats van de wereld was.",
+  "Na 1870 kreeg de Britse industrie concurrentie van de Verenigde Staten en Duitsland. Op zoek naar nieuwe markten breidden de Britten het wereldrijk verder uit (modern imperialisme). Rond 1900 heerste Groot-Brittannië over een kwart van de wereldbevolking."]},
+ {vraag:"Welke sociale en politieke gevolgen had de industrialisatie in Groot-Brittannië (1750-1900)?",periode:"1750–1900",par:[2,3],pts:[
+  "Door de industrialisatie veranderde het handelskapitalisme in industrieel kapitalisme, en ontstonden nieuwe sociale klassen: fabrikanten (de industriële burgerij) en fabrieksarbeiders (de arbeidersklasse).",
+  "Fabrieksarbeiders leefden en werkten onder slechte omstandigheden in snelgroeiende steden, met lange werkdagen, lage lonen en kinderarbeid.",
+  "Fabrieksarbeiders kwamen in protest tegen de slechte omstandigheden (de sociale kwestie).",
+  "De overheid greep eerst niet in, maar probeerde vanaf 1833 met de Factory Acts de ergste uitwassen, zoals kinderarbeid, te voorkomen.",
+  "Mede onder invloed van mensen als Robert Owen dwongen arbeiders via vakbonden meer rechten af.",
+  "Ondernemers wilden meer politieke invloed en kregen meer invloed met de Reform Bill van 1832, die het kiesrecht uitbreidde."]}],
+"verlichting|1":[
+ {vraag:"Welke ideeën ontstonden tijdens de Verlichting over een meer rechtvaardige samenleving?",periode:"1650–1789",par:[0,1,2],pts:[
+  "Door de wetenschappelijke revolutie (het rationalisme van Descartes, het empirisme van Locke en de natuurwetten van Newton) wilden verlichte denkers wetenschappelijke methoden ook toepassen op de samenleving.",
+  "Volgens verlichte denkers moesten traditie, religieuze praktijken en bestaand gezag worden getoetst aan de rede (redelijkheid).",
+  "Godsdienst en geweten werden steeds meer gezien als een zaak van het individu, niet van de staat of de vorst.",
+  "Verlichte denkers geloofden in maatschappelijke vooruitgang door opvoeding, onderwijs en de verspreiding van kennis. Sommige denkers twijfelden wel aan hoe ver het menselijk verstand reikt.",
+  "Locke en later Rousseau gingen uit van natuurrechten en een sociaal contract: alle macht gaat uiteindelijk uit van het volk (volkssoevereiniteit).",
+  "Rousseau verbond volkssoevereiniteit met vrijheid en gelijkheid, ook voor armen en slaven, en pleitte voor vormen van directe democratie op basis van de algemene wil.",
+  "Montesquieu pleitte voor de scheiding der machten (trias politica): de wetgevende, uitvoerende en rechterlijke macht moeten in verschillende handen liggen.",
+  "Adam Smith gaf de verhouding tussen overheid en economie een nieuwe invulling: volgens Adam Smith leidt het rationele eigenbelang van individuen op een vrije markt tot welvaart, en moet de overheid zich zo weinig mogelijk met de economie bemoeien."]},
+ {vraag:"Hoe veranderde de Verlichting de politieke cultuur in Europa vóór 1789?",periode:"1650–1789",par:[3],pts:[
+  "Verlichte ideeën werden breed verspreid en zowel privé als in het openbaar uitvoerig besproken, bijvoorbeeld via boeken, kranten, salons en koffiehuizen.",
+  "Vorsten moesten voor het eerst rekening houden met de publieke opinie in alle lagen van de bevolking.",
+  "Vorsten hielden de publicatie van verlichtingsideeën angstvallig in de gaten en verboden soms publicaties (censuur).",
+  "Centralisatie door absolute vorsten, die het eigen gezag rechtvaardigden met het droit divin (het goddelijk recht), zorgde voor spanningen.",
+  "Sommige vorsten, zoals Frederik de Grote van Pruisen, namen elementen van het verlichtingsdenken over zonder het absolutisme los te laten (verlicht absolutisme)."]}],
+"verlichting|2":[
+ {vraag:"Hoe werden verlichte ideeën tijdens de Amerikaanse Revolutie in de praktijk gebracht?",periode:"1765–1791",par:[0,1],pts:[
+  "Via literatuur en briefwisselingen raakten verlichtingsideeën verspreid in de Britse koloniën in Noord-Amerika. Verlichtingsideeën versterkten de wens van de kolonisten naar meer zelfbeschikking.",
+  "Tegen nieuwe Britse belastingen ontstond breed gedragen verzet. Committees of correspondence namen het initiatief tot samenwerking tussen de koloniën.",
+  "Omdat de Britse koning niet toegaf, verklaarden dertien Britse koloniën zich in juli 1776 gezamenlijk onafhankelijk. De Onafhankelijkheidsverklaring noemde natuurlijke rechten zoals leven, vrijheid en het streven naar geluk.",
+  "George Washington leidde de onafhankelijkheidsstrijd. Het pamflet ‘Common Sense’ van Thomas Paine zorgde voor meer steun onder de kolonisten.",
+  "De grondwet van de Verenigde Staten (1787) weerspiegelt de ideeën van de Verlichting, zoals volkssoevereiniteit en de scheiding der machten.",
+  "In de praktijk was het lastig om de belangen van de noordelijke en de zuidelijke staten tegelijk te behartigen.",
+  "Alle burgers hadden gelijke rechten, maar vrouwen, slaafgemaakten en de oorspronkelijke inwoners van Noord-Amerika kregen gelijke rechten niet. Kolonisten en de overheid gebruikten geweld tegen de inheemse bevolking."]},
+ {vraag:"Hoe werden verlichte ideeën tijdens de Franse Revolutie en onder Napoleon in de praktijk gebracht?",periode:"1789–1813",par:[2,3,4],pts:[
+  "Verlichte ideeën leidden in Frankrijk tot verzet tegen de standensamenleving, die de derde stand achterstelde. Ook verlichte leden van de elite konden de standensamenleving niet meer steunen.",
+  "Door een acute financiële crisis riep Lodewijk XVI in 1789 de Staten-Generaal bijeen. De verdeelde elite had geen oplossing, en in 1789 brak de Franse Revolutie uit.",
+  "De eerste revolutie (1789) leidde tot de Verklaring van de rechten van de mens en de burger en de grondwet van 1791: Frankrijk werd een constitutionele monarchie met censuskiesrecht en zonder privileges voor de standen.",
+  "Na een tweede revolutie in 1792 werd de koning berecht en werd Frankrijk een republiek onder leiding van de jakobijnen. De jakobijnen voerden algemeen kiesrecht voor mannen in en probeerden ook economische gelijkheid af te dwingen.",
+  "Onder leiding van Robespierre vervolgden de jakobijnen vermeende tegenstanders van de revolutie op grote schaal en brachten veel tegenstanders ter dood (het schrikbewind). Ook Olympe de Gouges, schrijfster van de Verklaring van de rechten van de vrouw, werd terechtgesteld.",
+  "Na de val van het schrikbewind duurde het nog enkele jaren voordat Frankrijk politiek stabiel werd.",
+  "In 1799 greep Napoleon de macht en in 1804 kroonde Napoleon zichzelf tot keizer. In de veroverde gebieden voerde Napoleon de Code Napoléon in, waarin veel revolutionaire ideeën waren vastgelegd, zoals gelijkheid voor de wet."]}],
+"verlichting|3":[
+ {vraag:"Welke politieke stromingen op basis van verlichtingsideeën ontstonden in de 19e eeuw en wat wilden de aanhangers?",periode:"1813–1900",par:[0,1,2,3,4],pts:[
+  "Als reactie op de restauratie, en in relatie tot de industrialisatie en de sociale kwestie, ontstonden in de 19e eeuw politieke stromingen die op verlichtingsideeën waren gebaseerd: liberalisme, socialisme, nationalisme en feminisme.",
+  "Liberalen benadrukten de vrijheid van het individu tegenover de overheid en streden voor gelijke burgerrechten en uitbreiding van het kiesrecht. Voorbeelden zijn de afscheiding van België (1830) en de grondwetsherziening van Thorbecke (1848).",
+  "Socialisten benadrukten de gelijkheid van mensen, ook in materieel opzicht, en vonden dat de gemeenschap of de staat gelijkheid moest garanderen.",
+  "Arbeiders organiseerden zich in coöperaties, vakbonden en socialistische partijen. Anarchisten en communisten wilden een sociale revolutie zoals Karl Marx voorspelde, sociaaldemocraten wilden geleidelijke verandering via verkiezingen.",
+  "Het nationalisme groeide onder invloed van Rousseau, de veroveringen van Napoleon en de Romantiek, en ging uit van broederschap binnen één volk of staat. Nationalisme was een drijfveer achter de eenwording van Italië en Duitsland.",
+  "Feministen streden voor kiesrecht en meer ontwikkelingsmogelijkheden voor vrouwen. Vrouwen zoals Aletta Jacobs zetten zich ook in voor maatschappelijke thema's als prostitutie, drankmisbruik en opvoeding.",
+  "In landen zoals het Koninkrijk der Nederlanden bleven na de Franse tijd veel maatregelen van kracht, zoals de Code Napoléon."]},
+ {vraag:"Welke ontwikkelingen beperkten de invloed van verlichtingsideeën op de politieke cultuur in Europa in de 19e eeuw?",periode:"1813–1900",par:[0,1,4,5],pts:[
+  "Op het Congres van Wenen (1814-1815) herstelden de overwinnaars van Napoleon veel van de situatie van vóór de Franse Revolutie (restauratie) en zorgden de overwinnaars voor een machtsevenwicht tussen de Europese staten.",
+  "Religieuze en aristocratische kringen verzetten zich tegen de nieuwe politieke stromingen.",
+  "Toen het kiesrecht werd uitgebreid, organiseerden tegenstanders uit religieuze en aristocratische kringen zich in conservatieve en confessionele politieke partijen.",
+  "Confessionele groepen richtten als antwoord op de sociale kwestie religieuze arbeidersbewegingen op en ontwikkelden eind 19e eeuw ideeën over christelijk-sociale politiek.",
+  "Door het burgerlijk gezinsideaal, waarin de vrouw thuis voor het gezin zorgde, kreeg het feminisme lang weinig aanhang.",
+  "Nationalisme gaf staten met één volk meer samenhang, maar kon staten met meerdere volkeren juist verdelen."]}],
+"china|1":[
+ {vraag:"Waardoor verloor China de positie als regionale grootmacht (1842-1911)?",periode:"1842–1911",par:[0,1,2,3],pts:[
+  "Het centrale gezag van de Qing-dynastie, gebaseerd op het confucianisme, was in de 19e eeuw ernstig verzwakt door politieke crises, hongersnoden en corruptie.",
+  "Na de opiumoorlogen kregen Groot-Brittannië, Frankrijk en de Verenigde Staten steeds meer invloed in steden zoals Shanghai en Hongkong (modern imperialisme).",
+  "Via ‘ongelijke verdragen’ verloor de Chinese regering zeggenschap over grondgebied en inkomsten uit economische centra.",
+  "Na gewapende conflicten kwamen grote delen van het keizerrijk in handen van Japan, Frankrijk en Rusland. Japan, Frankrijk en Rusland namen ook overheidstaken over, zoals het innen van importheffingen.",
+  "Binnenlands verzet tegen het falende centrale gezag en tegen buitenlandse inmenging nam toe. Opstanden zoals de Taipingopstand en de opstand van de Nian werden met moeite neergeslagen.",
+  "De Zelfversterkingsbeweging probeerde China militair en bestuurlijk te moderniseren naar westers en Japans voorbeeld: de ambtenarenexamens werden gestaakt en er kwam een begin met een grondwet. Toch mislukten de hervormingspogingen grotendeels.",
+  "In 1900 steunde keizerin-weduwe Cixi de Bokseropstand tegen de buitenlandse aanwezigheid. De strafmaatregelen van de buitenlandse mogendheden na de Bokseropstand versterkten de onvrede.",
+  "Het keizerlijke bestuur verloor steeds meer steun van de bevolking en functioneerde niet meer. In 1911 maakte een revolutie een einde aan het keizerrijk China."]}],
+"china|2":[
+ {vraag:"Waardoor ontstond de Volksrepubliek China (1912-1949)?",periode:"1912–1949",par:[0,1,2,3,4,5],pts:[
+  "In 1912 stichtte Sun Yat-sen de Republiek China. Al snel greep generaal Yuan Shikai de macht, en China viel uiteen in gebieden van plaatselijke militaire machthebbers.",
+  "De buitenlandse invloed bleef groot. Uit protest tegen buitenlandse bemoeienis en het uitblijven van veranderingen ontstond de 4 Meibeweging, die modernisering wilde. Uit de 4 Meibeweging kwam de Chinese Communistische Partij voort.",
+  "Met steun van de Sovjet-Unie werkten de nationalisten en de communisten samen tegen buitenlandse invloed en binnenlandse verbrokkeling. Tijdens de Noordelijke Veldtocht veroverde het gezamenlijke leger onder Chiang Kai-shek grote gebieden.",
+  "Na een bloedige breuk met de communisten herstelden de nationalisten in 1927 het centrale gezag en begonnen de nationalisten met industrialisatie. De nationalistische regering bleef wel corrupt, vervolgde politieke tegenstanders en kreeg niet het hele land onder gezag.",
+  "In 1931 bezette Japan Mantsjoerije en stichtte Japan een marionettenstaat met de laatste keizer Puyi als symbolische heerser. Vanuit Mantsjoerije veroverde Japan verdere delen van China.",
+  "In de jaren 1930 en 1940 bestreden de nationalisten en de communisten elkaar, maar werkten de nationalisten en de communisten noodgedwongen ook samen tegen Japan.",
+  "Na de capitulatie van Japan in 1945 brak een burgeroorlog uit. De nationalistische regering kon de economische en maatschappelijke problemen niet oplossen, en de communistische partij kreeg steeds meer aanhang.",
+  "In 1949 riep Mao Zedong de communistische Volksrepubliek China uit en vluchtte Chiang Kai-shek naar Taiwan. De Verenigde Staten steunden de nationalisten en de Sovjet-Unie de communisten, waardoor China betrokken raakte bij de Koude Oorlog."]}],
+"china|3":[
+ {vraag:"Waardoor heeft de Volksrepubliek China zich kunnen ontwikkelen tot een grootmacht (1949-2001)?",periode:"1949–2001",par:[0,1,2,3,4],pts:[
+  "De communistische partij herstelde het centrale gezag en weerde buitenlandse invloed, al bleven Hongkong en Macao in buitenlandse handen.",
+  "De communistische partij begon met herverdeling van de grond en modernisering van landbouw en industrie naar voorbeeld van de Sovjet-Unie.",
+  "De Grote Sprong Voorwaarts moest China op eigen kracht snel tot een industriële wereldmacht maken, maar mislukte en veroorzaakte een enorme hongersnood. Vanaf 1962 koos de partij voor een pragmatisch economisch beleid.",
+  "Na de breuk met de Sovjet-Unie raakte China internationaal geïsoleerd. China probeerde invloed te krijgen via contacten met niet-gebonden landen in Azië, Latijns-Amerika en Afrika.",
+  "De Culturele Revolutie, met een persoonsverheerlijking van Mao en de Rode Gardisten, ontwrichtte de hele Chinese samenleving.",
+  "In de vroege jaren 1970 kwam er toenadering tot de Verenigde Staten, en de Volksrepubliek kreeg een eigen vertegenwoordiging bij de Verenigde Naties.",
+  "Na de dood van Mao in 1976 brak China met de Culturele Revolutie. Deng Xiaoping voerde de Vier Moderniseringen in: modernisering van de landbouw, wetenschap en technologie, de industrie en de defensie. Economische liberalisering zorgde voor snelle groei.",
+  "De economische liberalisering gold niet voor de politiek: de communistische partij hield de macht en legde voorstanders van democratie het zwijgen op, zoals bij de studentendemonstraties op het Plein van de Hemelse Vrede in 1989.",
+  "Onder Jiang Zemin bleef de nadruk op economische ontwikkeling. Eind jaren 1990 kreeg China Hongkong en Macao terug, en in 2001 trad China toe tot de Wereldhandelsorganisatie."]}],
+"nederland|1":[
+ {vraag:"Hoe veranderden de economische groei en de verzorgingsstaat de maatschappelijke verhoudingen in Nederland (1948-1978)?",periode:"1948–1978",par:[0,1,2,3,7],pts:[
+  "Na de Tweede Wereldoorlog werden de verzuilde verhoudingen van vóór de oorlog eerst hersteld, en begon Nederland aan een snelle wederopbouw met steun van de Marshallhulp.",
+  "Nederland liet de neutraliteitspolitiek los: in de Koude Oorlog koos Nederland voor het Westen, en Nederland deed mee aan Europese samenwerking.",
+  "Direct na de oorlog was er een babyboom, en de bevolking bleef in de eerste decennia na de oorlog groeien.",
+  "In de jaren 1950 en 1960 groeide de economie en nam de industrialisatie toe. Met geleide loonpolitiek stimuleerden de rooms-rode regeringen de export en de werkgelegenheid. Nederland profiteerde ook van het economisch herstel van Duitsland en de vondst van aardgas in Groningen.",
+  "Met het ideaal van een maakbare samenleving met meer economische gelijkheid bouwden politici en sociale partners aan een verzorgingsstaat. Na de invoering van de AOW in 1957 werd de sociale wetgeving verder uitgebreid.",
+  "Vanaf de jaren 1960 stegen de lonen sterk en ontstond een consumptiemaatschappij, met huishoudelijke apparaten en vakanties, ook naar het buitenland.",
+  "De groeiende welvaart ging samen met verstedelijking en meer mobiliteit.",
+  "De oliecrisis van 1973 maakte een einde aan de jarenlange economische groei. Rond 1980 zette een economische crisis de samenleving en de verzorgingsstaat onder druk."]},
+ {vraag:"Hoe veranderden de ontzuiling en de jongerencultuur de maatschappelijke verhoudingen in Nederland (1948-1978)?",periode:"1948–1978",par:[4],pts:[
+  "Na de jaren 1950 vond ontzuiling plaats van het sociale en het politieke leven.",
+  "Nieuwe politieke partijen en omroepen kwamen op, zoals D'66 en Veronica.",
+  "Jongeren kregen meer vrije tijd en geld, en een deel van de jongeren volgde langer onderwijs. Er ontstond een eigen jongerencultuur.",
+  "Mede onder invloed van popmuziek uit Engeland en de Verenigde Staten ontstonden vanaf het eind van de jaren 1950 jongerenbewegingen, zoals de nozems.",
+  "In de jaren 1960 verzetten groepen jongeren, zoals de provo's en de hippies, zich tegen de consumptiemaatschappij.",
+  "Jongeren bespotten het gezag van oudere generaties en eisten meer inspraak."]},
+ {vraag:"Hoe veranderde de positie van vrouwen in Nederland (1948-1978)?",periode:"1948–1978",par:[5],pts:[
+  "In 1956 kwam er een einde aan de wettelijke handelingsonbekwaamheid van getrouwde vrouwen: getrouwde vrouwen mochten voortaan zelf bijvoorbeeld contracten sluiten.",
+  "Feministen van de tweede feministische golf, zoals Man Vrouw Maatschappij en Dolle Mina, streden voor gelijke rechten en kansen voor vrouwen.",
+  "De introductie en acceptatie van de anticonceptiepil gaf vrouwen meer zeggenschap over zwangerschap en gezinsgrootte.",
+  "Nieuwe echtscheidingswetgeving maakte scheiden makkelijker.",
+  "Meisjes gingen vaker en langer naar school, waardoor de kansen van vrouwen groter werden."]},
+ {vraag:"Hoe veranderde migratie de samenstelling van de Nederlandse bevolking (1948-1978)?",periode:"1948–1978",par:[6],pts:[
+  "Begin jaren 1950 was Nederland een emigratieland: veel Nederlanders vertrokken naar landen als Australië, Nieuw-Zeeland en Canada.",
+  "Door de dekolonisatie van Indonesië kwamen groepen migranten naar Nederland, zoals Indische Nederlanders en Molukkers.",
+  "Rond de onafhankelijkheid van Suriname in 1975 kwamen veel Surinamers naar Nederland.",
+  "Vanaf het eind van de jaren 1950 haalden werkgevers gastarbeiders naar Nederland, eerst uit Zuid-Europa en later uit Turkije en Marokko.",
+  "Gastarbeiders kregen later het recht op gezinshereniging, waardoor veel gastarbeiders met het eigen gezin blijvend in Nederland gingen wonen."]}],
+"nederland|2":[
+ {vraag:"Hoe veranderden de rol van de overheid en de economie in Nederland tussen 1978 en 2008?",periode:"1978–2008",par:[0,1,2],pts:[
+  "Tijdens de economische crisis van de jaren 1980 kwam er kritiek op de verzorgingsstaat, die te bureaucratisch en te duur werd gevonden.",
+  "De regeringen-Lubbers voerden een liberaal beleid: de regeringen-Lubbers bezuinigden, beperkten de verzorgingsstaat en privatiseerden staatsbedrijven.",
+  "Het poldermodel, overleg tussen overheid, werkgevers en werknemers, zorgde voor politieke en economische rust.",
+  "Aan het einde van de jaren 1980 herstelde de economie. Als handelsland profiteerde Nederland van de Europese samenwerking en de globalisering.",
+  "Tot 2008 kende Nederland een grote economische bloei, maar de sociale verschillen namen toe.",
+  "In plaats van het sociaaldemocratische ideaal van de maakbare samenleving werd een liberaal vertrouwen in de zelfredzaamheid van burgers leidend, met een kleinere rol voor de overheid en een grotere rol voor de commercie."]},
+ {vraag:"Hoe werd Nederland tussen 1978 en 2008 een meer geïndividualiseerde samenleving?",periode:"1978–2008",par:[2,4,5],pts:[
+  "De kleinere rol van de overheid, de grotere rol van de commercie en de ontzuiling maakten verdergaande individualisering mogelijk.",
+  "Wetten en beleid ondersteunden de individualisering, zoals het gedoogbeleid voor softdrugs en de Algemene Wet Gelijke Behandeling.",
+  "Nederland liep internationaal voorop met onder andere het homohuwelijk en de euthanasiewetgeving. Nederland kreeg het beeld van een welvarende, vrije en zeer tolerante samenleving.",
+  "De jeugdcultuur raakte gefragmenteerd: jongeren met verschillende sociale en etnische achtergronden ontwikkelden eigen stijlen, zoals punk, rap en gabber.",
+  "Tijdens de economische crisis van de jaren 1980 hadden punkers weinig geloof in de toekomst. De kraakbeweging bekritiseerde de woningnood en verzette zich, soms met geweld, tegen de bestaande orde.",
+  "Internet, de mobiele telefoon en digitale sociale netwerken veranderden de communicatie. De leefstijl van jongeren en ouderen raakte meer geglobaliseerd."]},
+ {vraag:"Hoe veranderde de plaats van Nederland in Europa en de wereld tussen 1978 en 2008?",periode:"1978–2008",par:[1,3,6],pts:[
+  "Tot in de jaren 1980 zag Nederland zich als gidsland. Er waren grote demonstraties tegen de plaatsing van kruisraketten op Nederlands grondgebied.",
+  "Nederland was voorstander van verdere samenwerking in Europa. Het Verdrag van Maastricht (1992), afgesloten onder Nederlands voorzitterschap, legde de basis voor de Europese Unie en de invoering van de euro.",
+  "Door het Verdrag van Schengen werd vanaf het midden van de jaren 1980 vrij verkeer van personen binnen Europa mogelijk. Vrij verkeer bevorderde de internationale oriëntatie van Europese burgers.",
+  "Door het einde van de Koude Oorlog kreeg de NAVO een andere rol en werden de NAVO en de Europese Unie sterk uitgebreid. In een groter Europa werd de Nederlandse invloed kleiner.",
+  "Na de val van Srebrenica (1995) werd Nederland terughoudender in de internationale ambities."]},
+ {vraag:"Hoe veranderden migratie en polarisatie de maatschappelijke verhoudingen in Nederland tussen 1978 en 2008?",periode:"1978–2008",par:[6,7,8],pts:[
+  "Migratie nam verder toe. Bij conflicten en humanitaire crises in de wereld liep de instroom van asielzoekers soms sterk op.",
+  "Tot het einde van de jaren 1990 steunden kabinetten en vrijwel alle politieke partijen het idee van een multiculturele samenleving.",
+  "Rond 2000 nam de polarisatie toe: niet iedereen profiteerde van de economische groei, en mensen ervoeren een kloof tussen burgers en politiek.",
+  "Er kwam verzet tegen Europese samenwerking en tegen het multiculturalisme, en er ontstonden heftige debatten over migratie en de rol van de islam in een open samenleving.",
+  "De terreuraanslagen van 11 september 2001 en de moord op Pim Fortuyn in 2002 joegen angst aan en vergrootten de tegenstellingen.",
+  "Vanaf 2002 werd het multiculturalisme vervangen door beleid gericht op integratie of assimilatie van migranten.",
+  "De economische crisis van 2008 liet de tegenstellingen opnieuw zien, al bleef Nederland een van de welvarendste, gelukkigste en meest gelijkwaardige landen van de wereld."]}]
+};
+/* havo-versie van Duitsland: dezelfde vragen zonder de punten die alleen in de vwo-syllabus staan */
+const HC_UIT=(()=>{ const out={}, lv=(arr,vwo)=>arr.map(u=>({...u,pts:u.pts.filter(p=>vwo||!p.startsWith("V:")).map(p=>p.replace(/^V:/,""))}));
+  Object.entries(HC_UIT_RAW).forEach(([k,v])=>{ out[k]=lv(v,true); if(k.startsWith("duitsland|")) out["duitsland-h|"+k.split("|")[1]]=lv(v,false); });
+  return out; })();
 function hcUitItems(){ const H=S.hc, out=[];
   H.dv.filter(d=>S.dvSel.has(d.nr)).forEach(d=>{
     if(H.ob){ (d.doelen||[]).filter(g=>(g.pts||[]).length>=2&&/^Je kunt (uitleggen|beschrijven|noemen|vertellen|verklaren|vergelijken|aangeven)/.test(g.t)).forEach(g=>
@@ -4291,9 +4570,9 @@ function kaMenu(){ CTX="ka"; sylKA(); tvSelSet(S.sel);
       <button class="item" data-m="quiz" ${count?"":"disabled"}><span class="txt"><strong>${SHOW_QTEAMS?"Quiz Solo":"Quiz"}</strong><span class="sub">Allerlei soorten vragen door elkaar</span></span></button>
       ${SHOW_BORD?`<button class="item" data-m="bord" ${count?"":"disabled"}><span class="txt"><strong>Het Grote Bord</strong><span class="sub">Voor in de klas: teams kiezen een categorie en een waarde van 100 tot 500 en beantwoorden een meerkeuzevraag</span></span></button>`:""}
       ${SHOW_QTEAMS?`<button class="item" data-m="quizteams" ${count?"":"disabled"}><span class="txt"><strong>Quiz Teams</strong><span class="sub">Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale</span></span></button>`:""}
-      ${SHOW_BINGO?`<button class="item" data-m="bingo" ${count?"":"disabled"}><span class="txt"><strong>Bingo Solo</strong><span class="sub">Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Elke 10 seconden verschijnt een omschrijving</span></span></button>`:""}
+      ${SHOW_BINGO?`<button class="item" data-m="bingo" ${count?"":"disabled"}><span class="txt"><strong>Bingo Solo</strong><span class="sub">Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Om de zoveel seconden verschijnt een omschrijving; hoe snel stel je zelf in</span></span></button>`:""}
       
-      ${SHOW_BINGO?`<button class="item" data-m="bingoklas" ${count?"":"disabled"}><span class="txt"><strong>Bingo Klas</strong><span class="sub">Voor op het digibord: elke 10 seconden een nieuwe omschrijving, met kaarten in Word voor 2 tot 32 leerlingen</span></span></button>`:""}
+      ${SHOW_BINGO?`<button class="item" data-m="bingoklas" ${count?"":"disabled"}><span class="txt"><strong>Bingo Klas</strong><span class="sub">Voor op het digibord: om de zoveel seconden een nieuwe omschrijving (zelf in te stellen), met kaarten in Word voor 2 tot 32 leerlingen</span></span></button>`:""}
       <button class="item" data-m="vc" ${count?"":"disabled"}><span class="txt"><strong>Verandering en continuïteit</strong><span class="sub">Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen tijdvakken</span></span></button>
       <button class="item" data-m="klas" ${count?"":"disabled"}><span class="txt"><strong>Klas Quiz</strong><span class="sub">Voor op het digibord: vragen met vier gekleurde antwoorden (I, II, III, IV). Leerlingen steken een kaartje of hun vingers op</span></span></button>
       <button class="item" data-m="exam" ${kaExamList().length?"":"disabled"}><span class="txt"><strong>Examenvragen</strong><span class="sub">Echte vragen uit de centrale examens ${exNiv()} over de gekozen tijdvakken (${kaExamList().length} vragen)</span></span></button>
@@ -4469,7 +4748,7 @@ function hcModes(H){ return [...(lzPass(H).length&&false?[["uitleg","Lees en bea
          ["koppel","Koppel aan een kenmerkend aspect","Bij welk kenmerkend aspect past deze gebeurtenis of examenbron?"],
          ["gk","Gatenkaas","Sleep begrippen, personen en gebeurtenissen naar de juiste plek in een tekst"],
          ["quiz",SHOW_QTEAMS?"Quiz Solo":"Quiz","Allerlei soorten vragen door elkaar"],
-         ...(SHOW_BINGO?[["bingo","Bingo Solo","Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Elke 10 seconden verschijnt een omschrijving"],["bingoklas","Bingo Klas","Voor op het digibord: elke 10 seconden een nieuwe omschrijving, met kaarten in Word voor 2 tot 32 leerlingen"]]:[]),
+         ...(SHOW_BINGO?[["bingo","Bingo Solo","Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Om de zoveel seconden verschijnt een omschrijving; hoe snel stel je zelf in"],["bingoklas","Bingo Klas","Voor op het digibord: om de zoveel seconden een nieuwe omschrijving (zelf in te stellen), met kaarten in Word voor 2 tot 32 leerlingen"]]:[]),
          
          ...(SHOW_BORD?[["bord","Het Grote Bord","Voor in de klas: teams kiezen een categorie en een waarde van 100 tot 500 en beantwoorden een meerkeuzevraag"]]:[]),
          ...(SHOW_QTEAMS?[["quizteams","Quiz Teams","Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale"]]:[]),
@@ -14150,7 +14429,7 @@ KL.modesFor=(niv,tv,hc)=>{
   if(tv.length&&niv!=="tl") (KL.kaModes[niv]||[]).forEach(m=>set.set(m,1));
   hc.forEach(id=>{ try{ hcModes(HCDATA[id]).forEach(x=>{ set.set(x[0],1); lab[x[0]]=x[1]; }); }catch(e){} });
   return [...set.keys()].filter(m=>KL.modes[m]||lab[m]).map(m=>[m,KL.modes[m]||lab[m]]); };
-KL.desc={"five": "Zoek 5 sets van 5 kaartjes die bij elkaar horen.", "vbpuz": "Verdeel 12 begrippen in drie groepen van vier die bij elkaar horen.", "dertig": "Omschrijf in 30 seconden 5 woorden aan je teamgenoot en speel tegen andere teams.", "bingoklas": "Voor op het digibord: elke 10 seconden een nieuwe omschrijving, met bingokaarten in Word voor de hele klas.", "bingo": "Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Elke 10 seconden verschijnt een omschrijving.", "chrono": "Zet zes gebeurtenissen in de goede volgorde.", "exam": "Echte vragen uit de centrale examens over de gekozen stof.", "fabel": "Klopt de uitspraak? Kies goed of fout en lees de uitleg.", "flash": "Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist.", "galgje": "Raad het begrip, de persoon of de gebeurtenis letter voor letter.", "gk": "Sleep begrippen, personen, jaartallen en tijdvakken naar de juiste plek in een tekst.", "vb2ka": "Je ziet een historisch voorbeeld of een bron uit het examen en kiest het kenmerkend aspect dat erbij past.", "gewesten": "Kaartoefening over de Zeventien Nederlanden: kies of klik het genoemde gewest aan.", "klas": "Voor op het digibord: vragen met vier gekleurde antwoorden. Leerlingen steken een kaartje of hun vingers op.", "kruis": "Elke keer een nieuwe puzzel met personen, plaatsen en begrippen uit de gekozen stof.", "memory": "Zoek bij begrippen, personen en gebeurtenissen de juiste omschrijving.", "keten": "Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap ervoor.", "pictionary": "Teken het woord en laat de anderen raden. Speel met meer spelers of teams.", "proef": "Een echt examengevoel: vragen over je stof, met een timer. Je kijkt pas na het inleveren na.", "quiz": "Allerlei soorten vragen door elkaar.", "quizteams": "Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale.", "sudoku": "Zet begrippen in een schema en leg bij elke pijl uit welk verband er is.", "tl": "Sleep gebeurtenissen naar het juiste jaartal.", "tijdmachine": "Typ het jaartal van een gebeurtenis en klik de juiste plek op de kaart aan. Hoe dichterbij, hoe meer punten.", "vc": "Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen stof.", "verboden": "Omschrijf het woord zonder de verboden woorden te zeggen. Speel met meer spelers of teams.", "eend": "Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner.", "hitster": "Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!", "wie": "Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten.", "lees": "De syllabustekst per deelvraag, met de kenmerkende aspecten.", "koppelb": "Sleep de juiste omschrijving naar elk begrip.", "tijd": "Sleep gebeurtenissen in de goede volgorde.", "tijdlijn": "Sleep elke gebeurtenis naar het juiste jaartal.", "koppel": "Bij welk kenmerkend aspect past deze gebeurtenis of examenbron?", "ka2tv": "Je ziet een gebeurtenis en kiest in welk tijdvak die valt.", "denker": "Raad welke denker bij de beschrijving of uitspraak hoort.", "rechten": "Welk recht of welke vrijheid hoort bij de situatie?", "provincie": "Welke Nederlandse provincie is bedoeld? Kies of klik aan op de kaart.", "stroming": "Welke stroming past bij de beschrijving of het voorbeeld?", "imperium": "Oefening over het Romeinse Rijk.", "stadstaat": "Oefening over Griekse stadstaten.", "otoets": "Een oefentoets over de gekozen stof."};
+KL.desc={"five": "Zoek 5 sets van 5 kaartjes die bij elkaar horen.", "vbpuz": "Verdeel 12 begrippen in drie groepen van vier die bij elkaar horen.", "dertig": "Omschrijf in 30 seconden 5 woorden aan je teamgenoot en speel tegen andere teams.", "bingoklas": "Voor op het digibord: om de zoveel seconden een nieuwe omschrijving (zelf in te stellen), met bingokaarten in Word voor de hele klas.", "bingo": "Kruis begrippen, personen en gebeurtenissen aan op je eigen bingokaart. Om de zoveel seconden verschijnt een omschrijving; hoe snel stel je zelf in.", "chrono": "Zet zes gebeurtenissen in de goede volgorde.", "exam": "Echte vragen uit de centrale examens over de gekozen stof.", "fabel": "Klopt de uitspraak? Kies goed of fout en lees de uitleg.", "flash": "Begrippen, personen en gebeurtenissen: bedenk het antwoord, draai de kaart om en kijk of je het wist.", "galgje": "Raad het begrip, de persoon of de gebeurtenis letter voor letter.", "gk": "Sleep begrippen, personen, jaartallen en tijdvakken naar de juiste plek in een tekst.", "vb2ka": "Je ziet een historisch voorbeeld of een bron uit het examen en kiest het kenmerkend aspect dat erbij past.", "gewesten": "Kaartoefening over de Zeventien Nederlanden: kies of klik het genoemde gewest aan.", "klas": "Voor op het digibord: vragen met vier gekleurde antwoorden. Leerlingen steken een kaartje of hun vingers op.", "kruis": "Elke keer een nieuwe puzzel met personen, plaatsen en begrippen uit de gekozen stof.", "memory": "Zoek bij begrippen, personen en gebeurtenissen de juiste omschrijving.", "keten": "Zet de drie stappen in de goede volgorde: elke stap is een gevolg van de stap ervoor.", "pictionary": "Teken het woord en laat de anderen raden. Speel met meer spelers of teams.", "proef": "Een echt examengevoel: vragen over je stof, met een timer. Je kijkt pas na het inleveren na.", "quiz": "Allerlei soorten vragen door elkaar.", "quizteams": "Voor in de klas: teams spelen om de beurt op één scherm, als Best of 10, Sudden Death of Battle Royale.", "sudoku": "Zet begrippen in een schema en leg bij elke pijl uit welk verband er is.", "tl": "Sleep gebeurtenissen naar het juiste jaartal.", "tijdmachine": "Typ het jaartal van een gebeurtenis en klik de juiste plek op de kaart aan. Hoe dichterbij, hoe meer punten.", "vc": "Wat veranderde en wat bleef hetzelfde? Meerkeuzevragen over de gekozen stof.", "verboden": "Omschrijf het woord zonder de verboden woorden te zeggen. Speel met meer spelers of teams.", "eend": "Alle kaarten liggen open: klik de paren weg. Eén kaart heeft geen partner.", "hitster": "Leg steeds een nieuwe gebeurtenis op de goede plek in je tijdlijn. Haal er tien op rij!", "wie": "Raad de historische persoon. Vraag steeds een nieuwe hint; hoe minder hints, hoe meer punten.", "lees": "De syllabustekst per deelvraag, met de kenmerkende aspecten.", "koppelb": "Sleep de juiste omschrijving naar elk begrip.", "tijd": "Sleep gebeurtenissen in de goede volgorde.", "tijdlijn": "Sleep elke gebeurtenis naar het juiste jaartal.", "koppel": "Bij welk kenmerkend aspect past deze gebeurtenis of examenbron?", "ka2tv": "Je ziet een gebeurtenis en kiest in welk tijdvak die valt.", "denker": "Raad welke denker bij de beschrijving of uitspraak hoort.", "rechten": "Welk recht of welke vrijheid hoort bij de situatie?", "provincie": "Welke Nederlandse provincie is bedoeld? Kies of klik aan op de kaart.", "stroming": "Welke stroming past bij de beschrijving of het voorbeeld?", "imperium": "Oefening over het Romeinse Rijk.", "stadstaat": "Oefening over Griekse stadstaten.", "otoets": "Een oefentoets over de gekozen stof."};
 KL.recKey={flash:"flash",koppelb:"koppelb",galgje:"galgje",tijdlijn:"tijdlijn",tl:"katl",tijdmachine:"tm",eend:"eend",memory:"memory",wie:"wbi",hitster:"hitster",gk:"gk",kruis:"kruiswoord",koppel:"koppel"};
 KL.modes2={lees:"Bestudeer de stof",soort:"Soorten geschiedenis",piramide:"Sociale piramide"};
 KL.mnm=m=>KL.modes[m]||KL.modes2[m]||m;
