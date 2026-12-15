@@ -5737,7 +5737,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest(".hbtabs [data-h
 
 function bronHtml(x){
   const b=exData().bron[x.ex][x.n]; if(!b) return "";
-  const lbl=`<p class="kbronlbl">Bron uit het centraal examen vwo ${exLabel(x.ex)}</p>`;
+  const lbl=`<p class="kbronlbl">Bron uit het centraal examen ${exLabel(x.ex)}</p>`;
   return lbl+(b.img?`<img class="kbronimg" src="${b.img}" alt="Bron uit het examen ${exLabel(x.ex)}">`
     :bronTekst(x.ex+"|"+x.n,b.t,"kbrontxt"));
 }
@@ -9646,7 +9646,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261215161629"; let last=0, shown=false;
+  const BUILD="20261215180856"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
