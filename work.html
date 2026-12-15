@@ -3631,8 +3631,32 @@ function bgPool(scope){
     E=KA_TL.filter(e=>sel(e.tv)&&kaOk(e)).map(ev); }
   const seen=new Set(), yrs=new Set(), ok=x=>{ if(!x.cell) return false; const c=String(x.cell).toLowerCase().trim(); if(seen.has(c)) return false;
     if(x.k==="e"){ if(yrs.has(x.yr)) return false; yrs.add(x.yr); x.id="e:"+x.yr; } seen.add(c); return true; };
-  return {b:B.filter(ok),p:P.filter(ok),e:E.filter(ok)};
+  return bgNoDup({b:B.filter(ok),p:P.filter(ok),e:E.filter(ok)});
 }
+/* Geen dubbelen op een kaart: een gebeurtenis die over hetzelfde gaat als een begrip of persoon (bijvoorbeeld "De Wannseeconferentie" naast het begrip Wannseeconferentie) vermijden we.
+   Staat een begrip of de naam van een persoon in de tekst van een gebeurtenis, dan blijft er maar een van de twee over (gekozen door het toeval, de gebeurtenis in 2 van de 3 gevallen). */
+const bgTok=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+const bgKeyS=t=>{ const a=bgTok(t); while(a.length>1&&["de","het","een"].includes(a[0])) a.shift(); return a.join(" "); };
+function bgNoDup(L){
+  const hay=x=>" "+bgTok(x.cell).join(" ")+" ", has=(h,k)=>h.includes(" "+k+" "), items=[];
+  L.b.forEach(x=>{ const k=bgKeyS(x.cell); if(k.replace(/ /g,"").length>=6) items.push({x,ks:[k]}); });
+  L.p.forEach(x=>{ const t=bgTok(x.cell), f=t.join(" "), sn=t[t.length-1], ks=[]; if(f.length>=6) ks.push(f); if(sn&&sn.length>=5) ks.push(sn); if(ks.length) items.push({x,ks}); });
+  /* Bij elk paar beslist het toeval: in twee van de drie gevallen blijft de gebeurtenis (met jaartal), in een van de drie blijft het begrip of de persoon */
+  const gone=new Set(), lock=new Set(), evOut=new Set();
+  shuffle(L.e).forEach(e=>{ const h=hay(e), cf=items.filter(i=>!gone.has(i.x)&&i.ks.some(k=>has(h,k)));
+    if(!cf.length) return;
+    if(cf.some(i=>lock.has(i.x))){ evOut.add(e); return; }
+    if(Math.random()<2/3) cf.forEach(i=>gone.add(i.x)); else { evOut.add(e); cf.forEach(i=>lock.add(i.x)); } });
+  const out={b:L.b.filter(x=>!gone.has(x)),p:L.p.filter(x=>!gone.has(x)),e:L.e.filter(x=>!evOut.has(x))};
+  /* Wordt de stof hierdoor te krap voor een bingo (30 voor 5 bij 5, 25 solo, 21 voor 4 bij 4), dan zetten we een deel van de weggelaten items terug */
+  const A=bgTot(L), tgt=A>=30?30:A>=25?25:A>=21?21:0;
+  for(const x of shuffle([...L.b,...L.p,...L.e].filter(x=>out[x.k].indexOf(x)<0))){ if(bgTot(out)>=tgt) break; out[x.k].push(x); }
+  return out; }
+/* Heeft een kaart toch een gebeurtenis naast het begrip of de persoon waar die over gaat? */
+function bgDupCard(card){ const keys=[]; card.forEach(x=>{ if(x.k==="b"){ const k=bgKeyS(x.cell); if(k.replace(/ /g,"").length>=6) keys.push(k); }
+    if(x.k==="p"){ const t=bgTok(x.cell), f=t.join(" "), sn=t[t.length-1]; if(f.length>=6) keys.push(f); if(sn&&sn.length>=5) keys.push(sn); } });
+  return card.some(x=>x.k==="e"&&keys.some(k=>(" "+bgTok(x.cell).join(" ")+" ").includes(" "+k+" "))); }
+function bgTakeCard(L,n,pref){ let last=null; for(let i=0;i<400;i++){ const c=bgTake(L,n,pref,false); if(!c) return null; if(!bgDupCard(c)) return c; last=c; } return last; }
 const bgTier=x=>{ const n=String(x.cell).length; return n<=34?0:n<=60?1:2; };
 const bgOrd=(L,pref)=>{ const a=shuffle(L.slice()); return pref?a.sort((x,y)=>bgTier(x)-bgTier(y)):a; };
 function bgWant(n){ const ks=shuffle(["b","p","e"]), base=Math.floor(n/3), r=n-base*3, w={}; ks.forEach((k,i)=>{ w[k]=base+(i<r?1:0); }); return w; }
@@ -3762,7 +3786,7 @@ function bgKlasPlay(scope,back,ser){
   paint(); list(); window.scrollTo(0,0);
 }
 function bgPlay(scope,back){
-  const pool=bgPool(scope), card=bgTake(pool,BGS*BGS,true,false); if(!card) return bgMenu(scope,back);
+  const pool=bgPool(scope), card=bgTakeCard(pool,BGS*BGS,true); if(!card) return bgMenu(scope,back);
   const grid=shuffle(card.slice()), G=BGS, GG=G*G, ids=new Set(grid.map(x=>x.id)), rest={b:[],p:[],e:[]};
   ["b","p","e"].forEach(k=>{ rest[k]=pool[k].filter(x=>!ids.has(x.id)); });
   const seq=shuffle([...grid,...(bgTake(rest,Math.round(GG*.6),true,true)||[])]);
@@ -3827,7 +3851,7 @@ async function bgWord(scope,n,ser){
   try{ await bgSaveCode(ser); }catch(e){}
   const {byK,order,num,N,titel}=ser;
   const cards=[], seen=new Set();
-  for(let g=0;cards.length<n&&g<n*80;g++){ const c=bgTake(byK,BGS*BGS,false,false); if(!c) break; const arr=shuffle(c.slice()), key=arr.map(x=>x.id).join("|"); if(seen.has(key)) continue; seen.add(key); cards.push(arr); }
+  for(let g=0;cards.length<n&&g<n*80;g++){ const c=bgTakeCard(byK,BGS*BGS,false); if(!c) break; const arr=shuffle(c.slice()), key=arr.map(x=>x.id).join("|"); if(seen.has(key)) continue; seen.add(key); cards.push(arr); }
   if(cards.length<n) throw new Error("kaarten");
   const G=BGS, ix=[...Array(G).keys()], cw=Math.floor(9300/G), ws=Array(G).fill(cw), cs=Array(G).fill(700);
   const hdr=(t,w)=>wCell(wP(wRun(t,{b:1}),{after:0}),w,{box:1,fill:"E8F0FA",pad:1}), cel=(t,w,o)=>wCell(wP(wRun(t,o||{}),{after:0}),w,{box:1,pad:1,top:1});
