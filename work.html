@@ -3508,11 +3508,42 @@ function hcPoints(d,H){ const terms=(H.begrippen||[]).filter(b=>b.dv===d.nr).map
   (d.tekst||[]).forEach((par,pi)=>{ const ss=String(par).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý‘'"(])/); ss.forEach((x,si)=>{ const len=x.length; if(len<45||len>280) return; const nx=typNorm(x);
     const sc=terms.filter(t=>nx.includes(t)).length+(si===0?1.2:0); cand.push({x,sc,k:cand.length}); }); });
   return cand.sort((a,b)=>b.sc-a.sc||a.k-b.k).slice(0,5).sort((a,b)=>a.k-b.k).map(c=>c.x); }
+/* Uitleggen bij historische contexten: zelf geschreven nakijkpunten per deel van een deelvraag (gebaseerd op de syllabus, aangevuld). Per ronde komt van één deelvraag maar één deel. par = alinea's uit de syllabustekst die erbij horen. */
+const HC_UIT_DU1=[
+ {vraag:"Wat leidde tot de opkomst van het nationaalsocialisme in Duitsland (1918-1933)?",periode:"1918–1933",par:[0,1],pts:[
+  "De parlementaire democratie van de Republiek van Weimar was vanaf het begin wankel, omdat de conservatieve elite en extremistische groepen van links en rechts de democratie tegenwerkten.",
+  "Veel Duitsers hadden weinig vertrouwen in de leiders van de Republiek van Weimar. Door de dolkstootlegende gaven veel Duitsers de democratische politici de schuld van de nederlaag in de Eerste Wereldoorlog.",
+  "Veel Duitsers voelden het opgelegde Verdrag van Versailles (1919) als een vernedering: Duitsland verloor gebied, moest hoge herstelbetalingen doen en kreeg de schuld van de oorlog.",
+  "De Duitse economie leed onder de hoge herstelbetalingen en het verlies van grondstofrijke gebieden. In 1923 werd het Duitse geld door hyperinflatie bijna waardeloos.",
+  "Na een korte opleving dankzij het Dawesplan trok de beurskrach van 1929 Duitsland in een diepe economische crisis met massale werkloosheid. Door de crisis werd de Republiek van Weimar opnieuw politiek instabiel.",
+  "De NSDAP van Adolf Hitler groeide door grootscheepse propaganda en paramilitair vertoon van de SA uit tot een massaorganisatie.",
+  "Hitler beloofde de Duitsers wat de Republiek van Weimar niet leek te kunnen bieden: welvaart, nationale eenheid en het ongedaan maken van het Verdrag van Versailles.",
+  "Nadat de NSDAP de grootste partij was geworden, werd Hitler in 1933 door president Hindenburg benoemd tot rijkskanselier. Conservatieve politici dachten Hitler te kunnen gebruiken en in toom te houden.",
+  "Na de Rijksdagbrand nam het parlement de machtigingswet aan. Met de machtigingswet zette het parlement zichzelf buitenspel en kwam er een einde aan de Republiek van Weimar."]},
+ {vraag:"Wat waren de kenmerken van het totalitaire regime van de nazi's in Duitsland (1933-1939)?",periode:"1933–1939",par:[2],pts:[
+  "Direct na de machtsovername in 1933 begonnen de nazi's met de opbouw van een totalitair regime: het nazi-regime wilde alle onderdelen van de samenleving en van het leven van de Duitsers beheersen.",
+  "Duitsland werd een eenpartijstaat: de NSDAP was de enige toegestane partij en Hitler had als Führer alle macht (het leidersbeginsel).",
+  "Het nazi-regime gebruikte terreur door de SA, de SS en de geheime politie (Gestapo). Politieke tegenstanders, zoals communisten en sociaaldemocraten, behoorden tot de eerste slachtoffers en werden opgesloten in concentratiekampen.",
+  "Met propaganda onder leiding van Joseph Goebbels en met controle over kranten, radio, onderwijs en jeugdorganisaties zoals de Hitlerjugend nazificeerden de nazi's de samenleving (gelijkschakeling).",
+  "Volgens de nazi-ideologie hoorden alleen ‘echte’ Duitsers bij de Volksgemeinschaft. Groepen die volgens de nazi's niet bij de Volksgemeinschaft hoorden, vooral joden, werden steeds verder uitgesloten en vervolgd, bijvoorbeeld met de Neurenberger wetten (1935) en de Kristallnacht (1938).",
+  "Grote delen van de Duitse bevolking steunden het nazi-regime lang, omdat het nazi-regime snel economisch herstel leek te realiseren: de werkloosheid daalde onder meer door grote bouwprojecten en herbewapening."]},
+ {vraag:"Welke gevolgen had het nationaalsocialisme voor Europa (1933-1945)?",periode:"1933–1945",par:[3],pts:[
+  "Hitler eiste dat Duitstalige gebieden bij Duitsland werden gevoegd, zoals Oostenrijk (de Anschluss in 1938) en het Sudetenland in Tsjecho-Slowakije.",
+  "Met de appeasementpolitiek probeerde Groot-Brittannië een oorlog te voorkomen: op de Conferentie van München (1938) kreeg Duitsland toestemming om het Sudetenland in te lijven.",
+  "Na de Duitse inval in Polen in 1939 verklaarden Groot-Brittannië en Frankrijk Duitsland de oorlog: het begin van de Tweede Wereldoorlog in Europa.",
+  "Duitsland veroverde snel grote delen van Europa, waaronder Nederland in mei 1940.",
+  "In de bezette gebieden zette de Duitse bezetter de rechtsstaat buiten werking en voerde de Duitse bezetter arbeidsdienst (gedwongen arbeid) in.",
+  "Overal in bezet Europa werden vooral joden systematisch uitgesloten van het openbare leven en uiteindelijk naar vernietigingskampen getransporteerd en vermoord: de Holocaust, met ongeveer zes miljoen joodse slachtoffers.",
+  "In 1945 versloegen de geallieerden nazi-Duitsland. Grote delen van Europa lagen in puin."]}
+];
+const HC_UIT={"duitsland|1":HC_UIT_DU1,"duitsland-h|1":HC_UIT_DU1};
 function hcUitItems(){ const H=S.hc, out=[];
   H.dv.filter(d=>S.dvSel.has(d.nr)).forEach(d=>{
     if(H.ob){ (d.doelen||[]).filter(g=>(g.pts||[]).length>=2&&/^Je kunt (uitleggen|beschrijven|noemen|vertellen|verklaren|vergelijken|aangeven)/.test(g.t)).forEach(g=>
       out.push({kind:"Uitleggen",explain:1,cp:"ob",ask:"Kun je dit? Schrijf je antwoord in je eigen woorden op.",txt:g.t,sub:`${d.vraag} (${d.periode})`,vb:g.pts,show:g.t,c:d.c,uitleg:""})); }
-    else { const pts=hcPoints(d,H); if(pts.length>=3) out.push({kind:"Uitleggen",explain:1,cp:"hc",ask:"Beantwoord deze deelvraag in je eigen woorden.",txt:d.vraag,sub:`${H.titel}, ${d.periode}`,vb:pts,full:d.tekst,show:d.vraag,c:d.c,uitleg:""}); } });
+    else { const U=HC_UIT[(d.src||H.id)+"|"+(d.srcNr||d.nr)];
+      if(U){ U.forEach((u,ui)=>out.push({kind:"Uitleggen",explain:1,cp:"hc",grp:(d.src||H.id)+"|"+(d.srcNr||d.nr),ask:"Beantwoord deze vraag in je eigen woorden.",txt:u.vraag,sub:`${d.srcT||H.titel}, ${u.periode}`,vb:u.pts,full:u.par.map(i=>d.tekst[i]).filter(Boolean),show:u.vraag,c:d.c,uitleg:""})); return; }
+      const pts=hcPoints(d,H); if(pts.length>=3) out.push({kind:"Uitleggen",explain:1,cp:"hc",ask:"Beantwoord deze deelvraag in je eigen woorden.",txt:d.vraag,sub:`${H.titel}, ${d.periode}`,vb:pts,full:d.tekst,show:d.vraag,c:d.c,uitleg:""}); } });
   return out; }
 /* geschat jaartal per voorbeeld (alleen voor de volgorde bij het nakijken; docent graag controleren) */
 const KA_VBY={"1":[-30000,-30000,-17000,-30000],"2":[-9000,-8000,-9000,-7000],"3":[-3500,-3300,-3000,-3300,-1750],"4":[-508,-420,-508,-440],"5":[-450,-447,126,-100],"6":[-58,50,-146,100],"7":[476,100,47,300,450],"8":[391,50,64,313],"9":[500,700,785,800],"10":[610,732,650,650],"11":[800,800,500,900],"12":[740,1000,500,1000],"13":[1000,1150,1000,1200],"14":[1200,1250,1200,1300],"15":[1075,1122,1077,1075],"16":[1095,1099,1208,1100],"17":[1066,1300,1450,1300],"18":[1492,1498,1510,1520],"19":[1500,1543,1543,1600],"20":[1516,1400,1340,1450],"21":[1517,1536,1450,1545],"22":[1581,1572,1550,1600],"23":[1680,1625,1685,1665],"24":[1600,1642,1620,1650],"25":[1602,1650,1610,1620],"26":[1655,1676,1610,1670],"27":[1748,1776,1763,1748],"28":[1740,1767,1750,1760],"29":[1700,1807,1720,1790],"30":[1789,1795,1776,1791],"31":[1750,1800,1769,1800],"32":[1874,1833,1850,1860],"33":[1885,1890,1870,1880],"34":[1871,1875,1879,1900],"35":[1848,1917,1850,1880],"36":[1879,1894,1870,1830],"37":[1933,1930,1935,1920],"38":[1928,1925,1934,1930],"39":[1930,1933,1929,1935],"40":[1915,1939,1916,1930],"41":[1935,1942,1933,1943],"42":[1940,1942,1940,1941],"43":[1945,1916,1943,1918],"44":[1945,1920,1930,1929],"45":[1962,1949,1950,1950],"46":[1949,1957,1945,1960],"47":[1951,1985,1950,1947],"48":[1960,1965,1960,1970],"49":[1970,1975,1972,1962]};
@@ -3527,7 +3558,7 @@ function kaParts(k){ const P=KA_PARTS[k.n]; if(!P||!k.vb) return null; const Y=K
   k.vb.forEach((v,i)=>{ if(!used.has(i)&&!kaDrop(k.n,i)) out[out.length-1].vb.push(v); });
   (KA_VBADD[k.n]||[]).forEach(([pi,t])=>{ if(out[pi]) out[pi].vb.push(t); }); return out; }
 function kaItems(n,scope,nU,loose){ scope=scope||"ka";
-  const cx=bdCtx(scope), out=[], nEx0=scope==="hc"?Math.min(3,hcUitItems().length):(cx.K.filter(k=>(k.vb||[]).length>=2).length>=3?3:0), nEx=nU===undefined?nEx0:Math.min(nU,nEx0);
+  const cx=bdCtx(scope), out=[], nEx0=scope==="hc"?Math.min(3,new Set(hcUitItems().map((q,i)=>q.grp||i)).size):(cx.K.filter(k=>(k.vb||[]).length>=2).length>=3?3:0), nEx=nU===undefined?nEx0:Math.min(nU,nEx0);
   const mkI=()=>{ const g=bdRnd(cx.gk); if(!g) return null; const t=g.t, P=parseGk(t.tekst); if(P.gaps.length<2) return null;
     let txt=""; P.parts.forEach(x=>{ txt+=typeof x==="string"?x:`\u0001${x.g}\u0002`; });
     const sents=txt.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý\u0001‘'"(…])/); const si=shuffle(sents.map((_,i)=>i)).find(i=>/\u0001/.test(sents[i])); if(si===undefined) return null;
@@ -3537,7 +3568,7 @@ function kaItems(n,scope,nU,loose){ scope=scope||"ka";
     const num=/^-?\d{1,4}$/.test(gap.a.trim());
     if(!num&&typNorm(shown).includes(typNorm(gap.a))) return null;
     return {kind:"Invullen",ask:"Welk woord of jaartal hoort op de plek van de puntjes?",txt:shown,ok:v=>num?typYearOk(v,parseInt(gap.a,10)):(typStemOk(v,answ)?1:typTextOk(v,answ)),show:gap.a,num:num?1:0,hint:gap.h,c:g.c,uitleg:`Zo hoort de tekst: ${esc(win.replace(/\u0001(\d+)\u0002/g,(m,d)=>P.gaps[+d].a))}`}; };
-  const UL=scope==='hc'?shuffle(hcUitItems()):null; let ui=0;
+  const UL=scope==='hc'?(()=>{ const g=new Set(); return shuffle(hcUitItems()).filter(q=>!q.grp||(g.has(q.grp)?false:(g.add(q.grp),true))); })():null; let ui=0;
   const mkU=()=>{ if(UL) return UL[ui++]||null; const k=bdRnd(cx.K.filter(k=>(k.vb||[]).length>=2)); if(!k) return null; const parts=kaParts(k); return {kind:"Uitleggen",explain:1,cp:"ka",ask:parts?"Leg uit wat dit kenmerkend aspect inhoudt. Licht elk onderdeel toe en noem zelf voorbeelden.":"Leg uit wat dit kenmerkend aspect inhoudt. Noem zelf voorbeelden.",txt:`${k.n}. ${k.t}`,sub:`Tijdvak ${k.tv}: ${tvOf(k.tv).naam}`,vb:parts?parts.flatMap(x=>x.vb):kaVbOrder(k),parts,show:k.t,c:k.tv,uitleg:""}; };
   const mkU_old=()=>{ const k=null; if(!k) return null;
     return {kind:"Uitleggen",explain:1,ask:"Leg uit wat dit kenmerkend aspect inhoudt. Noem zelf voorbeelden.",txt:`${k.n}. ${k.t}`,sub:`Tijdvak ${k.tv}: ${tvOf(k.tv).naam}`,vb:k.vb,show:k.t,c:k.tv,uitleg:""}; };
@@ -3561,9 +3592,9 @@ function kaExplain(box,q,done){
       box.querySelector("#uok").onclick=()=>{ const P=q.parts.length, p=box.querySelectorAll("input.pc:checked").length, V=box.querySelectorAll("input.vc").length, v=box.querySelectorAll("input.vc:checked").length; const gain=p===P?2:(p>=1||v>=1)?1:0;
         box.querySelector("#uok").disabled=true; box.querySelectorAll("input").forEach(x=>x.disabled=true); done(gain,`${p} van de ${P} onderdelen uitgelegd en ${v} van de ${V} voorbeelden genoemd.`); };
       return; }
-    box.querySelector("#ures").innerHTML=`<div class="feedback"><p><strong>Kijk je uitleg na.</strong> ${q.cp==="ka"?"Dit zijn voorbeelden bij dit kenmerkend aspect.":q.cp==="ob"?"Dit zijn de punten uit het leerdoel.":"Dit zijn kernpunten uit de tekst van het syllabus."} Vink aan wat jij ook (ongeveer) hebt genoemd.</p>
+    box.querySelector("#ures").innerHTML=`<div class="feedback"><p><strong>Kijk je uitleg na.</strong> ${q.cp==="ka"?"Dit zijn voorbeelden bij dit kenmerkend aspect.":q.cp==="ob"?"Dit zijn de punten uit het leerdoel.":"Dit zijn de kernpunten voor een goed antwoord."} Vink aan wat jij ook (ongeveer) hebt genoemd.</p>
       <ul style="list-style:none;padding:0;margin:.6rem 0">${q.vb.map((v,i)=>`<li style="margin:.5rem 0"><label style="display:flex;gap:.6rem;align-items:flex-start"><input type="checkbox" data-i="${i}" style="margin-top:.35rem;width:1.2rem;height:1.2rem"><span>${esc(v)}${found[i].length?`<br><small style="color:var(--muted)">Jouw tekst noemt ook: ${found[i].map(esc).join(", ")}</small>`:""}</span></label></li>`).join("")}</ul>
-      <div class="row"><button class="btn" id="uok">Klaar</button></div>${q.full?`<details style="margin-top:.8rem"><summary>Lees de hele tekst uit het syllabus</summary>${q.full.map(x=>`<p>${esc(x)}</p>`).join("")}</details>`:""}</div>`;
+      <div class="row"><button class="btn" id="uok">Klaar</button></div>${q.full?`<details style="margin-top:.8rem"><summary>Lees de tekst uit de syllabus</summary>${q.full.map(x=>`<p>${esc(x)}</p>`).join("")}</details>`:""}</div>`;
     box.querySelector("#uok").onclick=()=>{ const n=box.querySelectorAll("input:checked").length, tot=q.vb.length; const gain=n>=Math.ceil(tot/2)?2:n>=1?1:0;
       box.querySelector("#uok").disabled=true; box.querySelectorAll("input").forEach(x=>x.disabled=true); done(gain,`${n} van de ${tot} punten genoemd.`); }; }; }
 function typPlay(scope,back,kind){
