@@ -527,7 +527,7 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 @media(max-width:560px){.tll ul.cols{columns:1}.tll .flow{flex-direction:column;align-items:stretch}.tll .flow .ar{text-align:center;transform:rotate(90deg)}}
 
 body.kqon{overflow:hidden}
-.pnsec{margin-top:.9rem}.pnsec:first-of-type{margin-top:1.4rem}
+html,body{overflow-anchor:none}.pnsec{margin-top:.9rem}.pnsec:first-of-type{margin-top:1.4rem}
 .pnl{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
 .pnl>summary{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .7rem;padding:.9rem 1rem;cursor:pointer;list-style:none;font-weight:800;font-size:1.12rem}
 .pnl>summary::-webkit-details-marker{display:none}
@@ -2768,7 +2768,17 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
   <div class="homeband">${band(false)}
   <div class="band-years" aria-hidden="true"><span>–3000</span><span>500</span><span>1000</span><span>1500</span><span>1600</span><span>1700</span><span>1800</span><span>1900</span><span>1950</span><span>nu</span></div></div>`;
   const lh=app.querySelector("#logohome"); if(lh) lh.onclick=()=>{ home(); window.scrollTo({top:0,behavior:"instant"}); };
-  app.querySelectorAll("[data-niv]").forEach(b=>b.onclick=()=>{S.niveau=b.dataset.niv; try{localStorage.setItem("niveau",S.niveau)}catch(e){} home();});
+  app.querySelectorAll("[data-niv]").forEach(b=>b.onclick=()=>{ const y=window.scrollY; const oldSec=app.querySelector(".klchiprow"), oldH1=app.querySelector("h1.logo");
+    app.style.minHeight=app.offsetHeight+"px"; S.niveau=b.dataset.niv; try{localStorage.setItem("niveau",S.niveau)}catch(e){}
+    home();
+    /* de rij met Voorlezen/Inloggen/thema wordt even later opnieuw opgebouwd: zet alles meteen goed, zodat niets verspringt */
+    try{ const row=app.querySelector(".klchiprow"), w=app.querySelector(".klchipw");
+      if(row&&w&&oldSec){ const ow=oldSec.querySelector(".klchipw"), vl=ow&&ow.querySelector(".vlwrap"), tb=document.getElementById("themebtn");
+        if(oldSec.classList.contains("vlrowfix")) row.classList.add("vlrowfix");
+        if(ow&&ow.classList.contains("vlchipw")) w.classList.add("vlchipw");
+        if(vl&&!app.querySelector(".vlwrap")) w.insertBefore(vl,w.firstChild);
+        if(tb&&tb.parentNode!==w){ w.appendChild(tb); tb.classList.add("inrow"); } } }catch(e){}
+    window.scrollTo({top:y,behavior:"instant"}); requestAnimationFrame(()=>{ window.scrollTo({top:y,behavior:"instant"}); app.style.minHeight=""; }); });
   const g=app.querySelector("[data-go=ka]"); if(g) g.onclick=kaMenu;
   const va=app.querySelector("[data-go=vaard]"); if(va) va.onclick=vaardMenu;
   const ev=app.querySelector("[data-go=exv]"); if(ev) ev.onclick=exMenu;
@@ -9698,7 +9708,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261216134957"; let last=0, shown=false;
+  const BUILD="20261216141112"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
