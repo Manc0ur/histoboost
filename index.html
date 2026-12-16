@@ -1317,7 +1317,7 @@ BRITS.gk = [
   tekst:"In [[1857|Wanneer kwamen de sepoys in opstand?|1765;1885]] kwamen Indiase soldaten, de [[sepoys|Indiase soldaten in het Britse leger.|bania’s;nawabs]], in opstand. Nieuwe geweerpatronen zouden met rundvet en [[varkensvet|Wat beledigde de moslims?|olijfolie;rundervet]] zijn ingesmeerd. De Britten sloegen de opstand hard neer. India werd een [[kroonkolonie|Een kolonie onder direct gezag van de regering.|vestigingskolonie;protectoraat]] en koningin [[Victoria|Wie werd keizerin van India?|Elizabeth;Mary]] werd keizerin van India. India werd een afzetgebied voor Britse industrieproducten, wat concurreerde met de Indiase [[huisnijverheid|Productie aan huis.|scheepvaart;landbouw]]. Door de opening van het [[Suezkanaal|Het kanaal uit 1869.|Panamakanaal;Kielkanaal]] werd de reis naar India korter. De Britten voerden de Engelse [[taal|Wat voerden ze in, naast het recht en het onderwijs?|godsdienst;kleding]] in. In [[1885|Wanneer werd het Indian National Congress opgericht?|1857;1876]] richtten hoogopgeleide Indiërs het [[Indian National Congress|De organisatie die gelijke kansen wilde.|East India Company;Muslim League]] op."},
  {dv:3,titel:"De werkplaats van de wereld",
   uit:"Deze tekst laat zien hoe koloniën bijdroegen aan de industriële revolutie (kenmerkend aspect 31) in Groot-Brittannië.",
-  tekst:"In de tweede helft van de [[18e eeuw|Wanneer begon de industriële revolutie?|16e eeuw;20e eeuw]] ontstond in Groot-Brittannië de industriële revolutie. Uitvindingen als de [[Spinning Jenny|Een spinmachine.|Mayflower;Water Frame]] en de [[stoommachine|De machine die James Watt verbeterde.|drukpers;telegraaf]] maakten dat mogelijk. Ondernemers investeerden winsten uit de [[koloniën|Waar kwam het geld vandaan?|kerken;kloosters]] in industrie en transport. De belangrijkste grondstof was [[katoen|De grondstof voor de textielindustrie.|wol;zijde]], uit het Caribisch gebied, de Verenigde Staten en India. [[Manchester|De stad met de bijnaam Cottonopolis.|Londen;Liverpool]] kreeg de bijnaam Cottonopolis. Het handelskapitalisme veranderde in [[industrieel kapitalisme|Investeren in fabrieken.|mercantilisme;handelskapitalisme]]. Ondernemers wilden vrijhandel en een [[kleine|Wat voor rol voor de overheid?|grote;sturende]] rol voor de overheid. [[Londen|Het financiële hart van de wereld.|Manchester;Parijs]] werd het financiële hart van de wereld. De wereldtentoonstelling van [[1851|Wanneer?|1832;1885]] liet zien dat Groot-Brittannië de werkplaats van de wereld was."},
+  tekst:"In de tweede helft van de [[18e eeuw|Wanneer begon de industriële revolutie?|16e eeuw;20e eeuw]] ontstond in Groot-Brittannië de industriële revolutie. Uitvindingen als de [[Spinning Jenny|Een spinmachine.|Mayflower;Water Frame]] en de [[stoommachine|De machine die James Watt verbeterde.|drukpers;telegraaf]] maakten dat mogelijk. Ondernemers investeerden winsten uit de [[koloniën|Waar kwam het geld vandaan?|kerken;kloosters]] in industrie en transport. De belangrijkste grondstof was [[katoen|De grondstof voor de textielindustrie.|wol;zijde]], uit het Caribisch gebied, de Verenigde Staten en India. [[Manchester|De stad met de bijnaam Cottonopolis.|Londen;Liverpool]] kreeg de bijnaam Cottonopolis. Het handelskapitalisme veranderde in [[industrieel kapitalisme|Investeren in fabrieken.|mercantilisme;handelskapitalisme]]. Ondernemers wilden vrijhandel en een [[kleine|Wat voor rol voor de overheid?|grote;sturende]] rol voor de overheid. [[Londen|Het financiële hart van de wereld in de 19e eeuw.|Manchester;Parijs]] werd het financiële hart van de wereld. De wereldtentoonstelling van [[1851|Wanneer?|1832;1885]] liet zien dat Groot-Brittannië de werkplaats van de wereld was."},
  {dv:3,titel:"Sociale kwestie en democratisering",
   uit:"Deze tekst gaat over de sociale kwestie (kenmerkend aspect 32), democratisering (35) en modern imperialisme (33).",
   tekst:"Door de industrialisatie ontstond een nieuwe [[arbeidersklasse|Fabrieksarbeiders.|adel;middenklasse]]. Arbeiders werkten lange dagen voor weinig loon, soms al vanaf [[zes|Vanaf welke leeftijd werkten kinderen soms?|vijftien;twaalf]] jaar. Vanaf 1833 probeerde de overheid met de [[Factory Acts|Fabriekswetten.|Reform Bill;Poor Laws]] excessen te voorkomen. Arbeiders organiseerden zich in [[vakbonden|Organisaties van arbeiders.|gilden;coöperaties]]. De fabrikant [[Robert Owen|Fabrikant die werktijden verkortte en lonen verhoogde.|James Watt;Richard Arkwright]] verkortte de werktijden en regelde scholing voor kinderen. Met de [[Reform Bill|De wet van 1832.|Factory Acts;Corn Laws]] van 1832 kregen industriesteden meer invloed en kwam er [[censuskiesrecht|Kiesrecht voor wie genoeg belasting betaalde.|algemeen kiesrecht;vrouwenkiesrecht]]. De [[chartisten|Britse arbeiders die algemeen kiesrecht eisten.|abolitionisten;luddieten]] eisten algemeen kiesrecht. Na 1870 kreeg Groot-Brittannië concurrentie van de Verenigde Staten en [[Duitsland|Welk Europees land industrialiseerde snel?|Spanje;Rusland]]. Rond 1900 heerste het over een [[kwart|Welk deel van de wereldbevolking?|tiende;derde]] van de wereldbevolking."},
@@ -9363,9 +9363,9 @@ function kwRecent(){ const m=new Map(); try{ (JSON.parse(localStorage.getItem("k
 function kwRemember(placed){ try{ const a=(JSON.parse(localStorage.getItem("kwr")||"[]")||[]); a.push(placed.map(p=>p.k)); localStorage.setItem("kwr",JSON.stringify(a.slice(-3))); }catch(e){} }
 function kwBuild(words,target,o){
   o=o||{}; const MR=o.maxR||11, MC=o.maxC||15, PN=o.pool||45;
-  let best=null; const R=kwRecent();
-  for(let attempt=0;attempt<60;attempt++){
-    const pool=shuffle(words).map(w=>[w,Math.random()+1.2*(R.get(w.k)||0)-(SYL&&w.a&&verplicht(w.a)?.9:0)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).map(w=>[w,w.k.length>9&&Math.random()<.35?1:0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).slice(0,PN); const fi=pool.findIndex(w=>w.k.length>=7&&w.k.length<=10); if(fi>0) pool.unshift(...pool.splice(fi,1)); const evs=pool.filter(w=>w.tag==="Gebeurtenis"&&!R.get(w.k)).slice(0,2); evs.forEach(e=>{ pool.splice(pool.indexOf(e),1); pool.splice(1,0,e); });
+  let best=null; const R=kwRecent(), T0=performance.now(), BUD=o.budget||(o.maxR?800:500), MAXA=o.attempts||60;
+  for(let attempt=0;attempt<MAXA;attempt++){ if(attempt>=6&&best&&performance.now()-T0>BUD) break;
+    const pool=shuffle(words).map(w=>[w,Math.random()+1.2*(R.get(w.k)||0)-(SYL&&w.a&&verplicht(w.a)?.9:0)-(w.pri?2:0)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).map(w=>[w,w.k.length>9&&Math.random()<.35?1:0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).slice(0,PN); const fi=pool.findIndex(w=>w.k.length>=7&&w.k.length<=10); if(fi>0) pool.unshift(...pool.splice(fi,1)); const evs=pool.filter(w=>w.tag==="Gebeurtenis"&&!R.get(w.k)).slice(0,2); evs.forEach(e=>{ pool.splice(pool.indexOf(e),1); pool.splice(1,0,e); });
     const G=new Map(), D=new Map(), placed=[]; const at=(r,c)=>G.get(r+","+c);
     let minR=0,maxR=0,minC=0,maxC=0;
     const fits=(w,r,c,dir)=>{ const dr=dir?1:0, dc=dir?0:1, L=w.k.length; let cross=0;
@@ -9397,8 +9397,31 @@ function kwBuild(words,target,o){
 }
 let KW_SIZE="klein"; try{ KW_SIZE=localStorage.getItem("kwsize")==="groot"?"groot":"klein"; }catch(e){}
 function kruiswoord({scope,back,again}){
-  const words=kwWords(scope);
-  if(words.length<6){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Kruiswoordpuzzel</h2><p class="note">Er zijn te weinig woorden voor een puzzel. Kies meer ${kiesWat()}.</p>`; app.querySelector("#back").onclick=back; return; }
+  const ALL=kwWords(scope), ALLS=[...ALL].sort((p,q)=>p.a.localeCompare(q.a,"nl",{sensitivity:"base"}));
+  const sk=scope+"|"+(S.stofKey||"")+"|"+((S.hc&&S.hc.id)||"");
+  const KS=(S.kwSel&&S.kwSel.key===sk)?S.kwSel:(S.kwSel={key:sk,off:new Set(),own:"",open:false});
+  const ownW=()=>{ const seen=new Set(ALL.filter(w=>!KS.off.has(w.k)).map(w=>w.k)), out=[];
+    String(KS.own||"").split(/\n/).forEach(l=>{ const i=l.indexOf("="); if(i<1) return; const a=l.slice(0,i).trim(), q=l.slice(i+1).trim(), k=kwNorm(a); if(!a||!q||k.length<3||k.length>16||/\d/.test(a)||seen.has(k)) return; seen.add(k); out.push({a,q,tag:"Eigen",k,lens:kwLens(a),pri:1}); }); return out; };
+  const OWN=ownW(), words=ALL.filter(w=>!KS.off.has(w.k)).concat(OWN);
+  const selHtml=force=>`<details class="kwselbox" id="kwsel" ${KS.open||force?"open":""} style="margin:.4rem 0 .8rem"><summary><strong>Woorden kiezen</strong> <span id="kwscnt" style="font-weight:400">(${ALL.filter(w=>!KS.off.has(w.k)).length} van ${ALL.length}${OWN.length?`, plus ${OWN.length} eigen`:""})</span></summary>
+    <p class="note" style="margin:.4rem 0">${STARLEG}. Woorden met een ★ komen eerder aan bod. Wijzig je de keuze, dan maak je daarna een nieuwe puzzel.</p>
+    <div class="row hcselrow"><button class="linkbtn" id="kwsall">Alles</button><button class="linkbtn" id="kwsnone">Geen</button><button class="linkbtn" id="kwslit">Alleen ★</button></div>
+    <div class="kwlist">${ALLS.map((w,i)=>`<label class="kwrow"><input type="checkbox" data-kwi="${i}" ${KS.off.has(w.k)?"":"checked"}><span>${esc(w.a)}${starLit(w.a)} (${esc(w.tag)})</span></label>`).join("")}</div>
+    <h4 class="kwh">Eigen woorden toevoegen</h4>
+    <textarea id="kwsown" rows="3" class="kwta" placeholder="Eén per regel: woord = omschrijving">${esc(KS.own)}</textarea>
+    <button class="btn" id="kwsgo" style="margin-top:.6rem">Nieuwe puzzel met deze woorden</button></details>`;
+  const bindSel=()=>{ const sd=app.querySelector("#kwsel"); if(!sd) return;
+    const own=()=>{ const t=sd.querySelector("#kwsown"); if(t) KS.own=t.value; };
+    const cnt=()=>{ own(); const o=ownW().length; sd.querySelector("#kwscnt").textContent=`(${ALL.filter(w=>!KS.off.has(w.k)).length} van ${ALL.length}${o?`, plus ${o} eigen`:""})`; };
+    const sync=()=>sd.querySelectorAll("[data-kwi]").forEach(c=>{ c.checked=!KS.off.has(ALLS[+c.dataset.kwi].k); });
+    sd.addEventListener("toggle",()=>{ KS.open=sd.open; });
+    sd.querySelectorAll("[data-kwi]").forEach(c=>c.onchange=()=>{ const w=ALLS[+c.dataset.kwi]; c.checked?KS.off.delete(w.k):KS.off.add(w.k); cnt(); });
+    sd.querySelector("#kwsall").onclick=()=>{ KS.off.clear(); sync(); cnt(); };
+    sd.querySelector("#kwsnone").onclick=()=>{ ALL.forEach(w=>KS.off.add(w.k)); sync(); cnt(); };
+    sd.querySelector("#kwslit").onclick=()=>{ KS.off.clear(); ALL.forEach(w=>{ if(!verplicht(w.a)) KS.off.add(w.k); }); sync(); cnt(); };
+    sd.querySelector("#kwsown").oninput=cnt;
+    sd.querySelector("#kwsgo").onclick=()=>{ own(); KS.open=false; again(); }; };
+  if(words.length<6){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><h2>Kruiswoordpuzzel</h2><p class="note">Er zijn te weinig woorden voor een puzzel. ${ALL.length<6?`Kies meer ${kiesWat()}.`:"Zet meer woorden aan of voeg eigen woorden toe."}</p>${selHtml(true)}`; app.querySelector("#back").onclick=back; bindSel(); return; }
   const big=KW_SIZE==="groot"&&words.length>=14; const P=big?kwBuild(words,Math.min(26,words.length),{maxR:17,maxC:21,pool:90}):kwBuild(words,Math.min(12,words.length)); kwRemember(P.placed);
   // nummering
   const starts=new Map(); let num=0;
@@ -9414,6 +9437,7 @@ function kruiswoord({scope,back,again}){
   app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <div class="meta"><span>Kruiswoordpuzzel</span><span>${P.placed.length} woorden</span></div>
     <p class="lead" style="margin-bottom:.8rem">Klik op een vakje of een omschrijving en typ het antwoord. Klik nog een keer op hetzelfde vakje om van richting te wisselen. Spaties en streepjes laat je weg.</p>
+    ${selHtml()}
     <div class="kwpage">
     <div class="kwtop"><div class="kwact kwact2"><button class="btn ghost" id="kwnew">Nieuwe puzzel</button>${wBtn("kwword","Download (Word)")}</div>
     <p class="note" id="wmsg" role="status"></p>
@@ -9465,7 +9489,7 @@ function kruiswoord({scope,back,again}){
   app.querySelector("#kwnew").onclick=again;
   app.querySelectorAll("[data-kws]").forEach(b=>b.onclick=()=>{ KW_SIZE=b.dataset.kws; try{ localStorage.setItem("kwsize",KW_SIZE); }catch(e){} again(); });
   wBind(app.querySelector("#kwword"),app.querySelector("#wmsg"),()=>kwWord(P,across,down,scope,big));
-  app.querySelector("#back").onclick=back;
+  app.querySelector("#back").onclick=back; bindSel();
   window.scrollTo(0,0);
 }
 function kaKruis(){ kruiswoord({scope:"ka",back:kaMenu,again:kaKruis}); }
@@ -9717,7 +9741,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261216150235"; let last=0, shown=false;
+  const BUILD="20261216151247"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
