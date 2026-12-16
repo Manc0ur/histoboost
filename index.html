@@ -8756,6 +8756,8 @@ const stofFirst=(arr,txt)=>{ if(!SYL||!arr.length) return arr; const a=[],b=[]; 
 const pickLit=(L,txt)=>{ if(!SYL||!L.length) return L[Math.floor(Math.random()*L.length)]; const lit=L.filter(x=>verplicht(txt(x))); const P=lit.length&&Math.random()<.85?lit:L; return P[Math.floor(Math.random()*P.length)]; };
 const STARTIP="Staat in de stofomschrijving: dit moet je kennen";
 const starHtml=()=>`<span class="star" role="img" tabindex="0" aria-label="verplichte stof" title="${STARTIP}" data-tip="${STARTIP}">★</span>`;
+const starLit=t=>(typeof verplicht==="function"&&verplicht(t))?` <span class="star" title="${STARTIP}" aria-label="verplichte stof">★</span>`:"";
+const STARLEG="★ = staat in de stofomschrijving (verplichte stof)";
 const GB_SVG={team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.2 2.5-5.3 5.5-5.3s5.5 2.1 5.5 5.3"/><path d="M14.5 14.2c.7-.3 1.3-.4 2-.4 2.6 0 4.5 1.8 4.5 4.6"/></svg>',klas:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="9" cy="10" r="1.2"/><circle cx="12" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/></svg>'};
 const GB={quizteams:"team",bord:"team",dertig:"team",verboden:"team",pictionary:"team",rgame:"team",klas:"klas",bingoklas:"klas"}, GB_T={team:"Teams",klas:"Hele klas"}, GB_L={team:"Voor twee of meer teams, op één scherm of op papier",klas:"Voor de hele klas, op het digibord"};
 function decorate(){
@@ -9708,7 +9710,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261216142854"; let last=0, shown=false;
+  const BUILD="20261216145016"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -13744,11 +13746,11 @@ function dtPool(scope){
 /* ---------- Kaarten downloaden als Word: 30 seconds en Verboden woord ---------- */
 function kaartenWord(kind,scope,back){
   const V=kind==="verboden", titel=scope==="ka"?"Tijdvakken":(S.hc&&S.hc.titel)||"HistoBoost";
-  const base=dtPool(scope).map(p=>({a:p.a,tag:p.tag,f:V?vbForbid(p):[]}));
+  const base=dtPool(scope).map(p=>({a:p.a,tag:p.tag,s:typeof verplicht==="function"&&verplicht(p.a),f:V?vbForbid(p):[]}));
   const P=S.kwCfg&&S.kwCfg.kind===kind&&S.kwCfg.v===2?S.kwCfg:(S.kwCfg={kind,v:2,mode:"auto",lay:"6",n:V?24:12,nf:6,stof:true,off:new Set(),own:"",fb:{}});
   const norm=t=>String(t).toLowerCase().replace(/^(het|de) /,"").trim();
   const chosen=()=>{ const have=new Set(); const out=[]; if(P.stof) base.forEach(x=>{ if(!P.off.has(x.a)&&!have.has(norm(x.a))){ have.add(norm(x.a)); out.push(x); } });
-    P.own.split(/\n/).map(t=>t.trim()).filter(Boolean).forEach(a=>{ if(!have.has(norm(a))){ have.add(norm(a)); out.push({a,tag:"Eigen",f:[]}); } }); return out; };
+    P.own.split(/\n/).map(t=>t.trim()).filter(Boolean).forEach(a=>{ if(!have.has(norm(a))){ have.add(norm(a)); out.push({a,tag:"Eigen",s:false,f:[]}); } }); return out; };
   const chips=(vals,cur,key)=>`<div class="dtchips">${vals.map(([v,t])=>`<button type="button" data-kk="${key}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${t}</button>`).join("")}</div>`;
   const opt=(key,v,t,sub)=>`<div class="dtopt" role="button" tabindex="0" data-kk="${key}" data-v="${v}" aria-pressed="${String(P[key])===String(v)}"><strong>${t}</strong><span class="sub">${sub}</span></div>`;
   function draw(){
@@ -13756,11 +13758,12 @@ function kaartenWord(kind,scope,back){
     app.innerHTML=`<button class="back" id="back">‹ Terug naar ${V?"Verboden woord":"30 seconds"}</button>
     <h2>${V?"Verboden woord":"30 seconds"}: kaarten voor Word</h2>
     <p class="lead">Maak een Word-bestand met kaarten om uit te printen en te knippen.${V?"":" Elke kaart heeft 5 woorden."} Elke kaart heeft andere woorden: een woord komt in de set maar één keer voor.</p>
+    <p class="note" style="margin:-.4rem 0 .6rem">${STARLEG}. Dit staat ook op de kaarten.</p>
     <section class="kwsec"><h3>${V?"1. Het te raden woord":"1. De woorden"}</h3>
       ${chips([[true,"Woorden uit de stof"],[false,"Alleen eigen woorden"]],P.stof,"stof")}
       ${P.stof?`<details id="kwdet" style="margin:.5rem 0"><summary><strong>Woorden aan- of uitzetten</strong> (${base.length-base.filter(x=>P.off.has(x.a)).length} van ${base.length})</summary>
         <div class="row hcselrow"><button class="linkbtn" id="kwall">Alles</button><button class="linkbtn" id="kwnone">Geen</button></div>
-        <div class="kwlist">${base.map((x,i)=>`<label class="kwrow"><input type="checkbox" data-kw="${i}" ${P.off.has(x.a)?"":"checked"}><span>${esc(x.a)} (${esc(x.tag)})</span></label>`).join("")}</div></details>`:""}
+        <div class="kwlist">${base.map((x,i)=>`<label class="kwrow"><input type="checkbox" data-kw="${i}" ${P.off.has(x.a)?"":"checked"}><span>${esc(x.a)}${starLit(x.a)} (${esc(x.tag)})</span></label>`).join("")}</div></details>`:""}
       <h4 class="kwh">Eigen woorden toevoegen</h4>
       <textarea id="kwown" rows="3" placeholder="Eén woord per regel" class="kwta">${esc(P.own)}</textarea>
       <h4 class="kwh">Hoeveel ${V?"kaarten":"kaarten met elk 5 woorden"}?</h4>
@@ -13795,20 +13798,20 @@ async function kaartenMaak(V,ch,P,titel){
   const per=V?1:5, maxK=Math.floor(ch.length/per), K=Math.max(1,Math.min(P.n,maxK));
   const items=shuffle(ch).slice(0,K*per);
   const fbOf=x=>P.mode==="zelf"?String(P.fb[x.a]!=null?P.fb[x.a]:x.f.slice(0,P.nf).join(", ")).split(/[,;]/).map(t=>t.trim()).filter(Boolean):P.mode==="auto"?x.f.slice(0,P.nf):[];
-  const kaarten=V?items.map(x=>({w:[x.a],tag:x.tag,f:fbOf(x)})):Array.from({length:K},(_,k)=>({w:items.slice(k*5,k*5+5).map(x=>x.a)}));
+  const kaarten=V?items.map(x=>({w:[x.a],s:x.s,tag:x.tag,f:fbOf(x)})):Array.from({length:K},(_,k)=>({w:items.slice(k*5,k*5+5).map(x=>({a:x.a,s:x.s}))}));
   const sz=P.lay==="4"?30:P.lay==="8"?20:24;
   const inh=k=>V
-    ?wP(wRun(k.tag,{c:"666666",sz:sz-6}),{jc:"center",after:40})+wP(wRun(k.w[0],{b:1,sz:sz+12}),{jc:"center",after:P.lay==="8"?60:120})+wP(wRun("Verboden woorden",{c:"B00020",b:1,sz:sz-4}),{jc:"center",after:30})
+    ?wP(wRun(k.tag,{c:"666666",sz:sz-6}),{jc:"center",after:40})+wP(wRun(k.w[0]+(k.s?" ★":""),{b:1,sz:sz+12}),{jc:"center",after:P.lay==="8"?60:120})+wP(wRun("Verboden woorden",{c:"B00020",b:1,sz:sz-4}),{jc:"center",after:30})
       +(P.mode==="leeg"?Array.from({length:P.nf},()=>wP(wRun("______________________",{c:"888888",sz:sz}),{jc:"center",after:P.lay==="8"?10:40})).join(""):k.f.map(f=>wP(wRun(f,{sz}),{jc:"center",after:P.lay==="8"?0:20})).join(""))
-    :k.w.map((w,i)=>wP(wRun((i+1)+".  ",{c:"888888",sz:sz-4})+wRun(w,{b:1,sz:sz+2}),{after:P.lay==="8"?60:120})).join("");
+    :k.w.map((w,i)=>wP(wRun((i+1)+".  ",{c:"888888",sz:sz-4})+wRun(w.a+(w.s?" ★":""),{b:1,sz:sz+2}),{after:P.lay==="8"?60:120})).join("");
   const rws=P.lay==="4"?2:P.lay==="8"?4:3, c=2, per2=c*rws, cw=4819, rh=P.lay==="4"?6400:P.lay==="8"?3150:4200;
   let b="";
   for(let i=0;i<kaarten.length;i+=per2){ const pg=kaarten.slice(i,i+per2), rows=[];
     for(let r=0;r<rws;r++){ const row=[]; for(let cc=0;cc<c;cc++){ const k=pg[r*c+cc]; row.push(wCell(k?inh(k):wP("",{after:0}),cw,{box:1,pad:1})); } rows.push(row); }
     b+=wTable(rows,[cw,cw],rh); if(i+per2<kaarten.length) b+=wBreak(); }
   b+=wBreak()+wH("Spelregels",1)+(V
-    ?wP("Je krijgt een kaart met een woord: een begrip, een persoon of een gebeurtenis. Omschrijf het woord, zodat de anderen het raden. De verboden woorden onder het woord mag je niet zeggen, en ook geen deel van het woord zelf. Geef punten aan wie het goed raadt of omschrijft.")+(P.mode==="auto"?wP("De verboden woorden zijn zelf bedacht. Docent graag controleren.",{c:"666666"}):"")
-    :wP("Je krijgt een kaart met 5 woorden: begrippen, personen of gebeurtenissen. Omschrijf er in 30 seconden zoveel mogelijk aan je teamgenoot. Je mag geen deel van het woord gebruiken, niet ‘klinkt als’ zeggen, niet vertalen en niets uitbeelden. Sla een woord gerust over en kom er later op terug. Elk geraden woord is een punt."));
+    ?wP("Je krijgt een kaart met een woord: een begrip, een persoon of een gebeurtenis. Omschrijf het woord, zodat de anderen het raden. De verboden woorden onder het woord mag je niet zeggen, en ook geen deel van het woord zelf. Geef punten aan wie het goed raadt of omschrijft.")+(P.mode==="auto"?wP("De verboden woorden zijn zelf bedacht. Docent graag controleren.",{c:"666666"}):"")+wP("★ = staat in de stofomschrijving (verplichte stof).",{c:"666666"})
+    :wP("Je krijgt een kaart met 5 woorden: begrippen, personen of gebeurtenissen. Omschrijf er in 30 seconden zoveel mogelijk aan je teamgenoot. Je mag geen deel van het woord gebruiken, niet ‘klinkt als’ zeggen, niet vertalen en niets uitbeelden. Sla een woord gerust over en kom er later op terug. Elk geraden woord is een punt.")+wP("★ = staat in de stofomschrijving (verplichte stof).",{c:"666666"}));
   await wSave((V?"Verboden-woord":"30-seconds")+"-kaarten-"+wFile(titel)+".docx",b,[]);
 }
 function dertig(scope){
@@ -13824,6 +13827,7 @@ function dertig(scope){
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <h2>30 seconds</h2>
     <p class="lead">Beschrijf in korte tijd zoveel mogelijk woorden aan je teamgenoot. Geef je scherm door na elke beurt.</p>
+    <p class="note" style="margin:-.4rem 0 .6rem">${STARLEG}</p>
     <details style="margin:.4rem 0"><summary><strong>Spelregels</strong></summary>${RULES()}</details>
     <button class="btn" id="dtquick" style="margin:.6rem 0 .2rem">Snel starten</button> <button class="btn ghost" id="kwdl" style="margin:.6rem 0 .2rem">Kaarten downloaden (Word)</button>
     <p class="note" style="margin:0 0 .8rem">2 teams, 30 seconden per beurt. Wie het eerst 15 punten haalt, wint.</p>
@@ -13973,6 +13977,7 @@ function verboden(scope){
     app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>
     <h2>Verboden woord</h2>
     <p class="lead">Omschrijf het woord, maar zeg geen van de verboden woorden. Speel met meer personen of teams en geef elkaar punten.</p>
+    <p class="note" style="margin:-.4rem 0 .6rem">${STARLEG}</p>
     <p class="note"><strong>Wie doet wat?</strong> Eén speler omschrijft en houdt het scherm vast. Een andere speler (of iemand van een ander team) kijkt mee, let op de verboden woorden en drukt op de knoppen.</p>
     <details style="margin:.4rem 0"><summary><strong>Spelregels</strong></summary>${RULES}</details>
     <button class="btn" id="vbquick" style="margin:.6rem 0 .2rem">Snel starten</button> <button class="btn ghost" id="kwdl" style="margin:.6rem 0 .2rem">Kaarten downloaden (Word)</button>
