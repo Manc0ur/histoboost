@@ -527,7 +527,7 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 @media(max-width:560px){.tll ul.cols{columns:1}.tll .flow{flex-direction:column;align-items:stretch}.tll .flow .ar{text-align:center;transform:rotate(90deg)}}
 
 body.kqon{overflow:hidden}
-html,body{overflow-anchor:none}.pnsec{margin-top:.9rem}.pnsec:first-of-type{margin-top:1.4rem}
+html,body{overflow-anchor:none}.kwsec{margin:1.2rem 0}.kwh{margin:.9rem 0 .3rem;font-size:1rem}.kwta{width:100%;box-sizing:border-box;font:inherit;padding:.5rem;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}.kwsl{display:grid;gap:.3rem;margin:.6rem 0}.kwsl input{width:100%}.kwrow span{font-weight:400;min-width:0;overflow-wrap:anywhere}.kwrow{min-width:0}.kwlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(14rem,45%),1fr));column-gap:1rem;gap:.15rem 1rem;max-height:24rem;overflow:auto;margin:.4rem 0;padding:.4rem;border:1px solid var(--line);border-radius:10px}.kwrow{display:flex;gap:.5rem;align-items:flex-start;padding:.2rem .3rem}.kwfb{display:grid;gap:.5rem}.kwfr{display:grid;gap:.2rem}.pnsec{margin-top:.9rem}.pnsec:first-of-type{margin-top:1.4rem}
 .pnl{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
 .pnl>summary{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .7rem;padding:.9rem 1rem;cursor:pointer;list-style:none;font-weight:800;font-size:1.12rem}
 .pnl>summary::-webkit-details-marker{display:none}
@@ -9708,7 +9708,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261216141112"; let last=0, shown=false;
+  const BUILD="20261216142854"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -9956,7 +9956,7 @@ function addDeelSwitch(){ const l=app.querySelector(".lead"); if(!l) return;
     S.niveau=S.deel==="ob"?"tl":NIV_BB; home(); window.scrollTo({top:0,behavior:"instant"}); }); }
 function obSelGet(){ const ok=new Set(HCLIST.ob.map(h=>h.id)); try{ const a=localStorage.getItem("hcSel-ob"); if(a===null) return new Set(ok); return new Set(JSON.parse(a).filter(id=>ok.has(id))); }catch(e){ return new Set(ok); } }
 function homeOb(){ S.niveau="tl"; _home();
-  app.querySelectorAll("section.section,.homeband").forEach(e=>e.remove());
+  app.querySelectorAll("#startpanels,section.section,.homeband").forEach(e=>e.remove());
   const sel=obSelGet();
   app.insertAdjacentHTML("beforeend",`<section class="section"><h2>Kies je onderwerp</h2>
     <p class="hchint">Kies een onderwerp en klik op Oefenen.</p>
@@ -13741,6 +13741,76 @@ function dtPool(scope){
   const DT_DROP=new Set(["atoomoorlog","begin van de culturele revolutie","begin van de griekse stadstaten","begin van de griekse wetenschap","beurskrach op wall street","bezetting","brandt knielt in warschau","china begint de grote sprong voorwaarts","d-day: de geallieerde landing in normandië","de aanslagen van 11 september","de anschluss van oostenrijk","de beurs stort in","de beurskrach trekt duitsland in een diepe crisis","de bouw van de berlijnse muur","de chinese communistische partij wordt opgericht","de communisten ontsnappen tijdens de lange mars","de cubacrisis","de eerste boeren gaan aan veeteelt doen","de eerste boeren vestigen zich in zuid-nederland","de eerste politionele actie","de eerste wereldoorlog eindigt","de eg wordt de europese unie","de februaristaking in amsterdam","de franse schatkist is leeg","de geallieerden landen in normandië: d-day","de inname van den briel is het eerste succes van de opstand","de islam begint zich snel te verspreiden","de amerikaanse kolonisten roepen hun onafhankelijkheid uit","de koning van pruisen krijgt de duitse keizerstitel","de laatste ijstijd is voorbij","de luxemburgse kwestie: de ministers moeten opstappen","de marshallhulp ondersteunt de wederopbouw","de opstandige gewesten verwerpen filips ii als heerser","de republiek gaat zonder landsheer verder","de sovjet-unie begint de blokkade van berlijn","de sovjet-unie valt uiteen","de strijd tussen communisten en nationalisten laait op","de terreuraanslagen van 11 september","de val van de berlijnse muur","dertien britse koloniën verklaren zich onafhankelijk","duitsland krijgt het verdrag van versailles opgelegd","duitsland valt de sovjet-unie binnen: operatie barbarossa","duitsland wordt herenigd","duitsland wordt één staat","een grote financiële crisis","een nieuwe economische crisis breekt uit","geallieerde troepen landen in frankrijk (d-day)","hagenpreken","hagenpreken leiden tot de beeldenstorm","hereniging","het dawesplan brengt tijdelijk economisch herstel","het einde van de europese invloed in het midden-oosten","het einde van de sovjet-unie","het rampjaar","het rode leger wint de slag om stalingrad","het romeinse rijk is op zijn grootst: een wereldrijk","het schengenakkoord","het verdrag van maastricht legt de europese unie vast","het verdrag van versailles","het verdrag van versailles wordt gesloten","het verzet in nederland groeit","hitler wordt rijkskanselier van duitsland","in berlijn wordt een muur gebouwd","in brussel breekt een opstand uit","in de nederlanden breekt een grootschalige opstand uit","in de vruchtbare halvemaan gaan mensen landbouw bedrijven","in duitsland wordt de republiek uitgeroepen","in rusland breekt een revolutie uit","indonesië wordt onafhankelijk","keizerskroning","kruistochten","machtsovername door hitler","moord op frans ferdinand in sarajevo","moord op theo van gogh","napoleon pleegt een staatsgreep","neanderthalers sterven uit","nederland draagt de soevereiniteit over aan indonesië","nederland krijgt een nieuwe grondwet","niet-aanvalsverdrag","niet-aanvalsverdrag tussen duitsland en de sovjet-unie","ontstaan van de stad rome","op de wannseeconferentie wordt besloten tot de endlösung","opiumoorlogen","pacificatie","parijzenaren bestormen de bastille","rembrandt schildert de anatomische les van dr","sociale grondrechten in de grondwet","thorbecke schrijft een nieuwe grondwet","von schlieffen bedenkt zijn plan","vrouwen krijgen actief kiesrecht","zes landen richten de egks op"]);
   return P.filter(p=>p.a&&p.a.length>=3&&p.a.length<=60&&!SKIP.includes(p.a.toLowerCase())&&!(p.tag==="Gebeurtenis"&&DT_DROP.has(p.a.toLowerCase()))&&!seen.has(p.a.toLowerCase().replace(/^(het|de) /,""))&&seen.add(p.a.toLowerCase().replace(/^(het|de) /,"")));
 }
+/* ---------- Kaarten downloaden als Word: 30 seconds en Verboden woord ---------- */
+function kaartenWord(kind,scope,back){
+  const V=kind==="verboden", titel=scope==="ka"?"Tijdvakken":(S.hc&&S.hc.titel)||"HistoBoost";
+  const base=dtPool(scope).map(p=>({a:p.a,tag:p.tag,f:V?vbForbid(p):[]}));
+  const P=S.kwCfg&&S.kwCfg.kind===kind&&S.kwCfg.v===2?S.kwCfg:(S.kwCfg={kind,v:2,mode:"auto",lay:"6",n:V?24:12,nf:6,stof:true,off:new Set(),own:"",fb:{}});
+  const norm=t=>String(t).toLowerCase().replace(/^(het|de) /,"").trim();
+  const chosen=()=>{ const have=new Set(); const out=[]; if(P.stof) base.forEach(x=>{ if(!P.off.has(x.a)&&!have.has(norm(x.a))){ have.add(norm(x.a)); out.push(x); } });
+    P.own.split(/\n/).map(t=>t.trim()).filter(Boolean).forEach(a=>{ if(!have.has(norm(a))){ have.add(norm(a)); out.push({a,tag:"Eigen",f:[]}); } }); return out; };
+  const chips=(vals,cur,key)=>`<div class="dtchips">${vals.map(([v,t])=>`<button type="button" data-kk="${key}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${t}</button>`).join("")}</div>`;
+  const opt=(key,v,t,sub)=>`<div class="dtopt" role="button" tabindex="0" data-kk="${key}" data-v="${v}" aria-pressed="${String(P[key])===String(v)}"><strong>${t}</strong><span class="sub">${sub}</span></div>`;
+  function draw(){
+    const ch=chosen(), per=V?1:5, maxK=Math.floor(ch.length/per), n=Math.max(1,Math.min(P.n,maxK||1));
+    app.innerHTML=`<button class="back" id="back">‹ Terug naar ${V?"Verboden woord":"30 seconds"}</button>
+    <h2>${V?"Verboden woord":"30 seconds"}: kaarten voor Word</h2>
+    <p class="lead">Maak een Word-bestand met kaarten om uit te printen en te knippen.${V?"":" Elke kaart heeft 5 woorden."} Elke kaart heeft andere woorden: een woord komt in de set maar één keer voor.</p>
+    <section class="kwsec"><h3>${V?"1. Het te raden woord":"1. De woorden"}</h3>
+      ${chips([[true,"Woorden uit de stof"],[false,"Alleen eigen woorden"]],P.stof,"stof")}
+      ${P.stof?`<details id="kwdet" style="margin:.5rem 0"><summary><strong>Woorden aan- of uitzetten</strong> (${base.length-base.filter(x=>P.off.has(x.a)).length} van ${base.length})</summary>
+        <div class="row hcselrow"><button class="linkbtn" id="kwall">Alles</button><button class="linkbtn" id="kwnone">Geen</button></div>
+        <div class="kwlist">${base.map((x,i)=>`<label class="kwrow"><input type="checkbox" data-kw="${i}" ${P.off.has(x.a)?"":"checked"}><span>${esc(x.a)} (${esc(x.tag)})</span></label>`).join("")}</div></details>`:""}
+      <h4 class="kwh">Eigen woorden toevoegen</h4>
+      <textarea id="kwown" rows="3" placeholder="Eén woord per regel" class="kwta">${esc(P.own)}</textarea>
+      <h4 class="kwh">Hoeveel ${V?"kaarten":"kaarten met elk 5 woorden"}?</h4>
+      ${maxK<1?`<p class="note">Kies minstens ${per} ${per===1?"woord":"woorden"}.</p>`:`<label class="kwsl"><span>Aantal kaarten: <strong id="kwnv">${n}</strong> van maximaal ${maxK}</span><input type="range" id="kwn" min="1" max="${maxK}" step="1" value="${n}"></label>`}
+    </section>
+    ${V?`<section class="kwsec"><h3>2. De verboden woorden</h3><div class="dtform">
+      ${opt("mode","auto","Automatisch","De site kiest de verboden woorden. Zelf bedacht: docent graag controleren.")}
+      ${opt("mode","zelf","Zelf opstellen","Je ziet de voorgestelde verboden woorden per kaart en past ze aan.")}
+      ${opt("mode","leeg","Open regels","Er staan lege regels op de kaart, om de verboden woorden met de hand in te vullen.")}</div>
+      <label class="kwsl"><span>Verboden woorden per kaart: <strong id="kwfv">${P.nf}</strong></span><input type="range" id="kwf" min="3" max="8" step="1" value="${P.nf}"></label>
+      ${P.mode==="zelf"?`<h4 class="kwh">Verboden woorden aanpassen</h4><p class="note">Zet de verboden woorden achter elkaar, gescheiden door een komma. Voor eigen woorden vul je ze zelf in.</p><div class="kwfb">${ch.slice(0,200).map((x,i)=>`<label class="kwfr"><span>${esc(x.a)}</span><input type="text" data-fb="${i}" class="kwta" value="${esc(P.fb[x.a]!=null?P.fb[x.a]:x.f.slice(0,P.nf).join(", "))}"></label>`).join("")}</div>${ch.length>200?`<p class="note">Je ziet de eerste 200 woorden. Zet woorden uit om de lijst korter te maken.</p>`:""}`:""}
+    </section>`:""}
+    <section class="kwsec"><h3>${V?"3. ":"2. "}Lay-out</h3>${chips([["4","4 kaarten per A4"],["6","6 kaarten per A4"],["8","8 kaarten per A4"]],P.lay,"lay")}</section>
+    <div class="pcact" style="margin-top:1rem"><button class="btn" id="kwgo" ${maxK<1?"disabled":""}>Download het Word-bestand</button></div><p class="note" id="kwmsg" role="status"></p>`;
+    app.querySelector("#back").onclick=back;
+    const own=()=>{ const t=app.querySelector("#kwown"); if(t) P.own=t.value; };
+    app.querySelectorAll("[data-kk]").forEach(b=>{ const f=()=>{ own(); const k=b.dataset.kk,v=b.dataset.v; P[k]=k==="stof"?v==="true":v; const y=window.scrollY; draw(); window.scrollTo(0,y); }; b.onclick=f; b.onkeydown=e=>{ if(b.getAttribute("role")==="button"&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); f(); } }; });
+    const det=app.querySelector("#kwdet"); if(det){ if(P.open) det.open=true; det.addEventListener("toggle",()=>{ P.open=det.open; }); }
+    app.querySelectorAll("[data-kw]").forEach(c=>c.onchange=()=>{ own(); const a=base[+c.dataset.kw].a; c.checked?P.off.delete(a):P.off.add(a); const y=window.scrollY; draw(); window.scrollTo(0,y); });
+    const al=app.querySelector("#kwall"); if(al) al.onclick=()=>{ own(); P.off.clear(); P.open=true; draw(); };
+    const no=app.querySelector("#kwnone"); if(no) no.onclick=()=>{ own(); base.forEach(x=>P.off.add(x.a)); P.open=true; draw(); };
+    app.querySelector("#kwown").onchange=()=>{ own(); const y=window.scrollY; draw(); window.scrollTo(0,y); };
+    const sn=app.querySelector("#kwn"); if(sn) sn.oninput=()=>{ P.n=+sn.value; app.querySelector("#kwnv").textContent=sn.value; };
+    const sf=app.querySelector("#kwf"); if(sf) sf.oninput=()=>{ P.nf=+sf.value; app.querySelector("#kwfv").textContent=sf.value; };
+    if(sf) sf.onchange=()=>{ if(P.mode==="zelf"){ own(); draw(); } };
+    app.querySelectorAll("[data-fb]").forEach(i=>i.onchange=()=>{ P.fb[ch[+i.dataset.fb].a]=i.value; });
+    wBind(app.querySelector("#kwgo"),app.querySelector("#kwmsg"),()=>{ own(); return kaartenMaak(V,chosen(),P,titel); });
+  }
+  draw();
+}
+async function kaartenMaak(V,ch,P,titel){
+  const per=V?1:5, maxK=Math.floor(ch.length/per), K=Math.max(1,Math.min(P.n,maxK));
+  const items=shuffle(ch).slice(0,K*per);
+  const fbOf=x=>P.mode==="zelf"?String(P.fb[x.a]!=null?P.fb[x.a]:x.f.slice(0,P.nf).join(", ")).split(/[,;]/).map(t=>t.trim()).filter(Boolean):P.mode==="auto"?x.f.slice(0,P.nf):[];
+  const kaarten=V?items.map(x=>({w:[x.a],tag:x.tag,f:fbOf(x)})):Array.from({length:K},(_,k)=>({w:items.slice(k*5,k*5+5).map(x=>x.a)}));
+  const sz=P.lay==="4"?30:P.lay==="8"?20:24;
+  const inh=k=>V
+    ?wP(wRun(k.tag,{c:"666666",sz:sz-6}),{jc:"center",after:40})+wP(wRun(k.w[0],{b:1,sz:sz+12}),{jc:"center",after:P.lay==="8"?60:120})+wP(wRun("Verboden woorden",{c:"B00020",b:1,sz:sz-4}),{jc:"center",after:30})
+      +(P.mode==="leeg"?Array.from({length:P.nf},()=>wP(wRun("______________________",{c:"888888",sz:sz}),{jc:"center",after:P.lay==="8"?10:40})).join(""):k.f.map(f=>wP(wRun(f,{sz}),{jc:"center",after:P.lay==="8"?0:20})).join(""))
+    :k.w.map((w,i)=>wP(wRun((i+1)+".  ",{c:"888888",sz:sz-4})+wRun(w,{b:1,sz:sz+2}),{after:P.lay==="8"?60:120})).join("");
+  const rws=P.lay==="4"?2:P.lay==="8"?4:3, c=2, per2=c*rws, cw=4819, rh=P.lay==="4"?6400:P.lay==="8"?3150:4200;
+  let b="";
+  for(let i=0;i<kaarten.length;i+=per2){ const pg=kaarten.slice(i,i+per2), rows=[];
+    for(let r=0;r<rws;r++){ const row=[]; for(let cc=0;cc<c;cc++){ const k=pg[r*c+cc]; row.push(wCell(k?inh(k):wP("",{after:0}),cw,{box:1,pad:1})); } rows.push(row); }
+    b+=wTable(rows,[cw,cw],rh); if(i+per2<kaarten.length) b+=wBreak(); }
+  b+=wBreak()+wH("Spelregels",1)+(V
+    ?wP("Je krijgt een kaart met een woord: een begrip, een persoon of een gebeurtenis. Omschrijf het woord, zodat de anderen het raden. De verboden woorden onder het woord mag je niet zeggen, en ook geen deel van het woord zelf. Geef punten aan wie het goed raadt of omschrijft.")+(P.mode==="auto"?wP("De verboden woorden zijn zelf bedacht. Docent graag controleren.",{c:"666666"}):"")
+    :wP("Je krijgt een kaart met 5 woorden: begrippen, personen of gebeurtenissen. Omschrijf er in 30 seconden zoveel mogelijk aan je teamgenoot. Je mag geen deel van het woord gebruiken, niet ‘klinkt als’ zeggen, niet vertalen en niets uitbeelden. Sla een woord gerust over en kom er later op terug. Elk geraden woord is een punt."));
+  await wSave((V?"Verboden-woord":"30-seconds")+"-kaarten-"+wFile(titel)+".docx",b,[]);
+}
 function dertig(scope){
   dtCss(); clearInterval(window.__dtI);
   const back=scope==="ka"?kaMenu:hcMenu, ex=()=>{ clearInterval(window.__dtI); back(); };
@@ -13755,7 +13825,7 @@ function dertig(scope){
     <h2>30 seconds</h2>
     <p class="lead">Beschrijf in korte tijd zoveel mogelijk woorden aan je teamgenoot. Geef je scherm door na elke beurt.</p>
     <details style="margin:.4rem 0"><summary><strong>Spelregels</strong></summary>${RULES()}</details>
-    <button class="btn" id="dtquick" style="margin:.6rem 0 .2rem">Snel starten</button>
+    <button class="btn" id="dtquick" style="margin:.6rem 0 .2rem">Snel starten</button> <button class="btn ghost" id="kwdl" style="margin:.6rem 0 .2rem">Kaarten downloaden (Word)</button>
     <p class="note" style="margin:0 0 .8rem">2 teams, 30 seconden per beurt. Wie het eerst 15 punten haalt, wint.</p>
     <details id="dtopts" ${C.open?"open":""} style="margin:.4rem 0"><summary><strong>Eigen instellingen</strong></summary>
     <h3>Hoeveel teams spelen er?</h3>${chips([1,2,3,4],C.n,"n")}
@@ -13775,7 +13845,7 @@ function dertig(scope){
     app.querySelectorAll("[data-mode]").forEach(b=>{ const f=()=>{ C.mode=b.dataset.mode; setup(); }; b.onclick=f; b.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); f(); } }; });
     const r=app.querySelector("#dtrange"); r.oninput=()=>{ C.min=+r.value; app.querySelector("#dtmin").textContent=C.min; C.mode="tijd"; app.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===C.mode)); };
     { const r=app.querySelector("#dtsec-r"); r.oninput=()=>{ C.sec=+r.value; app.querySelector("#dtv-sec").textContent=C.sec; }; r.onchange=()=>setup(); }
-    app.querySelector("#dtgo").onclick=start;
+    app.querySelector("#dtgo").onclick=start; app.querySelector("#kwdl").onclick=()=>kaartenWord("dertig",scope,()=>{ setup(); window.scrollTo(0,0); });
   }
   let G;
   function start(){
@@ -13905,7 +13975,7 @@ function verboden(scope){
     <p class="lead">Omschrijf het woord, maar zeg geen van de verboden woorden. Speel met meer personen of teams en geef elkaar punten.</p>
     <p class="note"><strong>Wie doet wat?</strong> Eén speler omschrijft en houdt het scherm vast. Een andere speler (of iemand van een ander team) kijkt mee, let op de verboden woorden en drukt op de knoppen.</p>
     <details style="margin:.4rem 0"><summary><strong>Spelregels</strong></summary>${RULES}</details>
-    <button class="btn" id="vbquick" style="margin:.6rem 0 .2rem">Snel starten</button>
+    <button class="btn" id="vbquick" style="margin:.6rem 0 .2rem">Snel starten</button> <button class="btn ghost" id="kwdl" style="margin:.6rem 0 .2rem">Kaarten downloaden (Word)</button>
     <p class="note" style="margin:0 0 .8rem">2 teams, één kaart per beurt, 30 seconden per woord. Wie het eerst 15 punten haalt, wint.</p>
     <details id="vbopts" ${C.open?"open":""} style="margin:.4rem 0"><summary><strong>Eigen instellingen</strong></summary>
     <h3>Hoe speel je?</h3>
@@ -13935,7 +14005,7 @@ function verboden(scope){
     app.querySelectorAll("[data-beurt]").forEach(b=>{ const f=()=>{ C.beurt=b.dataset.beurt; setup(); }; b.onclick=f; b.onkeydown=e=>{ if(e.target===b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); f(); } }; });
     app.querySelectorAll("[data-sl]").forEach(r=>{ r.onclick=e=>e.stopPropagation(); r.oninput=()=>{ const k=r.dataset.sl; C[k]=+r.value; C.mode=k==="min"?"tijd":k; app.querySelector("#vbv-"+k).textContent=C[k]; app.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===C.mode)); }; });
     app.querySelector("[data-sec]").oninput=e=>{ C.sec=+e.target.value; app.querySelector("#vbv-sec").textContent=C.sec; };
-    app.querySelector("#vbgo").onclick=start;
+    app.querySelector("#vbgo").onclick=start; app.querySelector("#kwdl").onclick=()=>kaartenWord("verboden",scope,()=>{ setup(); window.scrollTo(0,0); });
   }
   let G;
   function start(){
