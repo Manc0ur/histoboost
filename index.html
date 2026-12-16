@@ -537,6 +537,7 @@ html,body{overflow-anchor:none}.kwsec{margin:1.2rem 0}.kwh{margin:.9rem 0 .3rem;
 .pnc{order:2}.pnc::after{content:"▾";display:inline-block;transition:transform .15s;color:var(--muted)}
 .pnl[open]>summary .pnc::after{transform:rotate(180deg)}
 .pnl[open]>summary{border-bottom:1px solid var(--line)}
+.subpnl{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:.7rem 0;overflow:hidden}.subpnl>summary{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .7rem;padding:.65rem .9rem;cursor:pointer;list-style:none;font-weight:800}.subpnl>summary::-webkit-details-marker{display:none}.subpnl>summary .pnt{font-size:1rem}.subpnl .pns{margin-left:0}.subpnl[open]>summary{border-bottom:1px solid var(--line)}.subpnl[open]>summary .pnc::after{transform:rotate(180deg)}
 .pnlbody{padding:.9rem 1rem 1.1rem}.pnlbody .item{box-sizing:border-box;max-width:100%}
 .pnlbody>.hchint,.pnhint{margin-top:0;color:var(--muted)}
 .pnlbody .hcsub:first-child{margin-top:.2rem}
@@ -2754,12 +2755,13 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
     <div class="chips" role="group" aria-label="Tijdvakken">${TV.map(t=>`<button class="chip" style="--c:${col(t.n)}" aria-pressed="${tvSel.has(t.n)}" data-htv="${t.n}" title="${esc(t.naam)}">${t.n}</button>`).join("")}</div>
     <div class="chips" style="margin-top:.6rem" role="group" aria-label="Periodes">${TVPER.map((p,pi)=>`<button class="chip pchip" aria-pressed="false" data-htvper="${pi}" title="Tijdvak ${p[1].join(", ")}">${p[0]}</button>`).join("")}</div>
     <div class="tvnames" id="tvnames" aria-live="polite"></div>
+    ${subpnl("kafijn","Kenmerkende aspecten")}
     <h3 class="hcsub">Historische contexten</h3>`}
     <div class="row hcselrow"><button class="linkbtn" id="hcall">${S.niveau==="tl"?"Alles kiezen":"Alle contexten"}</button><button class="linkbtn" id="hcnone">${S.niveau==="tl"?"Niets":"Geen"}</button></div>
     <div class="list" role="group" aria-label="${S.niveau==="tl"?"Onderwerpen":"Historische contexten"}">
       ${hc.map(h=>h.id?hcSelBtn(h,sel.has(h.id)):`<button class="item" disabled><span class="txt"><strong>${esc(h.titel)}</strong><span class="sub">Historische context ${S.niveau}, ${h.jaren}</span></span><span class="tag">binnenkort</span></button>`).join("")}
-    </div>`)}
-  ${S.niveau==="tl"?"":pnl("fijn","3","Deelvragen en kenmerkende aspecten","","")}
+    </div>
+    ${subpnl("dvfijn","Deelvragen")}`)}
   <div class="hcgo"><button class="btn" id="hcgo"></button></div>
   ${pnl("ex","","Examenvragen en vaardigheden","",`<div class="list">
       ${S.niveau==="tl"?`<button class="item" data-go="exv"><span class="txt"><strong>Examenvragen</strong><span class="sub">Echte vragen uit de centrale examens gl/tl, met bronnen en correctievoorschrift</span></span><span class="tag">${exData().qs.filter(q=>q.ex[0]==="t").length} vragen</span></button><button class="item" data-go="vaard"><span class="txt"><strong>Vaardigheden</strong><span class="sub">Historische vragen, bronnen, ordenen, oorzaken en standplaatsgebondenheid</span></span><span class="tag">${VAARD_TL.length+1} oefeningen</span></button>`:`<button class="item" data-go="exv"><span class="txt"><strong>Examenvragen</strong><span class="sub">Echte vragen uit de centrale examens ${S.niveau==="tl"?"havo":S.niveau}, met bronnen en correctievoorschrift</span></span><span class="tag">${exData().qs.filter(exOfNiv).length} vragen</span></button><button class="item" data-go="vaard"><span class="txt"><strong>Vaardigheden</strong><span class="sub">${S.niveau==="havo"?"Tijd, interpretatie en betekenis: historisch denken en redeneren":"Domein A: historisch denken en redeneren"}</span></span><span class="tag">${VAARDX().length+1} oefeningen</span></button>`}
@@ -2799,12 +2801,13 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
   app.querySelector("#hcnone").onclick=()=>{ sel.clear(); upd(); };
 
   app.querySelector("#hcgo").onclick=()=>{ if(!(S.stofIds||[]).length&&!(S.stofTvs||[]).length) return; S.stofMode==="ka"?kaMenu():hcMenu(); window.scrollTo({top:0,behavior:"instant"}); };
-  app.querySelectorAll("details.pnl").forEach(d=>d.addEventListener("toggle",()=>{ S.pnl[d.dataset.pn]=d.open; }));
+  app.querySelectorAll("details.pnl,details.subpnl").forEach(d=>d.addEventListener("toggle",()=>{ S.pnl[d.dataset.pn]=d.open; }));
   upd();
   menuScroll("home");
 }
 /* ---------- Startscherm: alle keuzes in één scherm met in- en uitklapbare vensters ---------- */
-S.pnl={leerweg:true,stof:true,fijn:false,oef:true,ex:true};
+S.pnl={leerweg:true,stof:true,kafijn:false,dvfijn:false,oef:true,ex:true};
+function subpnl(id,title){ return `<details class="subpnl" data-pn="${id}" ${S.pnl[id]?"open":""} style="display:none"><summary><span class="pnt">${title}</span><span class="pns" id="pns-${id}"></span><span class="pnc" aria-hidden="true"></span></summary><div class="pnlbody" id="pnb-${id}"></div></details>`; }
 function pnl(id,num,title,sum,body){ return `<section class="section pnsec"><details class="pnl" data-pn="${id}" ${S.pnl[id]?"open":""}><summary>${num?`<span class="pnn">${num}</span>`:""}<span class="pnt">${title}</span><span class="pns" id="pns-${id}">${sum}</span><span class="pnc" aria-hidden="true"></span></summary><div class="pnlbody" id="pnb-${id}">${body}</div></details></section>`; }
 function stofSum(ids,tvs){ const e=app.querySelector("#pns-stof"); if(e) e.textContent=stofText(ids,tvs)||"nog niets gekozen"; }
 /* zet de gekozen stof klaar (zoals vroeger bij de knop Oefenen); alleen opnieuw als de keuze is veranderd */
@@ -2819,8 +2822,8 @@ function prepStof(ids,tvs){ const key=S.niveau+"|"+tvs.join(",")+"|"+ids.join(",
   return "hc"; }
 function startKaView(){ CTX="ka"; sylKA();
   const count = KA.filter(k=>S.sel.has(k.tv)&&kaOk(k)).length, tot=KA.filter(k=>S.sel.has(k.tv)).length, off=S.kaOff||(S.kaOff=new Set());
-  return {fsum:`${count} van ${tot} kenmerkende aspecten`,
-    fijn:`<p class="pnhint">Zet kenmerkende aspecten uit die je (nog) niet wilt oefenen.</p><div class="kabox">${TV.filter(t=>S.sel.has(t.n)).map(t=>{ const ks=KA.filter(k=>k.tv===t.n); return `<div class="kahead" style="color:${col(t.n)}"><strong>Tijdvak ${t.n}: ${esc(t.naam.replace(/^Tijd van /,""))}</strong><button class="linkbtn" data-kaall="${t.n}">alles</button><button class="linkbtn" data-kanone="${t.n}">geen</button></div>
+  return {ksum:`${count} van ${tot} kenmerkende aspecten`,dsum:"",fijnDv:"",
+    fijnKa:`<p class="pnhint">Zet kenmerkende aspecten uit die je (nog) niet wilt oefenen.</p><div class="kabox">${TV.filter(t=>S.sel.has(t.n)).map(t=>{ const ks=KA.filter(k=>k.tv===t.n); return `<div class="kahead" style="color:${col(t.n)}"><strong>Tijdvak ${t.n}: ${esc(t.naam.replace(/^Tijd van /,""))}</strong><button class="linkbtn" data-kaall="${t.n}">alles</button><button class="linkbtn" data-kanone="${t.n}">geen</button></div>
         <div class="kachips">${ks.map(k=>`<button class="chip kachip" style="--c:${col(t.n)}" aria-pressed="${!off.has(k.n)}" data-ka="${k.n}" title="${esc(k.t)}"><b>${k.n}</b>${esc(KAMAP.short[k.n-1])}</button>`).join("")}</div>`; }).join("")}</div>`,
     oef:`<div class="list">
       ${S.sel.size>1?`<button class="item" data-m="ka2tv" ${count?"":"disabled"}><span class="txt"><strong>In welk tijdvak?</strong><span class="sub">Je ziet een kenmerkend aspect en kiest het tijdvak</span></span></button>`:""}
@@ -2861,13 +2864,16 @@ function startKaView(){ CTX="ka"; sylKA();
 function startHcView(){ CTX="hc"; LEESOV=false; LEESVID=false;
   const H=S.hc; sylHC(H); if(H.niveau==="tl") S.dvSel=new Set(H.dv.map(d=>d.nr));
   const intro=H.parts?(H.parts.some(i=>KAPART[i])?`<p class="pnhint">Je oefent de contexten door elkaar, met de tijdvakken en kenmerkende aspecten als achtergrond.</p>`:`<p class="pnhint">Je oefent de stof door elkaar.</p>`):(H.url?`<p class="pnhint"><a href="${H.url}" target="_blank" rel="noopener">Lees de uitleg op ${H.urlLabel||"de bron"}</a></p>`:"");
-  const n=H.dv.filter(d=>S.dvSel.has(d.nr)).length;
-  return {fsum:`${n} van ${H.dv.length} deelvragen`,
-    fijn:H.niveau==="tl"?"":`<p class="pnhint">Zet deelvragen uit die je (nog) niet wilt oefenen.</p><div class="list">${H.dv.map(d=>(H.parts&&(d.nr===1||H.dv[d.nr-2].src!==d.src)?`<p class="dvgrp">${esc(d.srcT)}</p>`:"")+(d.kaPart&&S.hcTvs?(()=>{ const off=S.kaOff||new Set(), tot=KA.filter(k=>k.tv===d.c), n=tot.filter(k=>!off.has(k.n)).length, op=S.dvkaOpen&&S.dvkaOpen.has(d.nr); return `<div class="dvcard" style="border-left:8px solid ${col(d.c)}"><div class="dvhead"><button class="item"  aria-pressed="${S.dvSel.has(d.nr)}" data-dv="${d.nr}">
-      <span class="txt"><strong>${d.nr}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
+  const isT=d=>!!(d.kaPart&&S.hcTvs), dvT=H.dv.filter(isT), dvC=H.dv.filter(d=>!isT(d)), n=dvC.filter(d=>S.dvSel.has(d.nr)).length;
+  const dvRow=(d,num)=>((H.parts&&(d.nr===1||H.dv[d.nr-2].src!==d.src)?`<p class="dvgrp">${esc(d.srcT)}</p>`:"")+(d.kaPart&&S.hcTvs?(()=>{ const off=S.kaOff||new Set(), tot=KA.filter(k=>k.tv===d.c), n=tot.filter(k=>!off.has(k.n)).length, op=S.dvkaOpen&&S.dvkaOpen.has(d.nr); return `<div class="dvcard" style="border-left:8px solid ${col(d.c)}"><div class="dvhead"><button class="item"  aria-pressed="${S.dvSel.has(d.nr)}" data-dv="${d.nr}">
+      <span class="txt"><strong>${num}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
       <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button><button class="dvchev" data-dvchev="${d.nr}" aria-expanded="${!!op}" aria-label="Kenmerkende aspecten van tijdvak ${d.c} aan- of uitzetten" title="Kenmerkende aspecten aan- of uitzetten">▾</button></div><div class="dvpanel" ${op?"":"hidden"}><p class="dvpt">Kenmerkende aspecten <span class="kacnt">(${n} van ${tot.length})</span></p><div class="kachips">${tot.map(k=>`<button class="chip kachip" style="--c:${col(d.c)}" aria-pressed="${!off.has(k.n)}" data-dvkachip="${k.n}" title="${esc(k.t)}"><b>${k.n}</b>${esc(KAMAP.short[k.n-1])}</button>`).join("")}</div></div></div>`; })():`<button class="item" style="border-left:8px solid ${col(d.c)}" aria-pressed="${S.dvSel.has(d.nr)}" data-dv="${d.nr}">
-      <span class="txt"><strong>${d.nr}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
-      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button></button>`)).join("")}</div>`,
+      <span class="txt"><strong>${num}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
+      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button></button>`));
+  const offK=S.kaOff||new Set(), kaAll=S.hcTvs?KA.filter(k=>S.hcTvs.includes(k.tv)):[], kaN=kaAll.filter(k=>!offK.has(k.n)).length;
+  return {ksum:dvT.length?`${kaN} van ${kaAll.length} kenmerkende aspecten`:"",dsum:`${n} van ${dvC.length} deelvragen`,
+    fijnKa:dvT.length?`<p class="pnhint">Zet tijdvakken of kenmerkende aspecten uit die je (nog) niet wilt oefenen.</p><div class="list">${dvT.map(d=>dvRow(d,d.nr)).join("")}</div>`:"",
+    fijnDv:H.niveau==="tl"||!dvC.length?"":`<p class="pnhint">Zet deelvragen uit die je (nog) niet wilt oefenen.</p><div class="list">${dvC.map((d,i)=>dvRow(d,i+1)).join("")}</div>`,
     oef:`${intro}<div class="list">
       ${hcModes(H).map(([m,t,s])=>{ const why=S.dvSel.size?hcWhy(H,m):""; return `<button class="item" data-m="${m}" ${S.dvSel.size&&!why?"":"disabled"}><span class="txt"><strong>${t}</strong><span class="sub">${why||s}</span></span></button>`; }).join("")}
     </div>${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}`,osum:`${hcModes(H).length} oefeningen`,order:["quiz","quizteams","bord","bingo","bingoklas","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","typ","denker","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"],
@@ -2880,11 +2886,12 @@ function stofText(ids,tvs){ const p=[]; if(tvs.length) p.push(tvs.length===1?`ti
 function goText(ids,tvs){ const nv=S.niveau.toUpperCase(); const tvT=tvs.length===1?`tijdvak ${tvs[0]}`:`${tvs.length} tijdvakken`, hcT=ids.length===1?HCDATA[ids[0]].titel:`${ids.length} ${S.niveau==="tl"?"onderwerpen":"contexten"}`;
   return !ids.length&&!tvs.length?(S.niveau==="tl"?"Kies eerst een onderwerp":"Kies eerst een tijdvak of context"):!ids.length?`${nv}: Oefenen met ${tvT} ›`:!tvs.length?`${nv}: Oefenen met ${hcT} ›`:`${nv}: Oefenen met ${tvT} en ${hcT} ›`; }
 function startRefresh(ids,tvs){ S.stofIds=ids; S.stofTvs=tvs;
-  const fj=app.querySelector("#pnb-fijn"), fsec=fj&&fj.closest("section"), fs=app.querySelector("#pns-fijn"), ob=app.querySelector("#pnb-oef"), g=app.querySelector("#hcgo");
+  const setSub=(id,html,sum)=>{ const b=app.querySelector("#pnb-"+id), d=b&&b.closest("details"); if(!d) return; d.style.display=html?"":"none"; b.innerHTML=html||""; const e=app.querySelector("#pns-"+id); if(e) e.textContent=sum||""; };
+  const ob=app.querySelector("#pnb-oef"), g=app.querySelector("#hcgo");
   if(g){ g.disabled=!ids.length&&!tvs.length; g.textContent=goText(ids,tvs); }
-  if(!ids.length&&!tvs.length){ S.stofMode=null; S.stofKey=null; if(fsec) fsec.style.display="none"; if(ob) ob.innerHTML=`<p class="note">Kies eerst je stof.</p>`; return; }
+  if(!ids.length&&!tvs.length){ S.stofMode=null; S.stofKey=null; setSub("kafijn",""); setSub("dvfijn",""); if(ob) ob.innerHTML=`<p class="note">Kies eerst je stof.</p>`; return; }
   const v=prepStof(ids,tvs)==="ka"?startKaView():startHcView();
-  if(fsec){ fsec.style.display=v.fijn?"":"none"; fj.innerHTML=v.fijn; fs.textContent=v.fsum; }
+  setSub("kafijn",v.fijnKa,v.ksum); setSub("dvfijn",v.fijnDv,v.dsum);
   if(ob) ob.innerHTML=v.oef;
   if(ob) sorteerMenu(v.order); v.bind(); if(ob){ try{ decorate(); }catch(e){} } }
 /* het scherm met de oefeningen, na een klik op de gele knop */
@@ -9710,7 +9717,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261216145016"; let last=0, shown=false;
+  const BUILD="20261216150235"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
