@@ -2806,7 +2806,7 @@ function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
   menuScroll("home");
 }
 /* ---------- Startscherm: alle keuzes in één scherm met in- en uitklapbare vensters ---------- */
-S.pnl={leerweg:true,stof:true,kafijn:false,dvfijn:false,oef:true,ex:true};
+S.pnl={leerweg:true,stof:true,kafijn:false,dvfijn:false,oef:true,ex:true,psw:true};
 function subpnl(id,title){ return `<details class="subpnl" data-pn="${id}" ${S.pnl[id]?"open":""} style="display:none"><summary><span class="pnt">${title}</span><span class="pns" id="pns-${id}"></span><span class="pnc" aria-hidden="true"></span></summary><div class="pnlbody" id="pnb-${id}"></div></details>`; }
 function pnl(id,num,title,sum,body){ return `<section class="section pnsec"><details class="pnl" data-pn="${id}" ${S.pnl[id]?"open":""}><summary>${num?`<span class="pnn">${num}</span>`:""}<span class="pnt">${title}</span><span class="pns" id="pns-${id}">${sum}</span><span class="pnc" aria-hidden="true"></span></summary><div class="pnlbody" id="pnb-${id}">${body}</div></details></section>`; }
 function stofSum(ids,tvs){ const e=app.querySelector("#pns-stof"); if(e) e.textContent=stofText(ids,tvs)||"nog niets gekozen"; }
@@ -13244,11 +13244,10 @@ if(SHOW_PSW){
   const _home=home;
   home=function(){ _home.apply(this,arguments);
     if(S.deel==="ob") return; /* onderbouw: geen Countdown */
-    const sec=app.querySelector("section.section:last-of-type .pnlbody")||app.querySelector("section.section:last-of-type"); if(!sec) return;
+    const exb=app.querySelector("#pnb-ex"), sec=exb&&exb.closest("section"); if(!sec) return;
     const nv=S.niveau==="tl"?"TL":S.niveau==="vwo"?"VWO":"HAVO";
-    const wrap=document.createElement("div"); wrap.id="pswwrap";
-    wrap.innerHTML=`<h3 class="hcsub">Examenspel</h3><div class="list"><button class="item" id="pswgo" data-ico="1"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 2.5h5M12 2.5v3.5M12 13.5V9M12 13.5l3 2M18.4 6.2l1.5-1.5"/></svg></span><span class="txt"><strong>Countdown</strong><span class="sub">Gaat over de gehele examenstof van ${nv}. Drie rondes tegen de klok plus een bonusronde: koppel negen omschrijvingen aan negen antwoorden. Met jokers en punten.</span></span><span class="tag">spel</span></button></div>`;
-    sec.appendChild(wrap); wrap.querySelector("#pswgo").onclick=()=>pswStart(home); };
+    const body=`<div class="list"><button class="item" id="pswgo" data-ico="1"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M9.5 2.5h5M12 2.5v3.5M12 13.5V9M12 13.5l3 2M18.4 6.2l1.5-1.5"/></svg></span><span class="txt"><strong>Countdown</strong><span class="sub">Gaat over de gehele examenstof van ${nv}. Drie rondes tegen de klok plus een bonusronde: koppel negen omschrijvingen aan negen antwoorden. Met jokers en punten.</span></span><span class="tag">spel</span></button></div>`;
+    sec.insertAdjacentHTML("afterend",pnl("psw","","Examenspel","",body)); const pd=app.querySelector("#pnb-psw"); pd.closest("details").addEventListener("toggle",e=>{ S.pnl.psw=e.target.open; }); pd.querySelector("#pswgo").onclick=()=>pswStart(home); };
 }
 
 /* ---------- Kolonie Quiz (tijdvak 8, havo en vwo bovenbouw, KA 33 modern imperialisme): Welk moederland? / Klik de kolonie / Noem de kolonie ---------- */
