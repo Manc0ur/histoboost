@@ -9819,10 +9819,11 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
 (function(){
   const BUILD="20261211105507"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
-    fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
+    fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||String(j.v)<=BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
       d.innerHTML='<span>Er is een nieuwe versie van HistoBoost.</span><button type="button">Vernieuwen</button>';
-      d.querySelector("button").onclick=()=>location.reload(); document.body.appendChild(d); }).catch(()=>{}); }
+      d.querySelector("button").onclick=()=>{ try{ location.replace(location.pathname+"?nv="+j.v+location.hash); }catch(e){ location.reload(); } }; document.body.appendChild(d); }).catch(()=>{}); }
+  try{ if(/[?&]nv=\d+/.test(location.search)) history.replaceState(history.state,"",location.pathname+location.hash); }catch(e){}
   window.addEventListener("load",()=>setTimeout(check,3000));
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") check(); });
 })();
