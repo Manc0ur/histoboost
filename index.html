@@ -3959,7 +3959,7 @@ const HC_UIT=(()=>{ const out={}, lv=(arr,vwo)=>arr.filter(u=>vwo||!u.vwo).map(u
   return out; })();
 function hcUitItems(){ const H=S.hc, out=[];
   H.dv.filter(d=>S.dvSel.has(d.nr)).forEach(d=>{
-    if(H.ob){ (d.doelen||[]).filter(g=>(g.pts||[]).length>=2&&/^Je kunt (uitleggen|beschrijven|noemen|vertellen|verklaren|vergelijken|aangeven)/.test(g.t)).forEach(g=>
+    if(H.ob){ (d.doelen||[]).filter(g=>(g.pts||[]).length>=2&&(/^Je kunt (uitleggen|beschrijven|noemen|vertellen|verklaren|vergelijken|aangeven)/.test(g.t)||/^Je kunt .{0,60}\b(noemen|beschrijven)\b/.test(g.t))).forEach(g=>
       out.push({kind:"Uitleggen",explain:1,cp:"ob",ask:"Kun je dit? Schrijf je antwoord in je eigen woorden op.",txt:g.t,sub:`${d.vraag} (${d.periode})`,vb:g.pts,show:g.t,c:d.c,uitleg:""})); }
     else { const U=HC_UIT[(d.src||H.id)+"|"+(d.srcNr||d.nr)];
       if(U){ U.forEach((u,ui)=>out.push({kind:"Uitleggen",explain:1,cp:"hc",grp:(d.src||H.id)+"|"+(d.srcNr||d.nr),ask:"Beantwoord deze vraag in je eigen woorden.",txt:u.vraag,sub:`${d.srcT||H.titel}, ${u.periode}`,vb:u.pts,full:u.src?Object.entries(u.src).flatMap(([n,ix])=>{ const D=(HCDATA[(d.src||H.id)]||H).dv.find(x=>x.nr===+n); return D?ix.map(i=>D.tekst[i]):[]; }).filter(Boolean):u.par.map(i=>d.tekst[i]).filter(Boolean),show:u.vraag,c:d.c,uitleg:""})); return; }
@@ -4035,7 +4035,7 @@ function typPlay(scope,back,kind,sel0){
     const by={}; shuffle(bigPool()).forEach(q=>{ const c=typCat(q); if(sel.has(c)) (by[c]=by[c]||[]).push(q); });
     const out=[], keys=Object.keys(by); let more=true; while(out.length<10&&more){ more=false; shuffle(keys).forEach(c=>{ if(out.length<10&&by[c].length){ out.push(by[c].shift()); more=true; } }); }
     return shuffle(out); };
-  const chipsHtml=()=>avail.length<2?"":`<div class="fcbar" role="group" aria-label="Soort vragen"><button class="chip" style="--c:var(--t5)" aria-pressed="${allSel()}" data-tcat="*">Alles</button>${avail.map(([c,l])=>`<button class="chip" style="--c:var(--t5)" aria-pressed="${!allSel()&&sel.has(c)}" data-tcat="${c}">${c==="uitleggen"?(scope==="hc"?"Deelvragen uitleggen":"Kenmerkende aspecten uitleggen"):l}</button>`).join("")}</div>`;
+  const chipsHtml=()=>avail.length<2?"":`<div class="fcbar" role="group" aria-label="Soort vragen"><button class="chip" style="--c:var(--t5)" aria-pressed="${allSel()}" data-tcat="*">Alles</button>${avail.map(([c,l])=>`<button class="chip" style="--c:var(--t5)" aria-pressed="${!allSel()&&sel.has(c)}" data-tcat="${c}">${c==="uitleggen"?(scope==="hc"?(S.hc&&S.hc.ob?"Leerdoelen uitleggen":"Deelvragen uitleggen"):"Kenmerkende aspecten uitleggen"):l}</button>`).join("")}</div>`;
   let qs=buildSet(), i=0, pts=0; const missed=[];
   const bindChips=()=>app.querySelectorAll("[data-tcat]").forEach(b=>b.onclick=()=>{ const c=b.dataset.tcat;
     if(c==="*") avail.forEach(a=>sel.add(a[0])); else if(allSel()){ sel.clear(); sel.add(c); } else if(sel.has(c)){ sel.delete(c); if(!sel.size) avail.forEach(a=>sel.add(a[0])); } else sel.add(c);
@@ -9812,7 +9812,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261217104940"; let last=0, shown=false;
+  const BUILD="20261217110338"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10085,7 +10085,7 @@ const _hcModes=hcModes;
 hcModes=function(H){ let m=_hcModes(H); if(!H.ob) return m;
   const i=m.findIndex(x=>x[0]==="tijdmachine");
   m=m.filter(x=>OB_MODES.includes(x[0]));
-  return m.map(x=>x[0]==="lees"?["lees","Bestudeer de stof","De leerdoelen per onderdeel, met de begrippen, personen en gebeurtenissen"]:x); };
+  return m.map(x=>x[0]==="lees"?["lees","Bestudeer de stof","De leerdoelen per onderdeel, met de begrippen, personen en gebeurtenissen"]:x[0]==="typ"?[x[0],x[1],String(x[2]).replace("een deelvraag","een leerdoel")]:x); };
 const _hcWhy=hcWhy;
 hcWhy=function(H,m){ if(m==="kaart"&&H.ob&&!H.map.some(x=>S.dvSel.has(x.dv))) return "Bij deze keuze zijn te weinig plaatsen."; return _hcWhy(H,m); };
 const _sylHC=sylHC; sylHC=function(H){ if(H.ob){ SYL=null; return; } _sylHC(H); };
