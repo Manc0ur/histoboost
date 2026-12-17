@@ -3978,7 +3978,7 @@ function kaParts(k){ const P=KA_PARTS[k.n]; if(!P||!k.vb) return null; const Y=K
   k.vb.forEach((v,i)=>{ if(!used.has(i)&&!kaDrop(k.n,i)) out[out.length-1].vb.push(v); });
   (KA_VBADD[k.n]||[]).forEach(([pi,t])=>{ if(out[pi]) out[pi].vb.push(t); }); return out; }
 function kaItems(n,scope,nU,loose){ scope=scope||"ka";
-  const cx=bdCtx(scope), out=[], nEx0=scope==="hc"?Math.min(3,new Set(hcUitItems().map((q,i)=>q.grp||i)).size):(cx.K.filter(k=>(k.vb||[]).length>=2).length>=3?3:0), nEx=nU===undefined?nEx0:Math.min(nU,nEx0);
+  const cx=bdCtx(scope), out=[], nCap=nU===undefined?3:nU, nEx0=scope==="hc"?Math.min(nCap,new Set(hcUitItems().map((q,i)=>q.grp||i)).size):(cx.K.filter(k=>(k.vb||[]).length>=2).length>=3?Math.min(nCap,cx.K.filter(k=>(k.vb||[]).length>=2).length):0), nEx=nU===undefined?nEx0:Math.min(nU,nEx0);
   const mkI=()=>{ const g=bdRnd(cx.gk); if(!g) return null; const t=g.t, P=parseGk(t.tekst); if(P.gaps.length<2) return null;
     let txt=""; P.parts.forEach(x=>{ txt+=typeof x==="string"?x:`\u0001${x.g}\u0002`; });
     const sents=txt.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý\u0001‘'"(…])/); const si=shuffle(sents.map((_,i)=>i)).find(i=>/\u0001/.test(sents[i])); if(si===undefined) return null;
@@ -3992,7 +3992,7 @@ function kaItems(n,scope,nU,loose){ scope=scope||"ka";
   const mkU=()=>{ if(UL) return UL[ui++]||null; const k=bdRnd(cx.K.filter(k=>(k.vb||[]).length>=2)); if(!k) return null; const parts=kaParts(k); return {kind:"Uitleggen",explain:1,cp:"ka",ask:parts?"Leg uit wat dit kenmerkend aspect inhoudt. Licht elk onderdeel toe en noem zelf voorbeelden.":"Leg uit wat dit kenmerkend aspect inhoudt. Noem zelf voorbeelden.",txt:`${k.n}. ${k.t}`,sub:`Tijdvak ${k.tv}: ${tvOf(k.tv).naam}`,vb:parts?parts.flatMap(x=>x.vb):kaVbOrder(k),parts,show:k.t,c:k.tv,uitleg:""}; };
   const mkU_old=()=>{ const k=null; if(!k) return null;
     return {kind:"Uitleggen",explain:1,ask:"Leg uit wat dit kenmerkend aspect inhoudt. Noem zelf voorbeelden.",txt:`${k.n}. ${k.t}`,sub:`Tijdvak ${k.tv}: ${tvOf(k.tv).naam}`,vb:k.vb,show:k.t,c:k.tv,uitleg:""}; };
-  const seen=new Set(); const add=(f,cnt)=>{ for(let t=0;t<60&&cnt>0;t++){ const q=f(); if(q&&!seen.has(q.kind+q.show+q.txt)){ seen.add(q.kind+q.show+q.txt); out.push(q); cnt--; } } };
+  const seen=new Set(); const add=(f,cnt)=>{ for(let t=0;t<60+cnt*15&&cnt>0;t++){ const q=f(); if(q&&!seen.has(q.kind+q.show+q.txt)){ seen.add(q.kind+q.show+q.txt); out.push(q); cnt--; } } };
   add(mkU,nEx); add(mkI,n-out.length); return (loose||out.length>=3)?shuffle(out):[]; }
 function kaExplain(box,q,done){
   box.innerHTML=`<textarea id="uit" rows="5" aria-label="Jouw uitleg" placeholder="${q.parts?"Leg elk onderdeel in je eigen woorden uit. Noem voorbeelden.":"Schrijf in je eigen woorden wat dit kenmerkend aspect inhoudt. Noem voorbeelden."}" style="width:100%;font:inherit;font-size:1.02rem;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-sizing:border-box"></textarea>
@@ -4017,15 +4017,33 @@ function kaExplain(box,q,done){
       <div class="row"><button class="btn" id="uok">Klaar</button></div>${q.full?`<details style="margin-top:.8rem"><summary>Lees de tekst uit de syllabus</summary>${q.full.map(x=>`<p>${esc(x)}</p>`).join("")}</details>`:""}</div>`;
     box.querySelector("#uok").onclick=()=>{ const n=box.querySelectorAll("input:checked").length, tot=q.vb.length; const gain=n>=Math.ceil(tot/2)?2:n>=1?1:0;
       box.querySelector("#uok").disabled=true; box.querySelectorAll("input").forEach(x=>x.disabled=true); done(gain,`${n} van de ${tot} punten genoemd.`); }; }; }
-function typPlay(scope,back,kind){
-  const qs=(function(){ let a=typItems(scope,4), b=[]; try{ b=kaItems(6,scope,3,true); }catch(e){}
+/* categorie van een vraag bij Typ het antwoord (voor de vinkjes) */
+const TYP_CATS=[["begrip","Begrippen"],["persoon","Personen"],["gebeurtenis","Gebeurtenissen"],["jaartal","Jaartallen"],["invullen","Invullen in een tekst"],["uitleggen","Uitleggen"]];
+const typCat=q=>q.explain?"uitleggen":q.kind==="Invullen"?"invullen":q.kind==="Persoon"?"persoon":q.kind==="Gebeurtenis"?(q.num?"jaartal":"gebeurtenis"):"begrip";
+function typPlay(scope,back,kind,sel0){
+  const mixAll=function(){ let a=typItems(scope,4), b=[]; try{ b=kaItems(6,scope,3,true); }catch(e){}
     const seen=new Set(), all=[]; [...a,...b].forEach(q=>{ const k=q.kind+q.show+q.txt; if(!seen.has(k)){ seen.add(k); all.push(q); } });
     if(all.length<10){ typItems(scope,14).forEach(q=>{ const k=q.kind+q.show+q.txt; if(all.length<10&&!seen.has(k)){ seen.add(k); all.push(q); } }); }
-    return shuffle(all).slice(0,10); })();
-  if(qs.length<3){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="lead">Bij deze keuze zijn er te weinig omschrijvingen. Kies meer tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; return; }
-  let i=0, pts=0; const missed=[];
+    return shuffle(all).slice(0,10); };
+  const bigPool=function(){ let a=[], b=[]; try{ a=typItems(scope,400); }catch(e){} try{ b=kaItems(40,scope,40,true); }catch(e){}
+    const seen=new Set(), all=[]; [...a,...b].forEach(q=>{ const k=q.kind+q.show+q.txt; if(!seen.has(k)){ seen.add(k); all.push(q); } }); return all; };
+  const pool0=bigPool(), avail=TYP_CATS.filter(([c])=>pool0.filter(q=>typCat(q)===c).length>=(c==="uitleggen"?1:3));
+  const sel=new Set((sel0&&sel0.length?sel0:avail.map(c=>c[0])).filter(c=>avail.some(a=>a[0]===c)));
+  if(!sel.size) avail.forEach(a=>sel.add(a[0]));
+  const allSel=()=>avail.every(([c])=>sel.has(c)), minQ=()=>sel.size===1&&sel.has("uitleggen")?1:3;
+  const buildSet=function(){ if(allSel()) return mixAll();
+    const by={}; shuffle(bigPool()).forEach(q=>{ const c=typCat(q); if(sel.has(c)) (by[c]=by[c]||[]).push(q); });
+    const out=[], keys=Object.keys(by); let more=true; while(out.length<10&&more){ more=false; shuffle(keys).forEach(c=>{ if(out.length<10&&by[c].length){ out.push(by[c].shift()); more=true; } }); }
+    return shuffle(out); };
+  const chipsHtml=()=>avail.length<2?"":`<div class="fcbar" role="group" aria-label="Soort vragen"><button class="chip" style="--c:var(--t5)" aria-pressed="${allSel()}" data-tcat="*">Alles</button>${avail.map(([c,l])=>`<button class="chip" style="--c:var(--t5)" aria-pressed="${!allSel()&&sel.has(c)}" data-tcat="${c}">${c==="uitleggen"?(scope==="hc"?"Deelvragen uitleggen":"Kenmerkende aspecten uitleggen"):l}</button>`).join("")}</div>`;
+  let qs=buildSet(), i=0, pts=0; const missed=[];
+  const bindChips=()=>app.querySelectorAll("[data-tcat]").forEach(b=>b.onclick=()=>{ const c=b.dataset.tcat;
+    if(c==="*") avail.forEach(a=>sel.add(a[0])); else if(allSel()){ sel.clear(); sel.add(c); } else if(sel.has(c)){ sel.delete(c); if(!sel.size) avail.forEach(a=>sel.add(a[0])); } else sel.add(c);
+    qs=buildSet(); i=0; pts=0; missed.length=0; if(qs.length<minQ()) tooFew(); else ask(); });
+  function tooFew(){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>${chipsHtml()}<p class="lead">Bij deze keuze zijn er te weinig vragen. Kies meer soorten vragen, tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; bindChips(); }
+  if(qs.length<minQ()){ if(allSel()||!avail.length){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="lead">Bij deze keuze zijn er te weinig omschrijvingen. Kies meer tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; return; } tooFew(); return; }
   function ask(){ const q=qs[i]; let tries=0, hint=false, done=false;
-    app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>
+    app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>${chipsHtml()}
     <div class="meta"><span>Typ het antwoord</span><span>Vraag ${i+1} van ${qs.length} · ${pts} punten</span></div>
     <div class="progress"><i style="width:${i/qs.length*100}%"></i></div>
     <div class="qcard" ${q.c?`style="--c:${col(q.c)}"`:""} data-fbid="${esc("Typ het antwoord: "+q.kind+" ("+q.show+")|vraag "+(i+1)+" van "+qs.length)}">
@@ -4034,7 +4052,7 @@ function typPlay(scope,back,kind){
       <form id="tf" class="row" style="margin-top:1rem;gap:.5rem;align-items:center" autocomplete="off"><input id="tin" type="text" ${q.num?'inputmode="numeric"':""} aria-label="Jouw antwoord" placeholder="${q.num?"Typ het jaartal":"Typ je antwoord"}" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:10rem;font:inherit;font-size:1.05rem;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"><button class="btn" id="tok" type="submit">Controleer</button></form>
       <div class="row" style="margin-top:.6rem;gap:.5rem"><button class="btn ghost" id="thint" type="button">Hint</button><button class="btn ghost" id="tshow" type="button">Ik weet het niet</button></div>
       <div id="fb" role="status" aria-live="polite"></div></div>`;
-    app.querySelector("#back").onclick=back;
+    app.querySelector("#back").onclick=back; bindChips();
     if(q.explain){ app.querySelector("#tf").remove(); app.querySelector("#thint").parentNode.remove();
       kaExplain(app.querySelector("#exbox"),q,(gain,note,skip)=>{ pts+=gain; if(gain<2) missed.push(q); try{ KL.add("typ",null,gain,2,"Kenmerkend aspect uitleggen: "+q.show,null); }catch(e){}
         app.querySelector("#fb").innerHTML=`<div class="feedback ${gain>=2?"good":"badf"}"><p><strong>${skip?"Dit moet je nog oefenen.":gain>=2?"Goed!":gain?"Een deel genoemd.":"Nog niet genoemd."}</strong> ${esc(note||"")}${skip?` Voorbeelden: ${q.vb.map(esc).join(" ")}`:""}</p></div><div class="row" style="margin-top:1rem"><button class="btn" id="tnx">${i+1<qs.length?"Volgende":"Bekijk de uitslag"}</button></div>`;
@@ -4060,7 +4078,7 @@ function typPlay(scope,back,kind){
     <div class="feedback ${pts>=max*.7?"good":"badf"}"><p><strong>${pts} van de ${max} punten.</strong> Zonder hint en in één keer goed levert 2 punten op, met een hint of een tweede poging 1 punt.</p></div>
     ${missed.length?`<h3>Dit moet je nog oefenen</h3><ul>${missed.map(q=>q.explain?`<li><strong>${esc(q.txt)}</strong> (uitleggen): ${esc(q.vb.join(" "))}</li>`:`<li><strong>${esc(q.show)}</strong> (${esc(q.kind.toLowerCase())}): ${esc(q.txt)}</li>`).join("")}</ul>`:`<p>Alles goed beantwoord. Knap!</p>`}
     <div class="row" style="margin-top:1rem"><button class="btn" id="tagain">Nieuwe ronde</button></div>`;
-    app.querySelector("#back").onclick=back; app.querySelector("#tagain").onclick=()=>typPlay(scope,back,kind); window.scrollTo(0,0); }
+    app.querySelector("#back").onclick=back; app.querySelector("#tagain").onclick=()=>typPlay(scope,back,kind,[...sel]); window.scrollTo(0,0); }
   ask(); }
 /* ---------- Bingo: bingokaart van 5 bij 5 met begrippen, personen en gebeurtenissen ---------- */
 const SHOW_BINGO=true /*live: aan sinds 2026-12-01*/;
@@ -9794,7 +9812,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261216213030"; let last=0, shown=false;
+  const BUILD="20261217063912"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
