@@ -8463,7 +8463,7 @@ function exCv(q,st){
   const kaInfo=q.ka.length?`<p class="kas" style="margin-top:.8rem">Kenmerkende aspecten in dit correctievoorschrift: ${q.ka.map(n=>`KA ${n} (${esc(kaOf(n).t)})`).join("; ")}</p>`:"";
   const auto=st.auto?`<div class="autofb"><h3>Nagekeken door Claude: ${st.score??0} van ${q.cv.max} ${q.cv.max===1?"punt":"punten"}</h3>${st.auto.feedback?`<p>${esc(st.auto.feedback)}</p>`:""}${st.auto.tip?`<p><strong>Tip:</strong> ${esc(st.auto.tip)}</p>`:""}<p class="cvnote">Claude kan zich vergissen. Vergelijk je antwoord zelf met het correctievoorschrift hieronder en pas de vinkjes aan als je het er niet mee eens bent.</p></div>`:"";
   return `${auto}<details class="cv cvd" ${EXCV.open?"open":""}><summary><strong>Correctievoorschrift</strong> <span style="font-weight:400;color:var(--muted)">(maximaal ${q.cv.max} ${q.cv.max===1?"punt":"punten"})</span></summary>${rows}${kaInfo}
-    <div class="row cvscore" style="margin-top:1rem">${scored?`<p style="margin:0"><strong>Jouw score: <span id="sc">${st.score??0}</span> van ${q.cv.max}</strong> <span style="color:var(--muted)">(kies per onderdeel hoeveel punten je antwoord verdient)</span></p>`
+    <div class="row cvscore" style="margin-top:1rem">${scored?`<p style="margin:0"><strong>Jouw score: <span id="sc">${st.score??0}</span> van ${q.cv.max}</strong> <span style="color:var(--muted)">(kies per onderdeel hoeveel punten je antwoord verdient)</span></p><p id="capmsg" class="cvnote" role="status" aria-live="polite" style="margin:.5rem 0 0;font-weight:600;color:var(--or)" hidden></p>`
       :`<label><strong>Jouw score</strong> <select id="scsel" class="sel">${Array.from({length:q.cv.max+1},(_,i)=>`<option ${st.score===i?"selected":""}>${i}</option>`).join("")}</select> van ${q.cv.max}</label>`}</div></details>`;
 }
 function exMcHtml(q,st,shown){
@@ -8527,7 +8527,8 @@ function exRun(list,i){
         else say("Het nakijken is niet gelukt. Probeer het opnieuw, of kijk zelf na.");
       }
     };
-    const recalc=()=>{ st.score=Math.min(q.cv.max,[...app.querySelectorAll(".cvrow input")].reduce((a,c)=>a+(c.checked?+c.dataset.s:0),0)+[...app.querySelectorAll(".cvmulti")].reduce((a,r)=>a+(+r.dataset.v||0),0));
+    const recalc=()=>{ const raw=[...app.querySelectorAll(".cvrow input")].reduce((a,c)=>a+(c.checked?+c.dataset.s:0),0)+[...app.querySelectorAll(".cvmulti")].reduce((a,r)=>a+(+r.dataset.v||0),0); st.score=Math.min(q.cv.max,raw);
+      const cm=app.querySelector("#capmsg"); if(cm){ if(raw>q.cv.max){ cm.hidden=false; cm.textContent="Let op: je hebt "+raw+" punten aangeklikt, maar voor deze vraag kun je maximaal "+q.cv.max+" "+(q.cv.max===1?"punt":"punten")+" halen. Je score is gezet op "+q.cv.max+". Staan er alternatieven bij (\u201Cof\u201D) of een keuze uit meerdere antwoorden, kies dan alleen wat bij jouw antwoord past."; } else { cm.hidden=true; cm.textContent=""; } }
       app.querySelector("#sc").textContent=st.score; exSave(q,st); fx(); };
     app.querySelectorAll(".cvrow input").forEach(cb=>cb.onchange=()=>{ st.checks=st.checks||{}; st.checks[cb.dataset.k]=cb.checked; recalc(); });
     app.querySelectorAll(".cvmulti .cvp").forEach(b=>b.onclick=()=>{ const r=b.closest(".cvmulti"), v=+b.dataset.v; r.dataset.v=v;
@@ -9812,7 +9813,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261217182330"; let last=0, shown=false;
+  const BUILD="20261217183707"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
