@@ -3629,7 +3629,7 @@ function typItems(scope,n){
     const bt=BT(b.a); return {kind:bt,ask:bt==="Gebeurtenis"?"Welke gebeurtenis wordt hier omschreven?":bt==="Persoon"?"Welke persoon wordt hier omschreven?":"Welk begrip hoort bij deze omschrijving?",txt:q,ok:v=>typStemOk(v,alt)?1:typTextOk(v,alt),show:b.a,hint:b.a.charAt(0).toUpperCase()+" … ("+b.a.replace(/\s*\(.*?\)\s*/g," ").trim().length+" tekens)",c:b.c,uitleg:`<strong>${esc(b.a)}</strong>: ${esc(b.q)}`}; };
   const mkP=p=>{ const full=wnm(p), words=[full,p.n,...full.split(/\s+/)]; const q=typBlank(p.u,words);
     return {kind:"Persoon",ask:"Welke persoon wordt hier omschreven?",txt:q,ok:v=>typTextOk(v,[full,p.n,...typSurn(full)]),show:full,hint:full.charAt(0)+" … ("+full.length+" tekens)",c:cx.persC(p),uitleg:`<strong>${esc(full)}</strong>. ${esc(String(p.u).replace(/\s*Wel handig om te weten, geen verplichte stof\.?$/,""))}`}; };
-  const mkE=e=>({kind:"Gebeurtenis",ask:"In welk jaar gebeurde dit? Typ het jaartal.",txt:e.t,ok:v=>typYearOk(v,e.j),show:fmtY(e.j),num:1,hint:e.j<0?"Het was vóór het begin van onze jaartelling.":`Het was in de ${Math.floor(e.j/100)+1}e eeuw.`,c:e.c,uitleg:`<strong>${esc(e.t)}</strong>: ${esc(fmtY(e.j))}.`});
+  const mkE=e=>VANAFJ[Math.round(e.j)]?null:({kind:"Gebeurtenis",ask:"In welk jaar gebeurde dit? Typ het jaartal.",txt:e.t,ok:v=>typYearOk(v,e.j),show:fmtY(e.j),num:1,hint:e.j<0?"Het was vóór het begin van onze jaartelling.":`Het was in de ${Math.floor(e.j/100)+1}e eeuw.`,c:e.c,uitleg:`<strong>${esc(e.t)}</strong>: ${esc(fmtY(e.j))}.`});
   const pools=[[B,mkB,4],[P,mkP,4],[E,mkE,2]], seen=new Set();
   pools.forEach(([L,f,k])=>{ let c=0; for(const x of shuffle(L.slice())){ if(c>=k) break; const q=f(x); if(q&&!seen.has(q.show+q.kind)){ seen.add(q.show+q.kind); out.push(q); c++; } } });
   if(out.length<n) pools.forEach(([L,f])=>{ for(const x of shuffle(L.slice())){ if(out.length>=n) break; const q=f(x); if(q&&!seen.has(q.show+q.kind)){ seen.add(q.show+q.kind); out.push(q); } } });
@@ -4365,7 +4365,8 @@ const qNestT=(a,b)=>{ const x=dNorm(a),y=dNorm(b); return x.length>=4&&y.length>
 const noLeakHint=(h,t)=>h&&qLeak(h,t)&&dNorm(t).length>=5?"":h;
 function qLeak(t,l){ const a=" "+dNorm(String(t||"").replace(/<[^>]*>/g," ")), w=dNorm(String(l||"").replace(/<[^>]*>/g," ")); return w.length>=4&&a.includes(" "+w); }
 function qJaar(e,evs,c,tag,X){
-  const others=[...new Set(evs.filter(x=>Math.round(x.j)!==Math.round(e.j)).sort((a,b)=>Math.abs(a.j-e.j)-Math.abs(b.j-e.j)).map(x=>x.j))].filter((y,i,ar)=>ar.findIndex(z=>Math.round(z)===Math.round(y))===i).slice(0,6);
+  if(VANAFJ[Math.round(e.j)]) return null;
+  const others=[...new Set(evs.filter(x=>Math.round(x.j)!==Math.round(e.j)&&!VANAFJ[Math.round(x.j)]).sort((a,b)=>Math.abs(a.j-e.j)-Math.abs(b.j-e.j)).map(x=>x.j))].filter((y,i,ar)=>ar.findIndex(z=>Math.round(z)===Math.round(y))===i).slice(0,6);
   if(others.length<3) return null;
   const opts=[e.j,...pickN(others,3)].sort((a,b)=>a-b), x=X?X(e):null; /* jaartallen op volgorde van tijd */
   return {id:"jr"+e.j,ask:QTAG("Wanneer?")+"In welk jaar gebeurde dit?",q:e.t,c:c(e),right:String(e.j),
@@ -6392,7 +6393,9 @@ const KA_TL = [
 ].map(a=>({tv:a[0],j:a[1],t:a[2],u:a[3],h:a[4]}));
 const ntClash=(a,b)=>Math.round(a.j)===Math.round(b.j); /* gebeurtenissen uit hetzelfde jaar komen nooit samen in één vraag of reeks */
 const ntDedupe=arr=>{ const out=[]; for(const e of arr){ if(!out.some(p=>ntClash(p,e))) out.push(e); } return out; };
-const fmtY = y => { const r=Math.round(y); if(typeof YLAB!=="undefined"&&S.hc&&S.hc.ob&&YLAB[r]) return YLAB[r]; return r<0 ? `${-r} v.C.` : String(r); };
+/* jaartallen die in feite het begin van een langer proces zijn: overal als "vanaf ..." tonen */
+const VANAFJ={1450:1};
+const fmtY = y => { const r=Math.round(y); if(typeof YLAB!=="undefined"&&S.hc&&S.hc.ob&&YLAB[r]) return YLAB[r]; if(VANAFJ[r]) return "vanaf "+r; return r<0 ? `${-r} v.C.` : String(r); };
 /* ---------- Wanneer gebeurde het? Jaartal raden ---------- */
 // Hoeveel jaar ernaast nog 100 punten oplevert hangt af van hoe lang geleden het was
 const jaarR = y => y < -1000 ? 200 : y < 0 ? 25 : y < 1000 ? 10 : y < 1500 ? 5 : 3;
@@ -9813,7 +9816,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261217193548"; let last=0, shown=false;
+  const BUILD="20261217194633"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||j.v===BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -10078,7 +10081,7 @@ function homeOb(){ S.niveau="tl"; _home();
 home=function(){ if(S.deel==="ob") homeOb(); else _home(); addDeelSwitch(); };
 
 const inY=(y,cap,strongOnly)=>{ const r=Math.round(y), lab=S.hc&&S.hc.ob&&YLAB[r]; let t;
-  if(lab){ t=/^Rond/.test(lab)?"rond"+lab.slice(4):/eeuw/.test(lab)?"in de "+lab:"in "+lab; } else t="in "+fmtY(y);
+  if(lab){ t=/^Rond/.test(lab)?"rond"+lab.slice(4):/eeuw/.test(lab)?"in de "+lab:"in "+lab; } else t=VANAFJ[r]?fmtY(y):"in "+fmtY(y);
   if(cap) t=t[0].toUpperCase()+t.slice(1); return t; };
 /* modi voor Onderbouw */
 const OB_MODES=["lees","flash","koppelb","memory","eend","gk","kruis","typ","galgje","fabel","rgrid","rgame","tijd","tijdlijn","hitster","tijdmachine","keten","mc","quiz","quizteams","bingo","bingoklas","klas"];
