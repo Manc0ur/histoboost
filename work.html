@@ -11618,6 +11618,7 @@ function gkxFit(ans,ctx){ const ka=gkxKind(ans), L=ctx.l1, R=ctx.r1;
     return true; }; }
 /* mini-gatenkaas: twee of drie gaten in een paar zinnen, met één woord te veel in de woordenlijst */
 function rgGat(t){ const P=parseGk(t.tekst); if(P.gaps.length<2) return null;
+  { const OV=gkNear(t).tl?GK_ND:GK_ND2; P.gaps.forEach(x=>{ const nd=OV[x.a+"|"+x.h]; if(nd) x.d=nd.slice(); }); } /* ook hier de zelfgeschreven afleiders gebruiken */
   let txt=""; P.parts.forEach(p=>{ txt+=typeof p==="string"?p:"\u0001"+p.g+"\u0002"; });
   const sents=txt.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý\u0001‘'"(…])/), cnt=s=>(s.match(/\u0001/g)||[]).length;
   const LOOSE=x=>/^(Daarna|Hierna|Daarop|Hierop|Vervolgens|Ook|Hij|Zij|Ze|Hun|Hem|Hen|Haar|Het|Dat|Dit|Deze|Die|Daar|Hier|Daardoor|Hierdoor|Daarmee|Hiermee|Daarom|Dus|Zo|Maar|En|Toen|Later|Intussen|Inmiddels)\b/.test(x.replace(/\u0001\d+\u0002/g,"X"));
@@ -11635,7 +11636,7 @@ function rgGat(t){ const P=parseGk(t.tekst); if(P.gaps.length<2) return null;
   const gopts=[];
   for(let k=0;k<ids.length;k++){ const g=Object.assign({},P.gaps[ids[k]]);
     const fl=w.s.replace(/\u0001(\d+)\u0002/g,(m0,i)=>+i===ids[k]?"\u0001":P.gaps[+i].a), fx=fl.indexOf("\u0001"), fit=gkxFit(ans[k],gkxCtx(fl.slice(0,fx),fl.slice(fx+1)));
-    let ds=gkDist(g,allA,(g.d||[]).filter(x=>x!==g.a),w.s.replace(/\u0001\d+\u0002/g," "),gkNear(t),fit).filter(x=>{ const n=dNorm(x); return !an.has(n)&&!sentN.includes(" "+n+" ")&&![...an].some(y=>y.includes(n)||n.includes(y)); });
+    let ds=gkDist(g,allA,[...new Set([...(g.d||[]),...(GK_XTRA[g.a+"|"+g.h]||[])])].filter(x=>x!==g.a).slice(0,8),w.s.replace(/\u0001\d+\u0002/g," "),gkNear(t),fit).filter(x=>{ const n=dNorm(x); return !an.has(n)&&!sentN.includes(" "+n+" ")&&![...an].some(y=>y.includes(n)||n.includes(y)); });
     if(ds.length<2) return null;
     const oth=ans.filter((_,m)=>m!==k&&fit(ans[m]));
     gopts.push(shuffle([...new Set([ans[k],...ds.slice(0,3),...oth])])); }
