@@ -3126,20 +3126,20 @@ function statusLine(key,ids){
 
 /* ---------- Slimme afleiders ---------- */
 const THEMA = {
-  religie:[8,9,10,15,16,21], economie:[2,3,11,13,25,31,39,48], bestuur:[4,12,14,17,22,23,24,28,30,35],
+  religie:[8,9,10,15,16,21], economie:[2,3,11,13,25,31,39,48], bestuur:[4,12,14,17,22,23,24,28,30,35,47],
   ideeen:[4,19,20,26,27,36], cultuur:[5,20,24], expansie:[6,7,16,18,25,29,33,44,46],
   oorlog:[40,42,43,45], ideologie:[36,37,38,41], samenleving:[1,14,32,34,48,49]
 };
 const themaOf = n => Object.keys(THEMA).filter(t=>THEMA[t].includes(n));
-function kaDistract(k,exclude,prefer=[]){
-  const th=themaOf(k.n);
-  return KA.filter(x=>!exclude.includes(x.n)).map(x=>{
-    let s = themaOf(x.n).some(t=>th.includes(t)) ? 3 : 0;
-    s += x.tv===k.tv ? 2 : Math.abs(x.tv-k.tv)===1 ? 1 : 0;
-    if(prefer.includes(x.n)) s += 2;
-    return {x,s:s+Math.random()*1.5};
-  }).sort((a,b)=>b.s-a.s).slice(0,3).map(o=>o.x);
+/* Afleiders bij kenmerkende aspecten, in vaste volgorde: 1 zelfde thema en zelfde tijdvak, 2 zelfde thema in een nabij tijdvak, 3 zelfde thema in een verder tijdvak (dichtstbij eerst), pas daarna 4 zelfde tijdvak met een ander thema, 5 ander thema in een nabij tijdvak, 6 de rest. Binnen een stap telt toeval (en liefst een kenmerkend aspect uit de gekozen stof). Thema's door Claude ingedeeld: docent graag controleren. */
+function kaTier(k,x){ const th=themaOf(k.n), same=themaOf(x.n).some(t=>th.includes(t)), d=Math.abs(x.tv-k.tv);
+  return {same,d,tier:same?(d===0?0:d===1?1:2):(d===0?3:d===1?4:5)}; }
+function kaRank(k,exclude,prefer=[],sameTv=true){
+  return KA.filter(x=>!exclude.includes(x.n)&&(sameTv||x.tv!==k.tv)).map(x=>{ const t=kaTier(k,x);
+    return {x,s:t.tier*10+((t.tier===2||t.tier===5)?t.d*0.5:0)+(prefer.includes(x.n)?-0.3:0)+Math.random()*0.25};
+  }).sort((a,b)=>a.s-b.s).map(o=>o.x);
 }
+function kaDistract(k,exclude,prefer=[]){ return kaRank(k,exclude,prefer,true).slice(0,3); }
 /* Begrippen die inhoudelijk op elkaar lijken */
 const LIJKT = {
   "Stadsrechten":["Aspirant-poorter","Particularisme","Koopliedengilde"],
@@ -3444,11 +3444,11 @@ function bdGaten(cx,n){
   return null; }
 /* Kenmerkende aspecten: 100 = KA naar tijdvak, 200 = tijdvak naar KA, 300 = voorbeeld, 400 = gebeurtenis, 500 = examenbron */
 const bdTvL=t=>`${t.n}. ${t.naam} (${t.jaren})`;
-function bdKaDis(corr,vbs,mode){
+function bdKaDis(corr,vbs,mode,sameTv){
   const k0=kaOf(corr[0]), bad=new Set(corr);
   vbs.forEach(v=>{ const o=OOK[v]; if(o) o.ka.forEach(n=>bad.add(n)); KA.forEach(x=>{ if((x.vb||[]).includes(v)) bad.add(x.n); }); });
-  const c=shuffle(KA.filter(x=>!bad.has(x.n)&&x.tv!==k0.tv&&Math.abs(x.tv-k0.tv)<=4)).sort((a,b)=>(Math.abs(a.tv-k0.tv)>=2?0:1)-(Math.abs(b.tv-k0.tv)>=2?0:1));
-  const out=[], seen=new Set([bdNorm(k0.t)]); for(const x of c){ const nt=bdNorm(x.t); if(seen.has(nt)) continue; seen.add(nt); out.push(x); if(out.length===3) break; }
+  const c=kaRank(k0,[...bad],[],!!sameTv);
+  const out=[], seen=new Set([bdNorm(k0.t)]); for(const x of c){ const nt=bdNorm(x.t); if(seen.has(nt)||out.includes(x)) continue; seen.add(nt); out.push(x); if(out.length===3) break; }
   return out.length===3?out:null; }
 /* 100 = KA naar tijdvak, 200 = tijdvak naar KA, 300 = voorbeeld naar KA, 400 = 3 KA's bij een tijdvak kiezen uit 6, 500 = 4 KA's bij een tijdvak kiezen uit 6 */
 function bdKA(cx,r){
@@ -3457,7 +3457,7 @@ function bdKA(cx,r){
     return {id:"bk0"+k.n,ask:QTAG("Kenmerkend aspect")+"In welk tijdvak hoort dit kenmerkend aspect?",q:k.t,c:k.tv,right:String(k.tv),opts:[tvOf(k.tv),...tvs].sort((a,b)=>a.n-b.n).map(t=>({id:String(t.n),label:bdTvL(t)})),uitleg:`Dit kenmerkend aspect (${k.n}) hoort bij tijdvak ${esc(bdTvL(tvOf(k.tv)))}.`}; }
   if(r===1){ const ds=bdKaDis([k.n],[],"far"); if(!ds) return null;
     return {id:"bk1"+k.n,ask:QTAG("Kenmerkend aspect")+"Welk kenmerkend aspect hoort bij dit tijdvak?",q:bdTvL(tvOf(k.tv)),c:k.tv,right:String(k.n),opts:shuffle([k,...ds]).map(x=>({id:String(x.n),label:x.t})),uitleg:`Kenmerkend aspect ${k.n}: ${esc(k.t)}.`}; }
-  if(r===2){ const v=bdRnd(k.vb||[]); if(!v) return null; const ook=OOK[v], right=[k.n,...(ook?ook.ka:[])].map(Number), ds=bdKaDis(right,[v],"far"); if(!ds) return null;
+  if(r===2){ const v=bdRnd(k.vb||[]); if(!v) return null; const ook=OOK[v], right=[k.n,...(ook?ook.ka:[])].map(Number), ds=bdKaDis(right,[v],"far",true); if(!ds) return null;
     return {id:"bk2"+k.n+v.slice(0,20),ask:QTAG("Kenmerkend aspect")+"Bij welk kenmerkend aspect past dit voorbeeld het best?",q:v,c:k.tv,right:right.map(String),opts:shuffle([k,...ds]).map(x=>({id:String(x.n),label:x.t})),uitleg:`Dit past bij kenmerkend aspect ${k.n}: ${esc(k.t)}.`}; }
   const need=r===3?3:4, tvs=[...new Set(cx.K.map(x=>x.tv))].filter(t=>KA.filter(x=>x.tv===t).length>=need); if(!tvs.length) return null;
   const t=bdRnd(tvs), corr=pickN(KA.filter(x=>x.tv===t),need), wrong=pickN(KA.filter(x=>x.tv!==t&&Math.abs(x.tv-t)<=2),6-need), all=[...corr,...wrong];
@@ -9817,7 +9817,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261218171236"; let last=0, shown=false;
+  const BUILD="20261218174208"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||String(j.v)<=BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
