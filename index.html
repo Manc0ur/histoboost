@@ -9817,7 +9817,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261218063021"; let last=0, shown=false;
+  const BUILD="20261218072944"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||String(j.v)<=BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
@@ -11680,9 +11680,9 @@ function rgGen(H,t,d,U,opt){
     return null; }
   return null; }
 /* chronologie: vijf gebeurtenissen uit alle gekozen deelvragen (lukt dat niet, dan vier) */
-function rgChr(H,U){ const sel=new Set(rgSel(H)), out=[];
-  for(const e of shuffle(H.tijdlijn.filter(x=>sel.has(x.dv)))){ const t=onePart(e.t); if(U.has(e.t)||out.some(p=>ntClash(p,e)||Math.abs(p.j-e.j)<1)) continue; out.push({t,j:e.j,k:e.t}); if(out.length===5) break; }
-  if(out.length<4) return null; out.forEach(e=>U.add(e.k));
+function rgChr(H,U,nEv,strict){ nEv=nEv||5; const sel=new Set(rgSel(H)), out=[];
+  for(const e of shuffle(H.tijdlijn.filter(x=>sel.has(x.dv)))){ const t=onePart(e.t); if(U.has(e.t)||out.some(p=>ntClash(p,e)||Math.abs(p.j-e.j)<1)) continue; out.push({t,j:e.j,k:e.t}); if(out.length===nEv) break; }
+  if(out.length<(strict?nEv:Math.min(4,nEv))) return null; out.forEach(e=>U.add(e.k));
   const evs=shuffle(out), order=[...evs.keys()].sort((a,b)=>evs[a].j-evs[b].j);
   let init=shuffle([...evs.keys()]); while(init.every((v,k)=>v===order[k])) init=shuffle(init);
   return {t:"chr",init,keys:out.map(e=>e.k),ask:`Zet de ${evs.length} gebeurtenissen in de goede volgorde, van eerder naar later.`,evs,order,uitleg:order.map(i=>`${esc(evs[i].t)} (${fmtY(evs[i].j)})`).join(" → ")}; }
@@ -11874,7 +11874,7 @@ function rgBuildCustom(H,spec){
     if(!dvs.length||(!allowed.length&&!ownPool.length)) return {cells:[],notes:["Kies minstens één onderwerp en één vraagsoort."]};
     const U=new Set(), out=new Array(N).fill(null), sc=i=>Object.assign({ty:"auto",dv:0,place:"",pts:1},spec.cells[i]||{});
     const gen=(t,dv,place,fix)=>{
-      if(t==="chr"){ const c=rgChr(H,U); if(c){ c.ty="chr"; c.dv=0; } return c; }
+      if(t==="chr"){ const c=rgChr(H,U,spec.chrN||5); if(c){ c.ty="chr"; c.dv=0; } return c; }
       const list=dv?[dv]:dvs, k0=Math.floor(Math.random()*list.length);
       for(let r=0;r<list.length;r++){ const d=list[(k0+r)%list.length];
         for(let a=0;a<5;a++){ const c=rgGen(H,t,d,U,{places,place:place||"",fix:fix||""}); if(c&&c.keys.every(x=>!U.has(x))&&rgLen(c)<=maxL){ c.keys.forEach(x=>U.add(x)); c.dv=d; c.ty=t; return c; } } }
@@ -11884,6 +11884,7 @@ function rgBuildCustom(H,spec){
     /* 1. vakjes waarvan jij de vraagsoort hebt vastgelegd */
     for(let i=0;i<N;i++){ const c=sc(i); if(c.ty==="auto"&&!c.fix) continue; let x=null;
       if(c.fix&&c.fix.key.startsWith("own:")){ const o=(spec.own||[]).find(q=>"own:"+q.id===c.fix.key); if(o&&ownValid(o)&&!U.has(c.fix.key)){ U.add(c.fix.key); out[i]=ownCell(o); } else notes.push(`Vakje ${i+1}: de gekozen eigen vraag is niet af of staat al in een ander vakje. Daar staat nu een andere vraag.`); continue; }
+      if(c.fix&&c.fix.t==="chr"){ for(let a=0;a<12&&!x;a++) x=rgChr(H,U,c.fix.n||5,true); if(x){ x.ty="chr"; x.dv=0; out[i]=x; } else notes.push(`Vakje ${i+1}: er zijn te weinig gebeurtenissen met een verschillend jaartal voor ${c.fix.n||5} op volgorde. Daar staat nu een andere vraag.`); continue; }
       if(c.fix&&spec.dvs.has(c.fix.dv)){ x=gen(c.fix.t,c.fix.dv,c.fix.t==="waar"?c.fix.key:"",c.fix.t==="waar"?"":c.fix.key); if(x&&c.dist) rgApplyDist(x,c.dist);
         if(x) out[i]=x; else notes.push(`Vakje ${i+1}: de gekozen vraag kon niet worden gebruikt (hij staat al in een ander vakje of is niet geschikt). Daar staat nu een andere vraag.`); continue; }
       if(c.ty==="auto") continue;
@@ -11958,12 +11959,15 @@ function rgCell(H,sp,i,done){ const tl=H.niveau==="tl", c=sp.cells[i];
   const dvName=nr=>{ const d=H.dv.find(x=>x.nr===nr); return d?d.vraag:""; };
   const dvShort=nr=>{ const t=dvName(nr); return t.length>46?t.slice(0,44).replace(/\s+\S*$/,"")+"…":t; };
   const cutL=t=>{ t=String(t||"").replace(/\s+/g," ").trim(); return t.length>90?t.slice(0,88).replace(/\s+\S*$/,"")+"…":t; };
-  let view=c.fix?"detail":"list", tf="", dvf=0, qs="", draft=null, ownEd=null, ownBack="list", msg="";
+  let view=c.fix?(c.fix.t==="chr"?"chr":"detail"):"list", tf="", dvf=0, qs="", draft=null, ownEd=null, ownBack="list", msg="";
   const ownOf=key=>String(key).startsWith("own:")?sp.own.find(x=>"own:"+x.id===key):null;
   const mkDraft=(it,keep)=>{ const o=ownOf(it.key), d={it:{t:it.t,key:it.key,dv:it.dv},own:o,dist:[],distR:"",pts:c.pts||sp.pts||1,canDist:RG_DISTT.includes(it.t)&&!o,q:it.q||"",a:it.a||""};
     if(c.fix&&c.fix.key===it.key&&c.fix.t===it.t){ d.q=d.q||c.fix.label||""; }
     if(d.canDist){ if(keep&&c.fix&&c.fix.key===it.key&&c.dist&&c.dist.length){ d.dist=c.dist.slice(); d.distR=c.distR||""; } else { const r=rgPreviewDist(H,sp,d.it); if(r){ d.dist=r.wrong.slice(); d.distR=r.right; } } }
     return d; };
+  const chrOk=rgAvail(H,sp.dvs).includes("chr")&&!sp.off.has("chr");
+  const maxEv=new Set(H.tijdlijn.filter(x=>sp.dvs.has(x.dv)).map(e=>Math.round(e.j))).size;
+  let chrN=Math.max(3,Math.min(6,(c.fix&&c.fix.t==="chr"?c.fix.n:sp.chrN)||5)), chrPts=c.pts||sp.pts||1;
   if(view==="detail"){ draft=mkDraft(c.fix,true); const hit=cat.find(x=>x.t===c.fix.t&&x.key===c.fix.key); if(hit){ draft.q=hit.q; draft.a=hit.a; } else if(!draft.own) draft.q=c.fix.label||""; }
   const ov=document.createElement("div"); ov.className="rgov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","Vraag kiezen voor vakje "+(i+1));
   const esck=e=>{ if(e.key==="Escape") close(); }; document.addEventListener("keydown",esck);
@@ -11975,7 +11979,7 @@ function rgCell(H,sp,i,done){ const tl=H.niveau==="tl", c=sp.cells[i];
   /* ---- lijst ---- */
   const vList=()=>{ const q=dNorm(qs), L=cat.filter(x=>(!tf||x.t===tf)&&(!dvf||x.dv===dvf)&&(!q||dNorm(x.q+" "+x.a).includes(q))), shown=L.slice(0,60);
     return `<div class="rgbox">${hd("kies een vraag")}
-      <div class="row"><button type="button" class="btn ghost" id="rgown">Eigen vraag maken</button></div>
+      <div class="row"><button type="button" class="btn ghost" id="rgown">Eigen vraag maken</button>${chrOk?'<button type="button" class="btn ghost" id="rgchr">Gebeurtenissen op volgorde</button>':""}</div>
       <div class="rgchips" role="group" aria-label="Vraagsoort"><button type="button" class="rgchip" data-tf="" aria-pressed="${tf===""}">Alles (${cat.length})</button>${types.map(t=>`<button type="button" class="rgchip" data-tf="${t}" aria-pressed="${tf===t}">${esc(RG_K[t])} (${cat.filter(x=>x.t===t).length})</button>`).join("")}</div>
       <label class="fl"><span>Onderwerp</span><select id="rgdvf" aria-label="Filter op onderwerp"><option value="0">Alle gekozen</option>${H.dv.filter(d=>sp.dvs.has(d.nr)).map(d=>`<option value="${d.nr}" ${dvf===d.nr?"selected":""}>${esc(dvShort(d.nr))}</option>`).join("")}</select></label>
       <label class="fl"><span>Zoeken</span><input type="search" id="rgpq" value="${esc(qs)}" placeholder="Zoek in vragen en antwoorden" style="width:100%;box-sizing:border-box;font:inherit;padding:.45rem .6rem;border-radius:8px;border:2px solid var(--line);background:var(--surface);color:var(--ink)"></label>
@@ -11993,6 +11997,13 @@ function rgCell(H,sp,i,done){ const tl=H.niveau==="tl", c=sp.cells[i];
       ${o?'<div class="row"><button type="button" class="linkbtn" id="rgoedit">Bewerk eigen vraag en afleiders</button></div>':""}
       <label class="fl"><span>Punten voor dit vakje</span><input type="number" inputmode="numeric" min="1" max="99" value="${d.pts}" id="rgpts" style="width:6rem" aria-label="Punten voor vakje ${i+1}"></label>
       <div class="row"><button type="button" class="btn" id="rgok">Klaar</button>${c.fix?'<button type="button" class="btn ghost" id="rgrm">Vakje leegmaken</button>':""}<button type="button" class="linkbtn" id="rgback">‹ Andere vraag kiezen</button></div></div>`; };
+  /* ---- chronologie: 3 tot 6 gebeurtenissen op volgorde ---- */
+  const vChr=()=>`<div class="rgbox">${hd("gebeurtenissen op volgorde")}
+      <p class="rgsm">De leerling zet gebeurtenissen van eerder naar later. HistoBoost kiest de gebeurtenissen uit je gekozen onderwerpen.</p>
+      <div class="rgchips" role="group" aria-label="Aantal gebeurtenissen">${[3,4,5,6].map(k=>`<button type="button" class="rgchip" data-cn="${k}" aria-pressed="${chrN===k}" ${k>maxEv?"disabled":""}>${k} gebeurtenissen</button>`).join("")}</div>
+      ${maxEv<6?`<p class="rgsm">Bij je gekozen onderwerpen zijn er ${maxEv} gebeurtenissen met een verschillend jaartal. Kies meer onderwerpen voor meer gebeurtenissen.</p>`:""}
+      <label class="fl"><span>Punten voor dit vakje</span><input type="number" inputmode="numeric" min="1" max="99" value="${chrPts}" id="rgcpts" style="width:6rem" aria-label="Punten voor vakje ${i+1}"></label>
+      <div class="row"><button type="button" class="btn" id="rgcok">Klaar</button>${c.fix?'<button type="button" class="btn ghost" id="rgcrm">Vakje leegmaken</button>':""}<button type="button" class="linkbtn" id="rgcback">‹ Andere vraag kiezen</button></div></div>`;
   /* ---- eigen vraag ---- */
   const vOwn=()=>{ const e=ownEd, jo=e.t==="jo", tx=(f,lab,val,ph,area)=>`<label class="fl"><span>${lab}</span>${area?`<textarea rows="3" data-f="${f}" placeholder="${esc(ph||"")}">${esc(val)}</textarea>`:`<input type="text" data-f="${f}" value="${esc(val)}" placeholder="${esc(ph||"")}">`}</label>`;
     return `<div class="rgbox">${hd(e.id?"eigen vraag bewerken":"eigen vraag maken")}
@@ -12005,9 +12016,10 @@ function rgCell(H,sp,i,done){ const tl=H.niveau==="tl", c=sp.cells[i];
       <label class="fl"><span>Punten voor dit vakje</span><input type="number" inputmode="numeric" min="1" max="99" value="${e.pts}" data-f="pts" style="width:6rem" aria-label="Punten voor vakje ${i+1}"></label>
       <p class="rgerr" id="rgoerr" role="alert">${esc(msg)}</p>
       <div class="row"><button type="button" class="btn" id="rgosave">Klaar</button><button type="button" class="linkbtn" id="rgoback">‹ Terug</button>${e.id?'<button type="button" class="linkbtn" id="rgodel">Verwijder deze eigen vraag</button>':""}</div></div>`; };
-  const draw=focusSel=>{ ov.innerHTML=view==="list"?vList():view==="detail"?vDetail():vOwn(); bind(); const f=(focusSel&&ov.querySelector(focusSel))||ov.querySelector(".rghd .t"); if(f) try{ f.focus(); }catch(e){} };
+  const draw=focusSel=>{ ov.innerHTML=view==="list"?vList():view==="detail"?vDetail():view==="chr"?vChr():vOwn(); bind(); const f=(focusSel&&ov.querySelector(focusSel))||ov.querySelector(".rghd .t"); if(f) try{ f.focus(); }catch(e){} };
   const bind=()=>{ const g=s=>ov.querySelector(s); g("#rgpx").onclick=close;
     if(view==="list"){
+      if(g("#rgchr")) g("#rgchr").onclick=()=>{ chrN=Math.min(chrN,Math.max(3,maxEv)); view="chr"; draw(); };
       g("#rgown").onclick=()=>{ const first=[...sp.dvs][0]; ownEd={id:null,t:tf&&RG_OWNT.includes(tf)?tf:"bd",dv:dvf||first,ask:"",q:"",a:"",d:["","",""],uitleg:"",pts:c.pts||sp.pts||1}; ownBack="list"; msg=""; view="own"; draw(); };
       ov.querySelectorAll("[data-tf]").forEach(b=>b.onclick=()=>{ tf=b.dataset.tf; draw('[data-tf="'+tf+'"]'); });
       g("#rgdvf").onchange=e=>{ dvf=+e.target.value; draw("#rgdvf"); };
@@ -12020,6 +12032,11 @@ function rgCell(H,sp,i,done){ const tl=H.niveau==="tl", c=sp.cells[i];
       g("#rgback").onclick=()=>{ view="list"; draw(); };
       g("#rgok").onclick=()=>{ draft.pts=rgClamp(g("#rgpts").value); freeKey(draft.it.key,i); setCell(draft,draft.canDist?draft.dist.slice():null,draft.distR); c.pts=draft.pts; finish(); };
       if(g("#rgrm")) g("#rgrm").onclick=()=>{ c.fix=null; c.ty="auto"; c.dv=0; c.place=""; c.dist=null; c.distR=""; finish(); };
+    } else if(view==="chr"){
+      ov.querySelectorAll("[data-cn]").forEach(b=>b.onclick=()=>{ chrPts=rgClamp(g("#rgcpts").value); chrN=+b.dataset.cn; draw('[data-cn="'+chrN+'"]'); });
+      g("#rgcback").onclick=()=>{ view="list"; draw(); };
+      g("#rgcok").onclick=()=>{ c.pts=rgClamp(g("#rgcpts").value); c.fix={t:"chr",key:"chr:"+i,dv:0,n:chrN,label:"Zet "+chrN+" gebeurtenissen op volgorde"}; c.ty="chr"; c.dv=0; c.place=""; c.dist=null; c.distOpen=false; c.distR=""; finish(); };
+      if(g("#rgcrm")) g("#rgcrm").onclick=()=>{ c.fix=null; c.ty="auto"; c.dv=0; c.place=""; c.dist=null; c.distR=""; finish(); };
     } else {
       ov.querySelectorAll("[data-f]").forEach(el=>{ const f=el.dataset.f; if(el.tagName==="SELECT") el.onchange=()=>{ if(f==="dv") ownEd.dv=+el.value; else { ownEd[f]=el.value; if(f==="t"&&ownEd.t==="jo"&&ownEd.a!=="Juist"&&ownEd.a!=="Onjuist") ownEd.a=""; } draw(); }; else el.oninput=()=>{ ownEd[f]=el.value; }; });
       ov.querySelectorAll("input[data-dk]").forEach(el=>el.oninput=()=>{ ownEd.d[+el.dataset.dk]=el.value; });
@@ -12039,7 +12056,7 @@ function rgBouw(){ rgCss(); rgBCss(); const H=S.hc, sp=rgSpecFor(H), y=window.sc
   const N=sp.n*sp.n; while(sp.cells.length<N) sp.cells.push(blank());
   const avail=rgAvail(H,sp.dvs), on=t=>avail.includes(t)&&!sp.off.has(t);
   const maps=rgMap(H).filter(m=>sp.dvs.has(m.dv)), mapOn=m=>!sp.placesOff.has(m.t), mapsOn=maps.filter(mapOn);
-  for(let i=0;i<N;i++){ const c=sp.cells[i]; if(c.fix){ if(!sp.dvs.has(c.fix.dv)) sp.dvs.add(c.fix.dv); c.ty=c.fix.t; c.dv=c.fix.dv; c.place=c.fix.t==="waar"&&!c.fix.key.startsWith("own:")?c.fix.key:""; } else { c.ty="auto"; c.dv=0; c.place=""; } }
+  for(let i=0;i<N;i++){ const c=sp.cells[i]; if(c.fix){ if(c.fix.dv&&!sp.dvs.has(c.fix.dv)) sp.dvs.add(c.fix.dv); c.ty=c.fix.t; c.dv=c.fix.dv; c.place=c.fix.t==="waar"&&!c.fix.key.startsWith("own:")?c.fix.key:""; } else { c.ty="auto"; c.dv=0; c.place=""; } }
   const dvLabel=d=>{ const t=`${d.nr}. ${d.vraag}`; return t.length>46?t.slice(0,44).replace(/\s+\S*$/,"")+"…":t; };
   const dvWord="onderwerpen", op=k=>sp.open[k]?"open":"";
   const filled=sp.cells.slice(0,N).filter(c=>c.fix).length, empty=N-filled;
@@ -12055,7 +12072,7 @@ function rgBouw(){ rgCss(); rgBCss(); const H=S.hc, sp=rgSpecFor(H), y=window.sc
     <div class="rgbtools">${empty?'<button type="button" class="btn" id="rgauto">Vul automatisch aan</button>':""}${filled?'<button type="button" class="linkbtn" id="rgclear">Alle vakjes leegmaken</button>':""}</div>
     <div class="row" style="margin:.4rem 0 1rem;gap:.5rem;flex-wrap:wrap"><button class="btn" id="rgbgo">Bouw grid</button>${wBtn("rgbdl","Download als Word")}</div><p class="note" id="rgbmsg" style="margin-top:.2rem" role="status">${esc(sp.note||"")}</p>
     <h2 style="font-size:1.05rem;margin:1.2rem 0 .3rem">Instellingen</h2><p class="rgsm">Wat je hier uitzet, staat niet in de lijst bij het plusje en niet in de automatisch gevulde vakjes.</p>
-    ${sec("t","Vraagsoorten",`${RG_ORDER.filter(t=>on(t)&&(t!=="waar"||mapsOn.length)).length} van ${RG_ORDER.length} aan`,`<div class="rgtg">${RG_ORDER.map(t=>`<button type="button" class="rgchip" data-bt="${t}" aria-pressed="${on(t)}" ${avail.includes(t)?"":"disabled"} ${avail.includes(t)?"":'title="Geen stof voor deze vraagsoort bij je onderwerpen"'}>${esc(RG_T[t])}</button>`).join("")}</div><p class="rgsm">Grijs betekent: bij de gekozen ${dvWord} is er geen stof voor die vraagsoort.</p><div class="row"><button type="button" class="linkbtn" id="rgtall">Alles aan</button><button type="button" class="linkbtn" id="rgtnone">Alles uit</button></div>`)}
+    ${sec("t","Vraagsoorten",`${RG_ORDER.filter(t=>on(t)&&(t!=="waar"||mapsOn.length)).length} van ${RG_ORDER.length} aan`,`<div class="rgtg">${RG_ORDER.map(t=>`<button type="button" class="rgchip" data-bt="${t}" aria-pressed="${on(t)}" ${avail.includes(t)?"":"disabled"} ${avail.includes(t)?"":'title="Geen stof voor deze vraagsoort bij je onderwerpen"'}>${esc(RG_T[t])}</button>`).join("")}</div><p class="rgsm">Grijs betekent: bij de gekozen ${dvWord} is er geen stof voor die vraagsoort.</p>${on("chr")?`<div class="rgchrn"><p class="rgsm"><strong>Chronologie:</strong> aantal gebeurtenissen dat op volgorde moet, bij automatisch gekozen vakjes</p><div class="rgchips" role="group" aria-label="Aantal gebeurtenissen bij Chronologie">${[3,4,5,6].map(k=>`<button type="button" class="rgchip" data-cn="${k}" aria-pressed="${(sp.chrN||5)===k}">${k}</button>`).join("")}</div></div>`:""}<div class="row"><button type="button" class="linkbtn" id="rgtall">Alles aan</button><button type="button" class="linkbtn" id="rgtnone">Alles uit</button></div>`)}
     ${sec("d","Onderwerpen",`${sp.dvs.size} van ${H.dv.length} aan`,`<div class="rgtg">${H.dv.map(d=>`<button type="button" class="rgchip" data-bd="${d.nr}" aria-pressed="${sp.dvs.has(d.nr)}">${esc(dvLabel(d))}</button>`).join("")}</div><p class="rgsm" id="rgdmsg" role="status"></p><div class="row"><button type="button" class="linkbtn" id="rgdall">Alles aan</button><button type="button" class="linkbtn" id="rgdnone">Alles uit</button></div>`)}
     ${maps.length?sec("p","Plaatsen op de kaart",`${mapsOn.length} van ${maps.length} aan`,`<div class="rgtg">${maps.map((m,j)=>`<button type="button" class="rgchip" data-bp="${j}" aria-pressed="${mapOn(m)}">${esc(m.plaats)}</button>`).join("")}</div><p class="rgsm">Alleen deze plaatsen komen voor in de vragen van het soort "Waar?".</p><div class="row"><button type="button" class="linkbtn" id="rgpall">Alles aan</button><button type="button" class="linkbtn" id="rgpnone">Alles uit</button></div>`):""}
     ${sec("v","Punten bij alle vakjes","",`<div class="rgbulk"><label>Punten bij alle vakjes <input type="number" inputmode="numeric" min="1" max="99" value="${sp.pts||1}" id="rgbulk"></label><button type="button" class="btn ghost" id="rgbulkgo">Zet bij alle vakjes</button></div>`)}
@@ -12070,12 +12087,13 @@ function rgBouw(){ rgCss(); rgBCss(); const H=S.hc, sp=rgSpecFor(H), y=window.sc
   sp.note="";
   if(q("#rgauto")) q("#rgauto").onclick=()=>{ const r=rgAutoFill(H,sp); sp.note=r.n?`${r.n} vakje${r.n>1?"s":""} aangevuld. Klik op een vakje om de vraag of de afleiders aan te passen.`+(r.left?` Voor ${r.left} vakje${r.left>1?"s":""} was er geen stof meer.`:""):"Er is geen stof meer om vakjes aan te vullen. Zet meer onderwerpen of vraagsoorten aan."; again(); };
   if(q("#rgclear")) q("#rgclear").onclick=()=>{ if(!confirm("Alle ingevulde vakjes leegmaken?")) return; sp.cells.forEach(c=>{ c.fix=null; c.ty="auto"; c.dv=0; c.place=""; c.dist=null; c.distR=""; }); again(); };
+  app.querySelectorAll("[data-cn]").forEach(b=>b.onclick=()=>{ sp.chrN=+b.dataset.cn; again(); });
   app.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.bt; sp.off.has(t)?sp.off.delete(t):sp.off.add(t); again(); });
   q("#rgtall").onclick=()=>{ sp.off.clear(); again(); }; q("#rgtnone").onclick=()=>{ RG_ORDER.forEach(t=>sp.off.add(t)); again(); };
   const dvUsed=n=>sp.cells.slice(0,N).findIndex(c=>c.fix&&c.fix.dv===n);
   app.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.bd; if(sp.dvs.has(n)){ const u=dvUsed(n); if(u>=0){ const m=q("#rgdmsg"); if(m) m.textContent=`Dit onderwerp wordt gebruikt in vakje ${u+1}. Maak dat vakje eerst leeg.`; return; } if(sp.dvs.size>1) sp.dvs.delete(n); } else sp.dvs.add(n); again(); });
   q("#rgdall").onclick=()=>{ H.dv.forEach(d=>sp.dvs.add(d.nr)); again(); };
-  q("#rgdnone").onclick=()=>{ const keep=new Set(sp.cells.slice(0,N).filter(c=>c.fix).map(c=>c.fix.dv)); if(!keep.size) keep.add([...sp.dvs][0]); sp.dvs=keep; again(); };
+  q("#rgdnone").onclick=()=>{ const keep=new Set(sp.cells.slice(0,N).filter(c=>c.fix&&c.fix.dv).map(c=>c.fix.dv)); if(!keep.size) keep.add([...sp.dvs][0]); sp.dvs=keep; again(); };
   app.querySelectorAll("[data-bp]").forEach(b=>b.onclick=()=>{ const m=maps[+b.dataset.bp]; sp.placesOff.has(m.t)?sp.placesOff.delete(m.t):sp.placesOff.add(m.t); again(); });
   if(q("#rgpall")){ q("#rgpall").onclick=()=>{ maps.forEach(m=>sp.placesOff.delete(m.t)); again(); }; q("#rgpnone").onclick=()=>{ maps.forEach(m=>sp.placesOff.add(m.t)); again(); }; }
   q("#rgbulkgo").onclick=()=>{ const v=rgClamp(q("#rgbulk").value); sp.pts=v; sp.cells.forEach(c=>c.pts=v); again(); };
@@ -12104,7 +12122,7 @@ const RGM=[{c:"o",sy:"●",cls:"mo"},{c:"b",sy:"◆",cls:"mb"}];
 function rgmLines(n){ const L=[]; [[0,1],[1,0],[1,1],[1,-1]].forEach(([dr,dc])=>{ for(let r=0;r<n;r++) for(let c=0;c<n;c++){ const l=[]; for(let k=0;k<4;k++){ const rr=r+dr*k, cc=c+dc*k; if(rr<0||rr>=n||cc<0||cc>=n){ l.length=0; break; } l.push(rr*n+cc); } if(l.length===4) L.push(l); } }); return L; }
 /* een andere vraag van hetzelfde soort en onderwerp; lukt dat niet, dan een ander soort bij hetzelfde onderwerp, of een ander onderwerp */
 function rgAlt(H,c,U){ const dvs=rgSel(H), types=rgTypes(H).filter(t=>t!=="chr");
-  const mk=(t,d)=>{ for(let a=0;a<8;a++){ const x=t==="chr"?rgChr(H,U):rgGen(H,t,d,U); if(x&&x.keys.every(y=>!U.has(y))&&rgLen(x)<=600){ x.ty=t; x.dv=t==="chr"?0:d; x.keys.forEach(y=>U.add(y)); try{ x.extra=rgExtra(H,x); }catch(e){ x.extra=x.extra||""; } return x; } } return null; };
+  const mk=(t,d)=>{ for(let a=0;a<8;a++){ const x=t==="chr"?rgChr(H,U,(c.evs&&c.evs.length)||5):rgGen(H,t,d,U); if(x&&x.keys.every(y=>!U.has(y))&&rgLen(x)<=600){ x.ty=t; x.dv=t==="chr"?0:d; x.keys.forEach(y=>U.add(y)); try{ x.extra=rgExtra(H,x); }catch(e){ x.extra=x.extra||""; } return x; } } return null; };
   const order=c.dv?[c.dv,...shuffle(dvs.filter(d=>d!==c.dv))]:shuffle(dvs); let x=null;
   if(c.ty==="chr"){ x=mk("chr",0); if(x) return x; }
   else for(const d of order){ x=mk(c.ty,d); if(x) return x; }
