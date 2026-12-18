@@ -189,7 +189,10 @@ button{font:inherit;color:inherit}
 .bkbank.over{border-color:var(--focus)}
 .bkbank h3{font-size:1rem;margin:0 0 .1rem;color:var(--muted)}
 .bkchip{display:block;width:100%;text-align:left;background:var(--surface);border:2px solid var(--ink);border-radius:10px;padding:.45rem .65rem;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font:inherit;font-size:.9rem;line-height:1.35;color:var(--ink)}
-.bkchip.sel{outline:3px solid var(--focus);outline-offset:1px}
+.bkchip.sel{outline:3px solid var(--focus);outline-offset:1px;font-size:.9rem;line-height:1.35;margin-left:0;padding:.45rem .65rem;border:2px solid var(--ink);border-radius:10px;background:var(--surface)}
+.bkchip{display:flex;align-items:center;gap:.4rem}
+.bkchip .bkt{flex:1;min-width:0}
+.bkgrip{flex:none;touch-action:none;font-size:1.35rem;line-height:1;color:var(--muted);padding:.35rem .55rem;margin:-.35rem -.45rem -.35rem 0;cursor:grab;align-self:stretch;display:flex;align-items:center}
 @media(max-width:619px){.bkbank{position:sticky;bottom:0;max-height:38vh;overflow-y:auto;z-index:3;box-shadow:0 -6px 14px rgba(0,0,0,.12);border-top:7px solid var(--focus);border-radius:10px 10px 12px 12px}}
 .bkslot .bkchip{border-width:1.5px}
 @media(pointer:coarse){.bkchip{touch-action:auto;cursor:pointer}}
@@ -5400,7 +5403,7 @@ function hcKoppelB(prev){
   }
   let lastType='';
   const tapChip=ci=>{ const sl=slotOf(ci); if(sel!==null&&sel!==ci&&sl>=0) drop(sel,sl); else { sel=sel===ci?null:ci; draw(); } };
-  const chipHtml=ci=>`<button class="bkchip ${sel===ci?"sel":""}" data-c="${ci}">${esc(chips[ci].t)}</button>`;
+  const chipHtml=ci=>`<button class="bkchip ${sel===ci?"sel":""}" data-c="${ci}"><span class="bkt">${esc(chips[ci].t)}</span><span class="bkgrip" aria-hidden="true" title="Sleep">⠿</span></button>`;
   function draw(){
     const ok=round.filter((b,i)=>isRight(i)).length, all=ok===round.length, full=place.every(p=>p!==null);
     const bank=chips.map((c,i)=>i).filter(i=>slotOf(i)<0);
@@ -5436,9 +5439,9 @@ function hcKoppelB(prev){
     const bankEl=app.querySelector("[data-bank]");
     bankEl.addEventListener("click",e=>{ if(e.target===bankEl && sel!==null) drop(sel,"bank"); });
     app.querySelectorAll("button.bkchip").forEach(b=>b.addEventListener("click",e=>{ if(e.detail===0||lastType==="touch"){ e.stopPropagation(); tapChip(+b.dataset.c); } }));
-    app.querySelectorAll("button.bkchip").forEach(ch=>ch.addEventListener("pointerdown",e=>{ lastType=e.pointerType; if(e.pointerType!=="touch") startDrag(e); }));
+    app.querySelectorAll("button.bkchip").forEach(ch=>ch.addEventListener("pointerdown",e=>{ lastType=e.pointerType; if(e.pointerType!=="touch") startDrag(e); else if(e.target.closest(".bkgrip")) startDrag(e,true); }));
   }
-  function startDrag(e){
+  function startDrag(e,touchGrip){
     if(e.button>0) return;
     const chip=e.currentTarget, ci=+chip.dataset.c, r=chip.getBoundingClientRect();
     const sx=e.clientX, sy=e.clientY, ox=sx-r.left, oy=sy-r.top;
@@ -5462,7 +5465,7 @@ function hcKoppelB(prev){
         ghost.remove(); chip.style.opacity="";
         const t=targetAt(ev.clientX,ev.clientY);
         if(t && ev.type==="pointerup") drop(ci, t.dataset.slot!==undefined?+t.dataset.slot:"bank");
-      } else if(ev.type==="pointerup"){ tapChip(ci); }
+      } else if(ev.type==="pointerup"&&!touchGrip){ tapChip(ci); }
     };
     chip.addEventListener("pointermove",move); chip.addEventListener("pointerup",up); chip.addEventListener("pointercancel",up);
   }
