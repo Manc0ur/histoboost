@@ -4057,10 +4057,10 @@ function typPlay(scope,back,kind,sel0){
   let qs=buildSet(), i=0, pts=0; const missed=[];
   const bindChips=()=>app.querySelectorAll("[data-tcat]").forEach(b=>b.onclick=()=>{ const c=b.dataset.tcat;
     if(c==="*") avail.forEach(a=>sel.add(a[0])); else if(allSel()){ sel.clear(); sel.add(c); } else if(sel.has(c)){ sel.delete(c); if(!sel.size) avail.forEach(a=>sel.add(a[0])); } else sel.add(c);
-    qs=buildSet(); i=0; pts=0; missed.length=0; if(qs.length<minQ()) tooFew(); else ask(); });
+    qs=buildSet(); i=0; pts=0; missed.length=0; if(qs.length<minQ()) tooFew(); else ask(true); });
   function tooFew(){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button>${chipsHtml()}<p class="lead">Bij deze keuze zijn er te weinig vragen. Kies meer soorten vragen, tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; bindChips(); }
   if(qs.length<minQ()){ if(allSel()||!avail.length){ app.innerHTML=`<button class="back" id="back">‹ Terug naar oefeningen</button><p class="lead">Bij deze keuze zijn er te weinig omschrijvingen. Kies meer tijdvakken of deelvragen.</p>`; app.querySelector("#back").onclick=back; return; } tooFew(); return; }
-  function ask(){ const q=qs[i]; let tries=0, hint=false, done=false;
+  function ask(fromChip){ const q=qs[i]; let tries=0, hint=false, done=false;
     app.innerHTML=`<button class="back" id="back">‹ Stoppen</button>${chipsHtml()}
     <div class="meta"><span>Typ het antwoord</span><span>Vraag ${i+1} van ${qs.length} · ${pts} punten</span></div>
     <div class="progress"><i style="width:${i/qs.length*100}%"></i></div>
@@ -4076,7 +4076,7 @@ function typPlay(scope,back,kind,sel0){
         app.querySelector("#fb").innerHTML=`<div class="feedback ${gain>=2?"good":"badf"}"><p><strong>${skip?"Dit moet je nog oefenen.":gain>=2?"Goed!":gain?"Een deel genoemd.":"Nog niet genoemd."}</strong> ${esc(note||"")}${skip?` Voorbeelden: ${q.vb.map(esc).join(" ")}`:""}</p></div><div class="row" style="margin-top:1rem"><button class="btn" id="tnx">${i+1<qs.length?"Volgende":"Bekijk de uitslag"}</button></div>`;
         const nx=app.querySelector("#tnx"); nx.focus(); nx.onclick=()=>{ i++; if(i<qs.length) ask(); else result(); }; });
       window.scrollTo(0,0); return; }
-    const inp=app.querySelector("#tin"), fb=app.querySelector("#fb"); inp.focus();
+    const inp=app.querySelector("#tin"), fb=app.querySelector("#fb"); if(!fromChip) inp.focus(); /* na een tik op een categorie geen toetsenbord openen: dat schuift het scherm omlaag */
     const next=()=>{ i++; if(i<qs.length) ask(); else result(); };
     const finish=(good,gain,note)=>{ done=true; pts+=gain; if(!good) missed.push(q);
       try{ KL.add("typ",null,gain,2,"Typ het antwoord: "+q.kind+": "+q.show,good?null:inp.value); }catch(e){}
@@ -9857,7 +9857,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261218204747"; let last=0, shown=false;
+  const BUILD="20261218213651"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||String(j.v)<=BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
