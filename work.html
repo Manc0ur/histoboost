@@ -304,6 +304,7 @@ body.lzhide .lzsticky .lzscroll{display:none}
 .gbadge{display:inline-flex;align-items:center;gap:.3rem;font-size:.72rem;font-weight:800;line-height:1;padding:.28rem .55rem .28rem .4rem;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);white-space:nowrap}
 .gbadge svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .item>.gbadge{position:absolute;top:.7rem;right:.7rem}
+@media(max-width:700px){.item>.gbadge{position:static;margin-top:.6rem;align-self:flex-start;width:fit-content}}
 .gbadge.team{border-color:hsl(32 80% 45%);color:hsl(32 80% 32%)}.gbadge.klas{border-color:hsl(215 70% 50%);color:hsl(215 65% 38%)}
 :root[data-theme="dark"] .gbadge.team{color:hsl(32 90% 68%)}:root[data-theme="dark"] .gbadge.klas{color:hsl(215 90% 75%)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gbadge.team{color:hsl(32 90% 68%)}:root:not([data-theme="light"]) .gbadge.klas{color:hsl(215 90% 75%)}}
@@ -8859,12 +8860,12 @@ const starHtml=()=>`<span class="star" role="img" tabindex="0" aria-label="verpl
 const starLit=t=>(typeof verplicht==="function"&&verplicht(t))?` <span class="star" title="${STARTIP}" aria-label="verplichte stof">★</span>`:"";
 const STARLEG="★ = staat in de stofomschrijving (verplichte stof)";
 const GB_SVG={team:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3.2 2.5-5.3 5.5-5.3s5.5 2.1 5.5 5.3"/><path d="M14.5 14.2c.7-.3 1.3-.4 2-.4 2.6 0 4.5 1.8 4.5 4.6"/></svg>',klas:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="9" cy="10" r="1.2"/><circle cx="12" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/></svg>'};
-const GB={quizteams:"team",bord:"team",dertig:"team",verboden:"team",pictionary:"team",rgame:"team",klas:"klas",bingoklas:"klas"}, GB_T={team:"Teams",klas:"Hele klas"}, GB_L={team:"Voor twee of meer teams, op één scherm of op papier",klas:"Voor de hele klas, op het digibord"};
+const GB={quizteams:"team",bord:"team",dertig:"team",verboden:"team",pictionary:"team",rgame:"team",klas:"klas",bingoklas:"klas"}, GB_T={team:"Teams",klas:"Klas"}, GB_L={team:"Voor twee of meer teams, op één scherm of op papier",klas:"Voor de hele klas, op het digibord"};
 function decorate(){
   // wie speelt mee? klein label rechtsboven op de tegel (geen label = je doet het alleen)
   app.querySelectorAll(".item[data-m]:not([data-gb])").forEach(b=>{ b.dataset.gb="1"; const g=GB[b.dataset.m]; if(!g) return; b.insertAdjacentHTML("beforeend",`<span class="gbadge ${g}" title="${GB_L[g]}" role="img" aria-label="${GB_L[g]}">${GB_SVG[g]}${GB_T[g]}</span>`); });
   app.querySelectorAll(".list").forEach(l=>{ if(l.querySelector(":scope > .gblegend")||!l.querySelector(":scope > .item .gbadge")) return;
-    const lg=`<p class="gblegend">Geen label: je doet de oefening alleen. <span class="gbadge team">${GB_SVG.team}Teams</span> teams spelen tegen elkaar. <span class="gbadge klas">${GB_SVG.klas}Hele klas</span> voor op het digibord.</p>`, mb=l.querySelector(":scope > .mgback"); if(mb) mb.insertAdjacentHTML("afterend",lg); else l.insertAdjacentHTML("afterbegin",lg); });
+    const lg=`<p class="gblegend">Geen label: je doet de oefening alleen. <span class="gbadge team">${GB_SVG.team}Teams</span> teams spelen tegen elkaar. <span class="gbadge klas">${GB_SVG.klas}Klas</span> voor op het digibord.</p>`, mb=l.querySelector(":scope > .mgback"); if(mb) mb.insertAdjacentHTML("afterend",lg); else l.insertAdjacentHTML("afterbegin",lg); });
   // symbooltjes in menu's
   app.querySelectorAll(".item:not([data-ico])").forEach(b=>{
     const k=b.dataset.m?("m:"+b.dataset.m):b.dataset.go?("g:"+b.dataset.go):b.dataset.hc?("hc:"+b.dataset.hc):b.dataset.v?("v:"+b.dataset.v):null;
