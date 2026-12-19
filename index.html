@@ -5189,7 +5189,10 @@ const wx=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&
 const WFMT={font:"Calibri",sz:22,line:240,jc:"left"}; /* opmaak van het Word-bestand; de Toetsbouwer past dit aan */
 /* "Gebruik bron 3." hoort op een eigen regel, los van de rest van de vraag */
 const exSplitBron=arr=>[].concat(...(arr||[]).map(t=>{ const m=/^(Gebruik bron(?:nen)? [\d, en]+\.)\s+(\S[\s\S]*)$/.exec(t); return m?[m[1],m[2]]:[t]; }));
-const wRun=(t,o)=>{ o=o||{}; return `<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.sup?'<w:vertAlign w:val="superscript"/>':""}${o.c?`<w:color w:val="${o.c}"/>`:""}${o.sz?`<w:sz w:val="${Math.round(o.sz*WFMT.sz/22)}"/>`:""}</w:rPr><w:t xml:space="preserve">${wx(t)}</w:t></w:r>`; };
+/* lange woorden krijgen zachte afbreekstreepjes (Word toont het streepje alleen aan het eind van een regel) */
+const WHY=/[A-Za-z\u00C0-\u00FF]{8,}/g;
+const wHy=t=>{ t=String(t); if(window.hbHyph&&t.length>=8&&t.indexOf("\u00AD")<0) t=t.replace(WHY,window.hbHyph); return wx(t).replace(/\u00AD/g,'</w:t><w:softHyphen/><w:t xml:space="preserve">'); };
+const wRun=(t,o)=>{ o=o||{}; return `<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.sup?'<w:vertAlign w:val="superscript"/>':""}${o.c?`<w:color w:val="${o.c}"/>`:""}${o.sz?`<w:sz w:val="${Math.round(o.sz*WFMT.sz/22)}"/>`:""}</w:rPr><w:t xml:space="preserve">${wHy(t)}</w:t></w:r>`; };
 /* een voetnootmarkering als Jezuieten1) wordt een klein cijfer rechtsboven het woord */
 const BRONSUP=/([A-Za-z\u00c0-\u017f])(\d)\)/g;
 const wSup=(t,o)=>{ o=o||{}; t=String(t); let out="",last=0,m; BRONSUP.lastIndex=0;
@@ -9862,7 +9865,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261219140654"; let last=0, shown=false;
+  const BUILD="20261219141307"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||String(j.v)<=BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
