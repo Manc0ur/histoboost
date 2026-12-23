@@ -613,6 +613,7 @@ html,body{overflow-anchor:none}.kwsec{margin:1.2rem 0}.kwh{margin:.9rem 0 .3rem;
 .hcsub{font-size:1.15rem;margin:1.5rem 0 .25rem}
 .hchint{color:var(--muted);margin:.2rem 0 .75rem;max-width:62ch}
 .hcselrow{margin:-.3rem 0 .6rem;gap:1rem}
+.dvwrap{display:flex;flex-direction:column;gap:.15rem}.dvopts{display:flex;gap:1.2rem;padding:.1rem .4rem .35rem 1rem}.dvopts label{display:flex;align-items:center;gap:.45rem;min-height:2.2rem;font-weight:700;font-size:.95rem;cursor:pointer}.dvopts input{width:1.25rem;height:1.25rem;accent-color:var(--brand,#2563eb);cursor:pointer}
 .hcgo{position:sticky;bottom:max(.8rem,env(safe-area-inset-bottom));z-index:5;margin-top:.9rem}
 .hcgo .btn{width:auto;background:#FFC400;color:#16233A;font-size:1.05rem;padding:.85rem 1.5rem;box-shadow:0 4px 0 #B88B00,0 10px 24px rgba(0,0,0,.22);transition:transform .12s,box-shadow .12s,background .12s}
 .hcgo .btn:hover:not(:disabled){background:#FFD23F;transform:translateY(-1px)}
@@ -2744,7 +2745,7 @@ function menuScroll(key){
   const upd=()=>{ mh.hidden=!!app.querySelector("#logohome"); };
   new MutationObserver(upd).observe(app,{childList:true}); upd(); })();
 /* ---------- Startscherm ---------- */
-function home(){ SYL=null; try{ localStorage.removeItem("loc"); }catch(e){}
+function home(){ SYL=null; try{ hcViewRestore(); }catch(e){} S.seFor=null; if(S.hc&&S.hc._base) S.hc=S.hc._base; try{ localStorage.removeItem("loc"); }catch(e){}
   const hc = HCLIST[S.niveau] || [], sel=hcSelGet(), tvSel=tvSelGet();
   app.innerHTML = `
   <h1 class="logo"><button type="button" class="logobtn" id="logohome" aria-label="HistoBoost, naar het beginscherm"><svg class="lgic" viewBox="0 0 70 70" aria-hidden="true"><rect x="4" y="4" width="62" height="62" rx="12" fill="#ff5a5f"/><rect x="16" y="14" width="9" height="42" rx="2" fill="#fff"/><rect x="45" y="14" width="9" height="42" rx="2" fill="#fff"/><rect x="25" y="33.5" width="20" height="9" fill="#fff"/><path d="M35 9l-12 14h8v9h8v-9h8z" fill="#ffc93c"/></svg><span class="lgt">HISTO<svg class="lgar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V5M5 11l7-7 7 7" fill="none" stroke="#ffc93c" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>BOOST</span></button></h1>
@@ -2817,7 +2818,7 @@ function stofSum(ids,tvs){ const e=app.querySelector("#pns-stof"); if(e) e.textC
 /* zet de gekozen stof klaar (zoals vroeger bij de knop Oefenen); alleen opnieuw als de keuze is veranderd */
 function prepStof(ids,tvs){ const key=S.niveau+"|"+tvs.join(",")+"|"+ids.join(",");
   if(S.stofKey===key&&S.stofMode) return S.stofMode;
-  S.stofKey=key; S.stofLogged=null;
+  S.stofKey=key; S.stofLogged=null; S.seFor=null; hcViewRestore();
   if(!ids.length){ S.stofMode="ka"; S.sel=new Set(tvs); S.kaOff=new Set(); try{ KL.stofKa(tvs); }catch(e){} return "ka"; }
   S.stofMode="hc";
   if(tvs.length){ S.kaOff=new Set(); try{ KL.stofKa(tvs); }catch(e){} S.hcTvs=tvs; S.hcIds=ids; S.dvkaOpen=new Set(); S.hc=mkMix([kaPart(tvs),...ids]); S.dvSel=new Set(S.hc.dv.map(d=>d.nr)); S.dvOpen=false; }
@@ -2866,23 +2867,56 @@ function startKaView(){ CTX="ka"; sylKA();
     app.querySelectorAll("[data-kanone]").forEach(b=>b.onclick=()=>{ KA.filter(k=>k.tv===+b.dataset.kanone).forEach(k=>S.kaOff.add(k.n)); S.kaOpen=true; rr(); }); }
       app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({bord:()=>bordSetup("ka",kaMenu),typ:()=>typPlay("ka",kaMenu),ov:kaOverzicht,order:tvOrder,klas:()=>klasQuiz({scope:"ka",back:kaMenu}),ka2tv:()=>kaQuiz("ka2tv"),vb2ka:()=>kaQuiz("vb2ka"),cards:cards,flash:()=>flashcards({scope:"ka",key:"flash-ka",back:kaMenu}),gk:kaGatenkaas,keten:()=>ocMenu("ka"),tijdmachine:kaTijdmachine,tl:kaTijdlijn,chrono:kaTijd,sudoku:()=>{kaAsHc();sudokuStart();},vbpuz:()=>{kaAsHc();vbpuzStart();},rgrid:()=>{kaAsHc();rgStart();},rgame:()=>{kaAsHc();rgGame();},rgdots:()=>{kaAsHc();rgDots();},exam:kaExam,proef:()=>proefMenu("ka"),quiz:kaMix,quizteams:()=>quizTeams(kaQuizGens,kaMenu),bingo:()=>bgMenu("ka",kaMenu),bingoklas:()=>bgKlas("ka",kaMenu),hitster:kaHitster,wie:kaWie,kruis:kaKruis,mc:kaMC,vc:()=>vcStart(kaMenu),memory:kaMemory,eend:kaEend,fabel:kaFabel})[b.dataset.m]()); } };
 }
+/* ---------- Per onderwerp kiezen: syllabus (staat in de stofomschrijving, met ★) en/of extra (andere voorbeelden) ----------
+   De filter zit centraal: S.hc wordt een kopie zonder de uitgezette begrippen en gebeurtenissen; personen en gebeurtenissen met omschrijving
+   (globale lijsten) worden tijdelijk aangepast en bij een nieuwe keuze of op het beginscherm hersteld. */
+let HCVBK=null; const HCSTAR={};
+function hcViewRestore(){ const b=HCVBK; if(!b) return; HCVBK=null; b.pers.forEach(([p,a])=>{ p.hc[b.id]=a; }); if(b.kw) KW_EVENTS[b.id]=b.kw; }
+function hcStarFlags(base){ if(HCSTAR[base.id]) return HCSTAR[base.id];
+  hcViewRestore(); sylHC(base);
+  const F={b:new Map(),t:new Map(),e:new Map(),p:new Map()};
+  (base.begrippen||[]).forEach(b=>F.b.set(b.b,!!verplicht(b.b)));
+  (base.tijdlijn||[]).forEach(e=>F.t.set(e.t,!!verplicht(e.t)));
+  (KW_EVENTS[base.id]||[]).forEach(e=>F.e.set(e[1],!!verplicht(e[1])));
+  WBI.forEach(p=>{ if(p.hc&&p.hc[base.id]) F.p.set(p.id,!!verplicht(p.n)); });
+  return HCSTAR[base.id]=F; }
+function hcInitSE(base){
+  if(S.seFor!==base.id||!S.dvSyl||!S.dvExt){ S.seFor=base.id; S.dvSyl=new Set(S.dvSel); S.dvExt=new Set(S.dvSel); }
+  base.dv.forEach(d=>{ const n=d.nr;
+    if(!S.dvSel.has(n)){ S.dvSyl.delete(n); S.dvExt.delete(n); }
+    else if(!S.dvSyl.has(n)&&!S.dvExt.has(n)){ S.dvSyl.add(n); S.dvExt.add(n); } }); }
+function hcView(base){
+  hcViewRestore();
+  const dvs=base.dv, kp=n=>{ const d=dvs[n-1]; return !d||!!d.kaPart; }, A=S.dvSyl, B=S.dvExt;
+  if(!dvs.some(d=>!kp(d.nr)&&S.dvSel.has(d.nr)&&!(A.has(d.nr)&&B.has(d.nr)))) return base;
+  const F=hcStarFlags(base), keep=(dv,star)=>kp(dv)||(star?A.has(dv):B.has(dv));
+  const V=Object.assign({},base,{_base:base,
+    begrippen:(base.begrippen||[]).filter(b=>keep(b.dv,F.b.get(b.b))),
+    tijdlijn:(base.tijdlijn||[]).filter(e=>keep(e.dv,F.t.get(e.t)))});
+  const bk={id:base.id,pers:[],kw:KW_EVENTS[base.id],pset:new Set()};
+  WBI.forEach(p=>{ if(!p.hc||!p.hc[base.id]) return; bk.pers.push([p,p.hc[base.id]]); bk.pset.add(p.id); p.hc[base.id]=p.hc[base.id].filter(n=>keep(n,F.p.get(p.id))); });
+  if(bk.kw) KW_EVENTS[base.id]=bk.kw.filter(e=>keep(e[0],F.e.get(e[1])));
+  HCVBK=bk; return V; }
+const hcSeSync=()=>{ S.dvSel=new Set([...S.dvSyl,...S.dvExt]); };
 function startHcView(){ CTX="hc"; LEESOV=false; LEESVID=false;
+  { const B0=S.hc._base||S.hc; if(B0.niveau!=="tl"&&!B0.ob){ hcInitSE(B0); S.hc=hcView(B0); } }
   const H=S.hc; sylHC(H); if(H.niveau==="tl") S.dvSel=new Set(H.dv.map(d=>d.nr));
   const intro=H.parts?(H.parts.some(i=>KAPART[i])?`<p class="pnhint">Je oefent de contexten door elkaar, met de tijdvakken en kenmerkende aspecten als achtergrond.</p>`:`<p class="pnhint">Je oefent de stof door elkaar.</p>`):(H.url?`<p class="pnhint"><a href="${H.url}" target="_blank" rel="noopener">Lees de uitleg op ${H.urlLabel||"de bron"}</a></p>`:"");
   const isT=d=>!!(d.kaPart&&S.hcTvs), dvT=H.dv.filter(isT), dvC=H.dv.filter(d=>!isT(d)), n=dvC.filter(d=>S.dvSel.has(d.nr)).length;
   const dvRow=(d,num)=>((H.parts&&(d.nr===1||H.dv[d.nr-2].src!==d.src)?`<p class="dvgrp">${esc(d.srcT)}</p>`:"")+(d.kaPart&&S.hcTvs?(()=>{ const off=S.kaOff||new Set(), tot=KA.filter(k=>k.tv===d.c), n=tot.filter(k=>!off.has(k.n)).length, op=S.dvkaOpen&&S.dvkaOpen.has(d.nr); return `<div class="dvcard" style="border-left:8px solid ${col(d.c)}"><div class="dvhead"><button class="item"  aria-pressed="${S.dvSel.has(d.nr)}" data-dv="${d.nr}">
       <span class="txt"><strong>${num}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
-      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button><button class="dvchev" data-dvchev="${d.nr}" aria-expanded="${!!op}" aria-label="Kenmerkende aspecten van tijdvak ${d.c} aan- of uitzetten" title="Kenmerkende aspecten aan- of uitzetten">▾</button></div><div class="dvpanel" ${op?"":"hidden"}><p class="dvpt">Kenmerkende aspecten <span class="kacnt">(${n} van ${tot.length})</span></p><div class="kachips">${tot.map(k=>`<button class="chip kachip" style="--c:${col(d.c)}" aria-pressed="${!off.has(k.n)}" data-dvkachip="${k.n}" title="${esc(k.t)}"><b>${k.n}</b>${esc(KAMAP.short[k.n-1])}</button>`).join("")}</div></div></div>`; })():`<button class="item" style="border-left:8px solid ${col(d.c)}" aria-pressed="${S.dvSel.has(d.nr)}" data-dv="${d.nr}">
+      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button><button class="dvchev" data-dvchev="${d.nr}" aria-expanded="${!!op}" aria-label="Kenmerkende aspecten van tijdvak ${d.c} aan- of uitzetten" title="Kenmerkende aspecten aan- of uitzetten">▾</button></div><div class="dvpanel" ${op?"":"hidden"}><p class="dvpt">Kenmerkende aspecten <span class="kacnt">(${n} van ${tot.length})</span></p><div class="kachips">${tot.map(k=>`<button class="chip kachip" style="--c:${col(d.c)}" aria-pressed="${!off.has(k.n)}" data-dvkachip="${k.n}" title="${esc(k.t)}"><b>${k.n}</b>${esc(KAMAP.short[k.n-1])}</button>`).join("")}</div></div></div>`; })():`<div class="dvwrap"><button class="item" style="border-left:8px solid ${col(d.c)}" aria-pressed="${S.dvSel.has(d.nr)}" data-dv="${d.nr}">
       <span class="txt"><strong>${num}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
-      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button></button>`));
+      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button></button>${H.niveau==="tl"||H.ob?"":`<div class="dvopts"><label><input type="checkbox" data-dvs="${d.nr}" ${S.dvSyl&&S.dvSyl.has(d.nr)?"checked":""}> Syllabus</label><label><input type="checkbox" data-dve="${d.nr}" ${S.dvExt&&S.dvExt.has(d.nr)?"checked":""}> Extra</label></div>`}</div>`));
   const offK=S.kaOff||new Set(), kaAll=S.hcTvs?KA.filter(k=>S.hcTvs.includes(k.tv)):[], kaN=kaAll.filter(k=>!offK.has(k.n)).length;
   return {ksum:dvT.length?`${kaN} van ${kaAll.length} kenmerkende aspecten`:"",dsum:`${n} van ${dvC.length} deelvragen`,
     fijnKa:dvT.length?`<p class="pnhint">Zet tijdvakken of kenmerkende aspecten uit die je (nog) niet wilt oefenen.</p><div class="list">${dvT.map(d=>dvRow(d,d.nr)).join("")}</div>`:"",
-    fijnDv:H.niveau==="tl"||!dvC.length?"":`<p class="pnhint">Zet deelvragen uit die je (nog) niet wilt oefenen.</p><div class="list">${dvC.map((d,i)=>dvRow(d,i+1)).join("")}</div>`,
+    fijnDv:H.niveau==="tl"||!dvC.length?"":`<p class="pnhint">Zet deelvragen uit die je (nog) niet wilt oefenen. Syllabus: begrippen, personen en gebeurtenissen uit de stofomschrijving. Extra: ook andere voorbeelden.</p><div class="list">${dvC.map((d,i)=>dvRow(d,i+1)).join("")}</div>`,
     oef:`${intro}<div class="list">
       ${hcModes(H).map(([m,t,s])=>{ const why=S.dvSel.size?hcWhy(H,m):""; return `<button class="item" data-m="${m}" ${S.dvSel.size&&!why?"":"disabled"}><span class="txt"><strong>${t}</strong><span class="sub">${why||s}</span></span></button>`; }).join("")}
     </div>${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}`,osum:`${hcModes(H).length} oefeningen`,order:["quiz","quizteams","bord","bingo","bingoklas","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","typ","denker","galgje","fabel","rgrid","rgame","rgdots","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"],
     bind:()=>{ app.querySelectorAll("[data-dv]").forEach(b=>b.onclick=()=>{const n=+b.dataset.dv; S.dvSel.has(n)?S.dvSel.delete(n):S.dvSel.add(n); S.dvOpen=true; startRender();});
+  app.querySelectorAll("[data-dvs],[data-dve]").forEach(c=>c.onchange=()=>{ const syl=c.dataset.dvs!==undefined, n=+(syl?c.dataset.dvs:c.dataset.dve), set=syl?S.dvSyl:S.dvExt; c.checked?set.add(n):set.delete(n); hcSeSync(); S.dvOpen=true; startRender(); });
   app.querySelectorAll("[data-dvkachip]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvkachip; S.kaOff.has(n)?S.kaOff.delete(n):S.kaOff.add(n); S.hc=mkMix([kaPart(S.hcTvs),...S.hcIds]); S.dvOpen=true; startRender(); });
   app.querySelectorAll("[data-dvchev]").forEach(b=>b.onclick=()=>{ const n=+b.dataset.dvchev; if(!S.dvkaOpen) S.dvkaOpen=new Set(); const pn=b.closest(".dvcard").querySelector(".dvpanel"), o=pn.hidden; pn.hidden=!o; b.setAttribute("aria-expanded",o); o?S.dvkaOpen.add(n):S.dvkaOpen.delete(n); });
       app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>({bord:()=>bordSetup("hc",hcMenu),typ:()=>typPlay("hc",hcMenu),uitleg:hcUitleg,lees:hcLees,klas:()=>klasQuiz({scope:"hc",back:hcMenu}),flash:()=>flashcards({scope:"hc",key:hk("flash"),back:hcMenu}),koppelb:()=>hcKoppelB(),galgje:()=>hcGalgje(),fabel:hcFabel,tijd:hcTijd,tijdlijn:hcTijdlijn,tijdmachine:hcTijdmachine,keten:()=>ocMenu("hc"),soort:()=>obSoort(),sudoku:()=>sudokuStart(),vbpuz:()=>vbpuzStart(),five:()=>fiveStart(),rgrid:()=>rgStart(),rgame:()=>rgGame(),rgdots:()=>rgDots(),gewesten:()=>gewIntro(hcMenu),piramide:()=>obPiramide(),koppel:hcKoppel,gk:hcGatenkaas,exam:hcExam,proef:()=>proefMenu("hc"),otoets:()=>grToets(),imperium:()=>grImperium(),stadstaat:()=>grStadstaat(),quiz:hcMix,quizteams:()=>quizTeams(hcQuizGens,hcMenu),bingo:()=>bgMenu("hc",hcMenu),bingoklas:()=>bgKlas("hc",hcMenu),vc:()=>vcStart(hcMenu),og:()=>ogStart(hcMenu),hitster:hcHitster,wie:hcWie,kruis:hcKruis,mc:hcMC,memory:hcMemory,eend:hcEend,kaart:hcMap})[b.dataset.m]()); } };
@@ -4928,7 +4962,7 @@ function hcModes(H){ return [...(lzPass(H).length&&false?[["uitleg","Lees en bea
 function hcCount(id){ const keep=S.hc; S.hc=HCDATA[id]; const n=hcModes(S.hc).length; S.hc=keep; return n; }
 function hcWhy(H,m){
   const ev=H.tijdlijn.filter(e=>S.dvSel.has(e.dv)), yrs=new Set(ev.map(e=>e.j)).size;
-  const msg=x=>`Bij deze keuze zijn te weinig ${x}. Kies meer onderwerpen.`;
+  const msg=x=>`Bij deze keuze zijn te weinig ${x}. Kies meer onderwerpen${H._base?" of zet Extra aan":""}.`;
   if((m==="tijd"||m==="tijdlijn")&&ev.length<3) return msg("gebeurtenissen");
   if(m==="hitster"&&yrs<3) return msg("gebeurtenissen");
   if(m==="tijdmachine"&&tmItems((H.map||MAP_HC).filter(x=>S.dvSel.has(x.dv))).length<2) return msg("plaatsen met een jaartal");
@@ -8800,8 +8834,9 @@ function vsets(){ if(VSETS) return VSETS;
 function sylSet(txt,id,beg,per){ SYL=" "+synorm(txt)+" "; SYLW=SYL.trim().split(" ").filter(Boolean); SYLID=id||""; SYLV={beg:beg||[],per:per||[]}; SYLSTAR=null; }
 function sylKA(){ sylSet(KA.map(k=>k.t).join(" ")+" "+TV.map(t=>t.naam+" "+(t.per||"")).join(" "),"ka",
   (KW_EVENTS.ka||[]).map(e=>e[1]), WBI.filter(p=>p.u&&p.tv).map(p=>p.n)); }
-function sylHC(H){ sylSet(H.dv.flatMap(d=>d.tekst).join(" ")+" "+H.dv.map(d=>d.vraag).join(" ")+" "+H.dv.flatMap(d=>d.ka).map(i=>KA.find(k=>k.n===i).t).join(" "),H.id,
-  (H.begrippen||[]).map(b=>b.b).concat((KW_EVENTS[H.id]||[]).map(e=>e[1])), WBI.filter(p=>p.u&&p.hc&&p.hc[H.id]).map(p=>p.n)); }
+function sylHC(H){ H=H._base||H; const bk=HCVBK&&HCVBK.id===H.id?HCVBK:null;
+  sylSet(H.dv.flatMap(d=>d.tekst).join(" ")+" "+H.dv.map(d=>d.vraag).join(" ")+" "+H.dv.flatMap(d=>d.ka).map(i=>KA.find(k=>k.n===i).t).join(" "),H.id,
+  (H.begrippen||[]).map(b=>b.b).concat(((bk&&bk.kw)||KW_EVENTS[H.id]||[]).map(e=>e[1])), WBI.filter(p=>p.u&&p.hc&&(bk?bk.pset.has(p.id):p.hc[H.id])).map(p=>p.n)); }
 /* begrippen en personen van deze omgeving die in de stofomschrijving staan: gebeurtenissen erover krijgen ook een ster */
 function sylStar(){ if(SYLSTAR) return SYLSTAR; SYLSTAR=[];
   if(!SYLV) return SYLSTAR;
@@ -9869,7 +9904,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261219142308"; let last=0, shown=false;
+  const BUILD="20261223092537"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||String(j.v)<=BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
