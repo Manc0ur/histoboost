@@ -613,7 +613,16 @@ html,body{overflow-anchor:none}.kwsec{margin:1.2rem 0}.kwh{margin:.9rem 0 .3rem;
 .hcsub{font-size:1.15rem;margin:1.5rem 0 .25rem}
 .hchint{color:var(--muted);margin:.2rem 0 .75rem;max-width:62ch}
 .hcselrow{margin:-.3rem 0 .6rem;gap:1rem}
-.dvwrap{display:flex;flex-direction:column;gap:.15rem}.dvopts{display:flex;gap:1.2rem;padding:.1rem .4rem .35rem 1rem}.dvopts label{display:flex;align-items:center;gap:.45rem;min-height:2.2rem;font-weight:700;font-size:.95rem;cursor:pointer}.dvopts input{width:1.25rem;height:1.25rem;accent-color:var(--brand,#2563eb);cursor:pointer}
+details.subpnl[data-pn=dvfijn]{border:2px solid var(--brand,#2563eb);background:color-mix(in srgb,var(--brand,#2563eb) 9%,var(--surface))}
+details.subpnl[data-pn=dvfijn]>summary .pnt::before{content:"";display:inline-block;width:1.15em;height:1.15em;margin-right:.45rem;vertical-align:-.2em;background:var(--brand,#2563eb);-webkit-mask:var(--ic-adj) center/contain no-repeat;mask:var(--ic-adj) center/contain no-repeat}
+details.subpnl[data-pn=dvfijn]{--ic-adj:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9'/%3E%3Ccircle cx='16' cy='7' r='2.6'/%3E%3Ccircle cx='8' cy='17' r='2.6'/%3E%3C/svg%3E")}
+details.subpnl[data-pn=dvfijn]>summary .pnc{color:var(--brand,#2563eb);white-space:nowrap}
+details.subpnl[data-pn=dvfijn]>summary .pnc::before{content:"Aanpassen ";font-size:.9rem}
+details.subpnl[data-pn=dvfijn]>summary .pnc::after{color:inherit}
+details.subpnl[data-pn=dvfijn][open]>summary .pnc::before{content:"Sluiten "}
+details.subpnl[data-pn=dvfijn][open]>summary .pnc::after{content:"▴";transform:none}
+:root[data-theme="dark"] details.subpnl[data-pn=dvfijn]{--brand:#7aa7ff}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) details.subpnl[data-pn=dvfijn]{--brand:#7aa7ff}}
+.dvwrap{display:flex;flex-direction:column;gap:.15rem}.dvopts{display:flex;gap:1.2rem;padding:.1rem .4rem .35rem 1rem}.dvopts label{display:flex;align-items:center;gap:.45rem;min-height:2.2rem;font-weight:700;font-size:.95rem;cursor:pointer}.dvstar{color:var(--muted);opacity:.85;font-size:.9em;line-height:1}.dvopts input{width:1.25rem;height:1.25rem;accent-color:var(--brand,#2563eb);cursor:pointer}
 .hcgo{position:sticky;bottom:max(.8rem,env(safe-area-inset-bottom));z-index:5;margin-top:.9rem}
 .hcgo .btn{width:auto;background:#FFC400;color:#16233A;font-size:1.05rem;padding:.85rem 1.5rem;box-shadow:0 4px 0 #B88B00,0 10px 24px rgba(0,0,0,.22);transition:transform .12s,box-shadow .12s,background .12s}
 .hcgo .btn:hover:not(:disabled){background:#FFD23F;transform:translateY(-1px)}
@@ -2766,7 +2775,7 @@ function home(){ SYL=null; try{ hcViewRestore(); }catch(e){} S.seFor=null; if(S.
     <div class="list" role="group" aria-label="${S.niveau==="tl"?"Onderwerpen":"Historische contexten"}">
       ${hc.map(h=>h.id?hcSelBtn(h,sel.has(h.id)):`<button class="item" disabled><span class="txt"><strong>${esc(h.titel)}</strong><span class="sub">Historische context ${S.niveau}, ${h.jaren}</span></span><span class="tag">binnenkort</span></button>`).join("")}
     </div>
-    ${subpnl("dvfijn","Deelvragen")}`)}
+    ${subpnl("dvfijn","Onderwerpen")}`)}
   <div class="hcgo"><button class="btn" id="hcgo"></button></div>
   ${pnl("ex","","Examenvragen en vaardigheden","",`<div class="list">
       ${S.niveau==="tl"?`<button class="item" data-go="exv"><span class="txt"><strong>Examenvragen</strong><span class="sub">Echte vragen uit de centrale examens gl/tl, met bronnen en correctievoorschrift</span></span><span class="tag">${exData().qs.filter(q=>q.ex[0]==="t").length} vragen</span></button><button class="item" data-go="vaard"><span class="txt"><strong>Vaardigheden</strong><span class="sub">Historische vragen, bronnen, ordenen, oorzaken en standplaatsgebondenheid</span></span><span class="tag">${VAARD_TL.length+1} oefeningen</span></button>`:`<button class="item" data-go="exv"><span class="txt"><strong>Examenvragen</strong><span class="sub">Echte vragen uit de centrale examens ${S.niveau==="tl"?"havo":S.niveau}, met bronnen en correctievoorschrift</span></span><span class="tag">${exData().qs.filter(exOfNiv).length} vragen</span></button><button class="item" data-go="vaard"><span class="txt"><strong>Vaardigheden</strong><span class="sub">${S.niveau==="havo"?"Tijd, interpretatie en betekenis: historisch denken en redeneren":"Domein A: historisch denken en redeneren"}</span></span><span class="tag">${VAARDX().length+1} oefeningen</span></button>`}
@@ -2897,6 +2906,12 @@ function hcView(base){
   WBI.forEach(p=>{ if(!p.hc||!p.hc[base.id]) return; bk.pers.push([p,p.hc[base.id]]); bk.pset.add(p.id); p.hc[base.id]=p.hc[base.id].filter(n=>keep(n,F.p.get(p.id))); });
   if(bk.kw) KW_EVENTS[base.id]=bk.kw.filter(e=>keep(e[0],F.e.get(e[1])));
   HCVBK=bk; return V; }
+/* keuzeregel op de dichte knop Onderwerpen */
+function hcDvSum(dvC){ const sel=dvC.filter(d=>S.dvSel.has(d.nr)), n=sel.length, t=dvC.length;
+  let r=n===t?(t===1?"1 onderwerp":`Alle ${t} onderwerpen`):`${n} van ${t} onderwerpen`;
+  if(!n||!S.dvSyl||!S.dvExt) return r;
+  const m=new Set(sel.map(d=>(S.dvSyl.has(d.nr)?1:0)+(S.dvExt.has(d.nr)?2:0)));
+  return r+" · "+(m.size>1?"Syllabus ★ en Extra verschillen per onderwerp":m.has(3)?"Syllabus ★ + Extra":m.has(1)?"alleen Syllabus ★":"alleen Extra"); }
 const hcSeSync=()=>{ S.dvSel=new Set([...S.dvSyl,...S.dvExt]); };
 function startHcView(){ CTX="hc"; LEESOV=false; LEESVID=false;
   { const B0=S.hc._base||S.hc; if(B0.niveau!=="tl"&&!B0.ob){ hcInitSE(B0); S.hc=hcView(B0); } }
@@ -2907,11 +2922,11 @@ function startHcView(){ CTX="hc"; LEESOV=false; LEESVID=false;
       <span class="txt"><strong>${num}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
       <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button><button class="dvchev" data-dvchev="${d.nr}" aria-expanded="${!!op}" aria-label="Kenmerkende aspecten van tijdvak ${d.c} aan- of uitzetten" title="Kenmerkende aspecten aan- of uitzetten">▾</button></div><div class="dvpanel" ${op?"":"hidden"}><p class="dvpt">Kenmerkende aspecten <span class="kacnt">(${n} van ${tot.length})</span></p><div class="kachips">${tot.map(k=>`<button class="chip kachip" style="--c:${col(d.c)}" aria-pressed="${!off.has(k.n)}" data-dvkachip="${k.n}" title="${esc(k.t)}"><b>${k.n}</b>${esc(KAMAP.short[k.n-1])}</button>`).join("")}</div></div></div>`; })():`<div class="dvwrap"><button class="item" style="border-left:8px solid ${col(d.c)}" aria-pressed="${S.dvSel.has(d.nr)}" data-dv="${d.nr}">
       <span class="txt"><strong>${num}. ${esc(d.vraag)}</strong><span class="sub">${d.periode}, ${d.ka.length?"kenmerkende aspecten "+d.ka.join(", "):esc(d.sub||"")}</span></span>
-      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button></button>${H.niveau==="tl"||H.ob?"":`<div class="dvopts"><label><input type="checkbox" data-dvs="${d.nr}" ${S.dvSyl&&S.dvSyl.has(d.nr)?"checked":""}> Syllabus</label><label><input type="checkbox" data-dve="${d.nr}" ${S.dvExt&&S.dvExt.has(d.nr)?"checked":""}> Extra</label></div>`}</div>`));
+      <span class="tag ${S.dvSel.has(d.nr)?"on":""}">${S.dvSel.has(d.nr)?"✓ gekozen":"niet gekozen"}</span></button></button>${H.niveau==="tl"||H.ob?"":`<div class="dvopts"><label><input type="checkbox" data-dvs="${d.nr}" ${S.dvSyl&&S.dvSyl.has(d.nr)?"checked":""}> Syllabus <span class="dvstar" aria-hidden="true">★</span></label><label><input type="checkbox" data-dve="${d.nr}" ${S.dvExt&&S.dvExt.has(d.nr)?"checked":""}> Extra</label></div>`}</div>`));
   const offK=S.kaOff||new Set(), kaAll=S.hcTvs?KA.filter(k=>S.hcTvs.includes(k.tv)):[], kaN=kaAll.filter(k=>!offK.has(k.n)).length;
-  return {ksum:dvT.length?`${kaN} van ${kaAll.length} kenmerkende aspecten`:"",dsum:`${n} van ${dvC.length} deelvragen`,
+  return {ksum:dvT.length?`${kaN} van ${kaAll.length} kenmerkende aspecten`:"",dsum:hcDvSum(dvC),
     fijnKa:dvT.length?`<p class="pnhint">Zet tijdvakken of kenmerkende aspecten uit die je (nog) niet wilt oefenen.</p><div class="list">${dvT.map(d=>dvRow(d,d.nr)).join("")}</div>`:"",
-    fijnDv:H.niveau==="tl"||!dvC.length?"":`<p class="pnhint">Zet deelvragen uit die je (nog) niet wilt oefenen. Syllabus: begrippen, personen en gebeurtenissen uit de stofomschrijving. Extra: ook andere voorbeelden.</p><div class="list">${dvC.map((d,i)=>dvRow(d,i+1)).join("")}</div>`,
+    fijnDv:H.niveau==="tl"||!dvC.length?"":`<p class="pnhint">Zet onderwerpen uit die je (nog) niet wilt oefenen. Syllabus: begrippen, personen en gebeurtenissen uit de stofomschrijving. Extra: ook andere voorbeelden.</p><div class="list">${dvC.map((d,i)=>dvRow(d,i+1)).join("")}</div>`,
     oef:`${intro}<div class="list">
       ${hcModes(H).map(([m,t,s])=>{ const why=S.dvSel.size?hcWhy(H,m):""; return `<button class="item" data-m="${m}" ${S.dvSel.size&&!why?"":"disabled"}><span class="txt"><strong>${t}</strong><span class="sub">${why||s}</span></span></button>`; }).join("")}
     </div>${S.dvSel.size?"":`<p class="note" style="margin-top:.8rem">Kies minstens één ${H.niveau==="tl"?"onderdeel":"deelvraag"} om te oefenen.</p>`}`,osum:`${hcModes(H).length} oefeningen`,order:["quiz","quizteams","bord","bingo","bingoklas","uitleg","lees","flash","koppelb","memory","eend","gk","kruis","wie","typ","denker","galgje","fabel","rgrid","rgame","rgdots","tijd","tijdlijn","hitster","tijdmachine","kaart","keten","vc","og","sudoku","vbpuz","five","soort","piramide","koppel","imperium","stadstaat","gewesten","mc","klas","otoets","exam","proef"],
@@ -9904,7 +9919,7 @@ function hcEend(){ eend({scope:"hc",key:hk("eend"),back:hcMenu,again:hcEend}); }
   window.addEventListener("popstate",()=>{ armed=false; const b=app.querySelector("#back"); if(b) b.click(); else { try{ history.back(); }catch(e){} } });
 })();
 (function(){
-  const BUILD="20261223092537"; let last=0, shown=false;
+  const BUILD="20261223094502"; let last=0, shown=false;
   function check(){ const now=Date.now(); if(shown||now-last<5*60*1000) return; last=now;
     fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.v||String(j.v)<=BUILD||shown) return; shown=true;
       const d=document.createElement("div"); d.className="newver"; d.setAttribute("role","status");
